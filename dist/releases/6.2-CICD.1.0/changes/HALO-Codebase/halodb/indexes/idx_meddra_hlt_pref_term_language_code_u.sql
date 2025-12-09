@@ -1,0 +1,7 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329182333 stripComments:false  logicalFilePath:HALO-Codebase\halodb\indexes\idx_meddra_hlt_pref_term_language_code_u.sql
+-- sqlcl_snapshot src/database/halodb/indexes/idx_meddra_hlt_pref_term_language_code_u.sql:null:647143705734face3f7466d426c8d4c1e8b6801a:create
+
+create index halodb.idx_meddra_hlt_pref_term_language_code_u on
+    halodb.meddra_hlt_pref_term ( upper(language_code) );
+

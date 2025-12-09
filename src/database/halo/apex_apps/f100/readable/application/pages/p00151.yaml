@@ -1,0 +1,560 @@
+---
+# ====== Page: Adverse Event Report ==========================
+id: 151
+identification: 
+  name: Adverse Event Report
+  title: Adverse Event Report
+
+appearance: 
+  page-mode: Normal
+  page-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Is Public
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-meta-tags: false
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Adverse Event Report ========================
+  id: 67802672641649242
+  identification: 
+    name: Adverse Event Report
+    type: List
+
+  source: 
+    list: Wizard Progress List # 67785544257649210
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      list-template: Wizard Progress
+      template-options: 
+      - '#DEFAULT#'
+      - t-WizardSteps--displayLabels
+
+- # ====== Region: Adverse Event Report ========================
+  id: 67802755510649242
+  identification: 
+    name: Adverse Event Report
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Adverse Event Report # 67802672641649242
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+page-items: 
+- # ====== Page Item: P151_RESPONSE ============================
+  id: 18285832986740132
+  identification: 
+    name: P151_RESPONSE
+    type: Display Only
+
+  label: 
+    label: Submission result
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Adverse Event Report # 67802755510649242
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Not submitted
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Application Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P151_JSON ================================
+  id: 91872448343503515
+  identification: 
+    name: P151_JSON
+    type: Textarea
+
+  label: 
+    label: JSON
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 20
+    region: Adverse Event Report # 67802755510649242
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 5
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      WITH  SUSPROD AS (select JSON_ARRAYAGG(JSON_OBJECT(
+                          'ID' VALUE SEQ_ID,
+                          'MEDICINE' VALUE (select product from view_products where product_id = c001),
+                          'BATCH' VALUE c002,
+                          'STRENGTH' VALUE c003,
+                          'DOSES' VALUE c004,
+                          'TIMES' VALUE c005,
+                          'PER' VALUE c006,
+                          'PROD_START' VALUE c007,
+                          'PROD_END' VALUE c008
+          
+                      )) OBJ from apex_collections  where collection_name =  :P146_MASTER_ID || 'PRODUCTS'),
+      OTHERPROD AS (
+      
+                     select JSON_ARRAYAGG(JSON_OBJECT (
+                         'MEDICINE' VALUE c001,
+                         'REASON' VALUE c002
+                     )) OBJ from apex_collections where collection_name =  :P146_MASTER_ID || 'CONCOMITANT'
+                 ),
+      REACT AS 
+                  (
+                     select JSON_ARRAYAGG(JSON_OBJECT (
+                         'EVENT_DESCRIPTION' VALUE c005,
+                         'EVENT_TERM' VALUE c001,
+                         'START_DATE' VALUE c002,
+                         'END_DATE' VALUE c004,
+                         'OUTCOME' VALUE (select lv_charval1 from gom_lv where lv_refid = 519 and lv_numval1 = c003),
+                         'SERIOUS_YES_NO' VALUE c006,
+                         'SERIOUS_MILD' VALUE c007,
+                         'SERIOUS_MODERATE' VALUE c008,
+                         'SERIOUS_SHORT_TERM_EFFECT' VALUE c009,
+                         'SERIOUS_SIGNIFICANT' VALUE c010,
+                         'SERIOUS_MEDICALLY_SIGNIFICANT' VALUE c011,
+                         'SERIOUS_HOSPITALIZED' VALUE c012,
+                         'SERIOUS_CAUSED_ABNORMALITY' VALUE c013,
+                         'SERIOUS_LIFE_THREATENING' VALUE c014,
+                         'SERIOUS_DEATH' VALUE c015
+                         
+                     )) OBJ from apex_collections where collection_name =  :P146_MASTER_ID || 'EVENTS'
+      )
+      
+      SELECT JSON_OBJECT
+      (
+                  'MASTER_ID' VALUE :P146_MASTER_ID,
+                  'PATIENT_DETAILS' VALUE JSON_OBJECT(
+                      'SEX' VALUE :P146_SEX,
+                      'AGE_YEARS' VALUE :P146_AGE,
+                      'INITIALS' VALUE :P146_INITIALS,
+                      'HEIGHT_CM' VALUE :P146_HEIGHT,
+                      'WEIGHT_KG' VALUE :P146_WEIGHT),
+                  'REPORTER_DETAILS' VALUE JSON_OBJECT(
+                      'REPORTER_NAME' VALUE :P146_REPORTER_NAME,
+                      'REPORTER_PHONE' VALUE :P146_REPORTER_PHONE,
+                      'REPORTER_EMAIL' VALUE :P146_REPORTER_EMAIL,
+                      'REPORTER_COUNTRY' VALUE (select ISO2CHAR from view_Territories where territory_id = :P146_REPORTER_COUNTRY),
+                      'REPORTING_LANGUAGE' VALUE :P146_REPORTING_LANGUAGE,
+                      'REPORTER_QUALIFICATION' VALUE (select lv_charval1 from gom_lv where lv_Refid = 507 and lv_numval1 = :P146_REPORTER_QUALIFICATION)),
+                      'SUSPECT_PRODUCTS' VALUE SUSPROD.OBJ,
+                      'OTHER_PRODUCTS' VALUE OTHERPROD.OBJ,
+                 'REACTIONS' VALUE REACT.OBJ
+      ,
+                  'MEDICAL_HISTORY' VALUE :P149_HISTORY
+          
+      ) AE FROM SUSPROD, OTHERPROD, REACT
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Application Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P151_MAIL ================================
+  id: 92012770310940957
+  identification: 
+    name: P151_MAIL
+    type: Text Field
+
+  label: 
+    label: Your email
+    alignment: Left
+
+  settings: 
+    subtype: E-Mail
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 10
+    region: Adverse Event Report # 67802755510649242
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-envelope
+    width: 70
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: CANCEL ======================================
+  id: 67804499444649243
+  identification: 
+    button-name: CANCEL
+    label: Cancel
+
+  layout: 
+    sequence: 10
+    region: Adverse Event Report # 67802672641649242
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:1:&SESSION.::&DEBUG.:::'
+      page: 1 # HALO home
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: PREVIOUS ====================================
+  id: 67804723309649243
+  identification: 
+    button-name: PREVIOUS
+    label: Previous
+
+  layout: 
+    sequence: 20
+    region: Adverse Event Report # 67802672641649242
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-chevron-left
+
+  behavior: 
+    action: Submit Page
+    execute-validations: false
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: NewReport ===================================
+  id: 68936502179739112
+  identification: 
+    button-name: NewReport
+    label: Report new event
+
+  layout: 
+    sequence: 20
+    region: Adverse Event Report # 67802755510649242
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-file-new
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:146:&SESSION.::&DEBUG.:RP,146,147,148,149,151::'
+      page: 146 # AE patient and reporter details
+      clear-cache: RP,146,147,148,149,151
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Email =======================================
+  id: 92012708590940956
+  identification: 
+    button-name: Email
+    label: Submit
+
+  layout: 
+    sequence: 10
+    region: Adverse Event Report # 67802755510649242
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-envelope-o
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: Submit =====================================
+  id: 92094877204036111
+  identification: 
+    name: Submit
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin
+      
+         if :P151_MAIL is not null then 
+      
+         apex_mail.send ( 
+                  p_to        => :P151_MAIL,   
+                  p_from      => GOM_GET_COMMON_PROFILE_VALUE('Core config', 'Sender email address'),  
+                  p_body      => :P151_JSON, 
+                  p_body_html => :P151_JSON, 
+                  p_subj      => GOM_GET_COMMON_PROFILE_VALUE('Application configuration', 'Title') 
+      || ' - HALO PV - New AE report'); 
+        APEX_MAIL.push_queue; 
+      
+        end if;
+      
+        -- Submit to AE data analyzer endpoint
+        GOM_DATA_ANALYZER_POST_AE(p_json => :P151_JSON, p_response => :P151_RESPONSE);
+      
+      end;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Email sent!
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Email # 92012708590940956
+
+branches: 
+- # ====== Branch: Go To Page 149 ==============================
+  id: 67805628183649245
+  identification: 
+    name: Go To Page 149
+
+  execution: 
+    sequence: 10
+    point: Validating
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:149:&SESSION.&success_msg=#SUCCESS_MSG#'
+      page: 149 # AE Medical history
+
+  server-side-condition: 
+    when-button-pressed: PREVIOUS # 67804723309649243
+
+- # ====== Branch: Go To Page 1 ================================
+  id: 67806297616649248
+  identification: 
+    name: Go To Page 1
+
+  execution: 
+    sequence: 1
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:1:&SESSION.&success_msg=#SUCCESS_MSG#'
+      page: 1 # HALO home
+
+  server-side-condition: 
+    when-button-pressed: CANCEL # 67804499444649243
+

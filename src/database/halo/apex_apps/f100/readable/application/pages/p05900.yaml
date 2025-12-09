@@ -1,0 +1,2994 @@
+---
+# ====== Page: METC - CRS Comprehensive Report ===============
+id: 5900
+identification: 
+  name: METC - CRS Comprehensive Report
+  alias: METC-CRS-COMPREHENSIVE_REPORT
+  title: METC - CRS Comprehensive Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #records .t-fht-thead{
+      overflow: auto !important;
+    }
+
+html-header: 
+  page-html-body-attribute: |
+    #records .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Report Details ==============================
+  id: 247497923383538998
+  identification: 
+    name: Report Details
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filters =====================================
+  id: 247498209336539001
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: METC - CRS Comprehensive Report =============
+  id: 248468804275678290
+  identification: 
+    name: METC - CRS Comprehensive Report
+    title: '&P5900_REPORT_GENERATION_INFO.'
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: Function Body returning SQL Query
+    language: PL/SQL
+    pl/sql-function-body-returning-sql-query: |
+      return ' 
+      select RECORD_ID
+          , CRS_ID
+          , CRS_REVISION
+          , CRS_NAME
+          , CRS_VERSION_START
+          , CRS_VERSION_END
+          , THERAPY_NAME
+          , COMPOUND_CODE
+          , GENERIC_NAME
+          , SAFETY_TOPIC_NAME
+          , RISK_PURPOSE
+          , SOC
+          , DOMAIN_NAME
+          , TERM_COLLECTION
+          , TERM_COLLECTION_CODE
+        ' || case when :P5900_SHOW_PTS = 1 then 
+          ', CASE WHEN terms.meddra_pt_code is not null THEN ''PT'' END term_level
+          , terms.meddra_pt_name meddra_name
+          , terms.meddra_pt_code meddra_code
+          , CASE WHEN terms.meddra_pt_code is not null THEN DECODE (terms.orig_from_lvl, ''PT'', null, terms.orig_from_lvl || '' ('' || terms.orig_from_code || '')'')  END term_level_source '
+          /*else
+          ', tlxc_tm.term_level
+          , tlxc_tm.term_name as meddra_name
+          , tlxc_tm.code as meddra_code
+          , null as term_level_source '*/
+          else
+          ', null as term_level
+          , null as meddra_name
+          , null as meddra_code
+          , null as term_level_source '
+          end
+          || '
+          , tlxc_ev.term_level as query_type
+          , tlxc_ev.scope as crs_scope
+          , CRS_COMMENT
+          , ADDITIONAL_INSTRUCTIONS
+          , ASSIGNED_PROJECT_CODE
+          , PROJECT_INDICATION
+          , PROJECT_CODE
+          , REASON
+          , ADR_STATUS
+          , SEX_APPLICABILITY
+          , AGE_APPLICABILITY
+          , AGE_APPLICABILITY_LOWER_LIMIT
+          , AGE_APPLICABILITY_UPPER_LIMIT
+          , AGE_APPLICABILITY_UNIT
+          , LAST_UPDATED
+          , TERM_TYPE
+          , TERM_SCOPE
+          , TERM_REVISION
+          , CLUSTER_IDS_60
+          , CLUSTER_IDS_95
+          , CLUSTER_IDS_99_75
+          , CLUSTER_IDS_100
+        from VW_GOM_CRS_REPORT_MATERIALIZED_SELECT vw '             
+      || case when :P5900_SHOW_PTS = 1 then'
+        left join (select collection_id, collection_revision, MEDDRA_PT_CODE, MEDDRA_PT_NAME, ORIG_FROM_LVL, ORIG_FROM_CODE 
+                     from meddra_x_collection 
+                    where MEDDRA_PT_CODE = MEDDRA_LLT_CODE
+                    group by collection_id, collection_revision, MEDDRA_PT_CODE, MEDDRA_PT_NAME, ORIG_FROM_LVL, ORIG_FROM_CODE) terms 
+        on terms.collection_id = vw.term_record_id and terms.collection_revision = vw.term_revision '
+      /*else 
+          '
+        left join term_level_x_collection tlxc_tm
+        on tlxc_tm.collection_id = vw.term_record_id
+        and tlxc_tm.collection_revision = vw.term_revision ' */
+      end 
+      || ' 
+        left join term_level_x_collection tlxc_ev
+        on tlxc_ev.collection_id = vw.event_record_id
+        and tlxc_ev.collection_revision = vw.event_revision
+      
+      where vw.crs_version_start between ''' || :P5900_LAST_ACTIVATION_DATE_FROM || '''  
+                                     and ''' || :P5900_LAST_ACTIVATION_DATE_TO || ''' 
+      '
+      || case when :P5900_CRS_ID is not null then ' and vw.record_id = :P5900_CRS_ID ' end 
+      /*|| case when :P5900_MEDICAL_CONCEPT is not null then 
+      ' and event.master_id in (
+                          select event.master_id from dual where :P5900_MEDICAL_CONCEPT is null 
+                          UNION ALL
+                          SELECT to_number(REGEXP_SUBSTR(:P5900_MEDICAL_CONCEPT, ''[^:]+'', 1, LEVEL))
+                          FROM DUAL
+                          CONNECT BY REGEXP_SUBSTR(:P5900_MEDICAL_CONCEPT, ''[^:]+'', 1, LEVEL) IS NOT NULL) ' end*/
+      || case when :P5900_SAFETY_TOPIC is not null then 
+      ' and vw.safety_topic_name in (
+              select vw.safety_topic_name from dual where :P5900_SAFETY_TOPIC is null 
+              UNION ALL
+              SELECT REGEXP_SUBSTR(:P5900_SAFETY_TOPIC, ''[^:]+'', 1, LEVEL)
+              FROM DUAL
+              CONNECT BY REGEXP_SUBSTR(:P5900_SAFETY_TOPIC, ''[^:]+'', 1, LEVEL) IS NOT NULL)' end
+      || case when :P5900_THERAPY is not null then
+      ' and vw.therapy_name in (
+              select vw.therapy_name from dual where :P5900_THERAPY is null 
+              UNION ALL
+              SELECT REGEXP_SUBSTR(:P5900_THERAPY, ''[^:]+'', 1, LEVEL)
+              FROM DUAL
+              CONNECT BY REGEXP_SUBSTR(:P5900_THERAPY, ''[^:]+'', 1, LEVEL) IS NOT NULL) ' end
+      || ';'
+    page-items-to-submit: 
+    - P5900_LAST_ACTIVATION_DATE_FROM
+    - P5900_LAST_ACTIVATION_DATE_TO
+    - P5900_SHOW_PTS
+    - P5900_SAFETY_TOPIC
+    - P5900_CRS_ID
+    - P5900_THERAPY
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: records
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 248468928197678291
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: '&P5900_REPORT_GENERATION_INFO.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 248482552714828926
+      identification: 
+        name: Primary Report
+        alias: 1418358
+
+    columns: 
+    - # ====== Column: RECORD_ID ===================================
+      id: 30583870508405895
+      identification: 
+        column-name: RECORD_ID
+        type: Plain Text
+
+      heading: 
+        heading: Record ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_ID ======================================
+      id: 30584000187405896
+      identification: 
+        column-name: CRS_ID
+        type: Link
+
+      heading: 
+        heading: CRS ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:#RECORD_ID#'
+          page: 119 # View/edit record
+          clear-cache: 119
+          values: 
+            p119_master_id: '#RECORD_ID#'
+
+        link-text: '#CRS_ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_NAME ====================================
+      id: 30584124352405898
+      identification: 
+        column-name: CRS_NAME
+        type: Plain Text
+
+      heading: 
+        heading: CRS Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_VERSION_START ===========================
+      id: 30584254703405899
+      identification: 
+        column-name: CRS_VERSION_START
+        type: Plain Text
+
+      heading: 
+        heading: CRS Version Start
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_VERSION_END =============================
+      id: 30584350109405900
+      identification: 
+        column-name: CRS_VERSION_END
+        type: Plain Text
+
+      heading: 
+        heading: CRS Version End
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: THERAPY_NAME ================================
+      id: 30584475914405901
+      identification: 
+        column-name: THERAPY_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Therapy Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPOUND_CODE ===============================
+      id: 30584529903405902
+      identification: 
+        column-name: COMPOUND_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Compound Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GENERIC_NAME ================================
+      id: 30584657522405903
+      identification: 
+        column-name: GENERIC_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Generic Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SAFETY_TOPIC_NAME ===========================
+      id: 30584740688405904
+      identification: 
+        column-name: SAFETY_TOPIC_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Safety Topic Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RISK_PURPOSE ================================
+      id: 30584827840405905
+      identification: 
+        column-name: RISK_PURPOSE
+        type: Plain Text
+
+      heading: 
+        heading: Risk Purpose
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC =========================================
+      id: 30584989118405906
+      identification: 
+        column-name: SOC
+        type: Plain Text
+
+      heading: 
+        heading: SOC
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DOMAIN_NAME =================================
+      id: 30585093557405907
+      identification: 
+        column-name: DOMAIN_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Domain Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_COLLECTION =============================
+      id: 30585162927405908
+      identification: 
+        column-name: TERM_COLLECTION
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection/Medical Concept
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_COLLECTION_CODE ========================
+      id: 30585212309405909
+      identification: 
+        column-name: TERM_COLLECTION_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection/Medical Concept Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_COMMENT =================================
+      id: 30585822144405915
+      identification: 
+        column-name: CRS_COMMENT
+        type: Plain Text
+
+      heading: 
+        heading: CRS Comment
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ADDITIONAL_INSTRUCTIONS =====================
+      id: 30585956719405916
+      identification: 
+        column-name: ADDITIONAL_INSTRUCTIONS
+        type: Plain Text
+
+      heading: 
+        heading: Additional Instructions
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROJECT_CODE ================================
+      id: 30586154526405918
+      identification: 
+        column-name: PROJECT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Project Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REASON ======================================
+      id: 30586241463405919
+      identification: 
+        column-name: REASON
+        type: Plain Text
+
+      heading: 
+        heading: Reason
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ADR_STATUS ==================================
+      id: 30586323716405920
+      identification: 
+        column-name: ADR_STATUS
+        type: Plain Text
+
+      heading: 
+        heading: ADR Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEX_APPLICABILITY ===========================
+      id: 30586417311405921
+      identification: 
+        column-name: SEX_APPLICABILITY
+        type: Plain Text
+
+      heading: 
+        heading: Sex Applicability
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY ===========================
+      id: 30586539507405922
+      identification: 
+        column-name: AGE_APPLICABILITY
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY_LOWER_LIMIT ===============
+      id: 30586661622405923
+      identification: 
+        column-name: AGE_APPLICABILITY_LOWER_LIMIT
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability Lower Limit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY_UPPER_LIMIT ===============
+      id: 30586765221405924
+      identification: 
+        column-name: AGE_APPLICABILITY_UPPER_LIMIT
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability Upper Limit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY_UNIT ======================
+      id: 30586826082405925
+      identification: 
+        column-name: AGE_APPLICABILITY_UNIT
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability Unit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_UPDATED ================================
+      id: 30586925298405926
+      identification: 
+        column-name: LAST_UPDATED
+        type: Plain Text
+
+      heading: 
+        heading: Last Updated
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 'DD-MON-YYYY HH24:MI'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: QUERY_TYPE ==================================
+      id: 41544078518852625
+      identification: 
+        column-name: QUERY_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type/MQ Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_REVISION ===============================
+      id: 41544165312852626
+      identification: 
+        column-name: TERM_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_REVISION ================================
+      id: 49215644391527288
+      identification: 
+        column-name: CRS_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: CRS Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ASSIGNED_PROJECT_CODE =======================
+      id: 49215779617527289
+      identification: 
+        column-name: ASSIGNED_PROJECT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Assigned Project Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROJECT_INDICATION ==========================
+      id: 49215918007527291
+      identification: 
+        column-name: PROJECT_INDICATION
+        type: Plain Text
+
+      heading: 
+        heading: Project Indication
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_LEVEL ==================================
+      id: 49216018688527292
+      identification: 
+        column-name: TERM_LEVEL
+        type: Plain Text
+
+      heading: 
+        heading: Term Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MEDDRA_NAME =================================
+      id: 49216191226527293
+      identification: 
+        column-name: MEDDRA_NAME
+        type: Plain Text
+
+      heading: 
+        heading: MedDRA Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MEDDRA_CODE =================================
+      id: 49216237441527294
+      identification: 
+        column-name: MEDDRA_CODE
+        type: Plain Text
+
+      heading: 
+        heading: MedDRA Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_SCOPE ===================================
+      id: 50975850701746592
+      identification: 
+        column-name: CRS_SCOPE
+        type: Plain Text
+
+      heading: 
+        heading: CRS Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_LEVEL_SOURCE ===========================
+      id: 51707423381475889
+      identification: 
+        column-name: TERM_LEVEL_SOURCE
+        type: Plain Text
+
+      heading: 
+        heading: Term Level Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_TYPE ===================================
+      id: 51707529753475890
+      identification: 
+        column-name: TERM_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: TC Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_SCOPE ==================================
+      id: 51707672051475891
+      identification: 
+        column-name: TERM_SCOPE
+        type: Plain Text
+
+      heading: 
+        heading: TC Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 440
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CLUSTER_IDS_60 ==============================
+      id: 51707775049475892
+      identification: 
+        column-name: CLUSTER_IDS_60
+        type: Plain Text
+
+      heading: 
+        heading: Cluster IDs 60%
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CLUSTER_IDS_95 ==============================
+      id: 51707907611475894
+      identification: 
+        column-name: CLUSTER_IDS_95
+        type: Plain Text
+
+      heading: 
+        heading: Cluster IDs 95%
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CLUSTER_IDS_99_75 ===========================
+      id: 51708138267475896
+      identification: 
+        column-name: CLUSTER_IDS_99_75
+        type: Plain Text
+
+      heading: 
+        heading: Cluster IDs 99.75%
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CLUSTER_IDS_100 =============================
+      id: 51708221824475897
+      identification: 
+        column-name: CLUSTER_IDS_100
+        type: Plain Text
+
+      heading: 
+        heading: Cluster IDs 100%
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: METC - CRS Comprehensive Report
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P5900_PAGE_TITLE. ==========================
+  id: 347297226891409505
+  identification: 
+    name: '&P5900_PAGE_TITLE.'
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5900_CRS_ID =============================
+  id: 41543323685852618
+  identification: 
+    name: P5900_CRS_ID
+    type: Popup LOV
+
+  label: 
+    label: CRS ID
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Filters # 247498209336539001
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct master_id || ' - ' ||  master_title || ' (' || source_system_ref || ')' a, master_id b from gom_process_master
+      where master_wf_id = 2581 and current_revision = 1 and master_deactivated = 0 
+      order by master_id asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_SAFETY_TOPIC =======================
+  id: 41543451416852619
+  identification: 
+    name: P5900_SAFETY_TOPIC
+    type: Popup LOV
+
+  label: 
+    label: Safety Topic
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Filters # 247498209336539001
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select distinct t.safety_topic_name a, t.safety_topic_name b from gom_safety_topic t order by 1 asc
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_THERAPY ============================
+  id: 41543504547852620
+  identification: 
+    name: P5900_THERAPY
+    type: Popup LOV
+
+  label: 
+    label: Therapy
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 30
+    region: Filters # 247498209336539001
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |2
+       select distinct therapy_details.therapy_name 
+        from gom_process_master therapy          
+          -- Details
+          join gom_therapy therapy_details
+          on therapy_details.master_id = therapy.master_id
+          and therapy_details.revision = therapy.revision 
+          where therapy.master_wf_id = 3617
+          order by 1 asc;
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_SHOW_PTS ===========================
+  id: 41543628923852621
+  identification: 
+    name: P5900_SHOW_PTS
+    type: Switch
+
+  label: 
+    label: Show Flattened PTs?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 120
+    region: Filters # 247498209336539001
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_REPORT_GENERATION_INFO =============
+  id: 51841746444363891
+  identification: 
+    name: P5900_REPORT_GENERATION_INFO
+    type: Display Only
+
+  label: 
+    label: Report Info
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 80
+    region: Report Details # 247497923383538998
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      SELECT 'Report generated at '|| TO_CHAR(HALO.GOM_GET_MVIEW_REFRESH_TIME ('VW_GOM_CRS_REPORT_MATERIALIZED'), 'DD-MON-YYYY HH24:MI')
+      FROM dual;
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_PAGE_TITLE =========================
+  id: 81374546821616052
+  identification: 
+    name: P5900_PAGE_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 120
+    region: '&P5900_PAGE_TITLE.' # 347297226891409505
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select master_title ||
+      CASE WHEN nvl(:BLINDING, 0) = 0 THEN null ELSE ' - BLINDED' END title from gom_process_master where master_id = nvl(:MASTER_ID, :P119_MASTER_ID) and current_revision = 1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_TITLE ==============================
+  id: 106648165550106353
+  identification: 
+    name: P5900_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Report Details # 247497923383538998
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: METC - CRS Comprehensive Report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_VERSION ============================
+  id: 106648517897106356
+  identification: 
+    name: P5900_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Report Details # 247497923383538998
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_MODULE =============================
+  id: 106648953247106357
+  identification: 
+    name: P5900_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Report Details # 247497923383538998
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Term Collections
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_LAST_ACTIVATION_DATE_FROM ==========
+  id: 106662425726106398
+  identification: 
+    name: P5900_LAST_ACTIVATION_DATE_FROM
+    type: Date Picker
+
+  label: 
+    label: Last Updated Date From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 80
+    region: Filters # 247498209336539001
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): SELECT TO_DATE(SYSDATE, 'DD-MON-YYYY') FROM DUAL
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5900_LAST_ACTIVATION_DATE_TO ============
+  id: 106662834686106399
+  identification: 
+    name: P5900_LAST_ACTIVATION_DATE_TO
+    type: Date Picker
+
+  label: 
+    label: Last Updated Date To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 90
+    region: Filters # 247498209336539001
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): SELECT TO_DATE(SYSDATE, 'DD-MON-YYYY') FROM DUAL
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: RETURN ======================================
+  id: 28118750974915021
+  identification: 
+    button-name: RETURN
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: '&P5900_PAGE_TITLE.' # 347297226891409505
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:&MASTER_ID.,&REVISION.'
+      page: 119 # View/edit record
+      values: 
+        p119_master_id: '&MASTER_ID.'
+        p119_revision: '&REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P119_MASTER_ID
+
+- # ====== Button: Refresh =====================================
+  id: 28126807418915045
+  identification: 
+    button-name: Refresh
+    label: Refresh
+
+  layout: 
+    sequence: 130
+    region: Filters # 247498209336539001
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--gapTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: Clear =======================================
+  id: 28127212315915045
+  identification: 
+    button-name: Clear
+    label: Clear
+
+  layout: 
+    sequence: 140
+    region: Filters # 247498209336539001
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--gapTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Refresh =============================
+  id: 28129993760915052
+  identification: 
+    name: Refresh
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Refresh # 28126807418915045
+
+  actions: 
+  - # ====== Action: Refresh2 ====================================
+    id: 28130494439915053
+    identification: 
+      name: Refresh2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: METC - CRS Comprehensive Report # 248468804275678290
+
+    execution: 
+      sequence: 20
+      event: Refresh # 28129993760915052
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 51707366372475888
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        SELECT 'Report generated at '|| TO_CHAR(HALO.GOM_GET_MVIEW_REFRESH_TIME ('VW_GOM_CRS_REPORT_MATERIALIZED'), 'DD-MON-YYYY HH24:MI')
+        INTO :P5900_REPORT_GENERATION_INFO
+        FROM dual;
+      items-to-return: 
+      - P5900_REPORT_GENERATION_INFO
+      suppress-change-event: false
+
+    execution: 
+      sequence: 10
+      event: Refresh # 28129993760915052
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Clear filters =======================
+  id: 28130866382915054
+  identification: 
+    name: Clear filters
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Clear # 28127212315915045
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 28131310479915054
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P5900_CRS_ID
+      - P5900_SAFETY_TOPIC
+      - P5900_THERAPY
+
+    execution: 
+      sequence: 10
+      event: Clear filters # 28130866382915054
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 49216551848527297
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        delete from APEX_240100.WWV_FLOW_WORKSHEET_RPTS
+        where flow_id = :APP_ID 
+        and page_id = :APP_PAGE_ID
+        and session_id is not null
+        and session_id = :APP_SESSION;
+        
+        SELECT TO_DATE(SYSDATE, 'DD-MON-YYYY') 
+        INTO :P5900_LAST_ACTIVATION_DATE_FROM
+        FROM DUAL;
+        
+        :P5900_LAST_ACTIVATION_DATE_TO := :P5900_LAST_ACTIVATION_DATE_FROM;
+      items-to-return: 
+      - P5900_LAST_ACTIVATION_DATE_FROM
+      - P5900_LAST_ACTIVATION_DATE_TO
+      suppress-change-event: false
+
+    execution: 
+      sequence: 20
+      event: Clear filters # 28130866382915054
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 49216697634527298
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: document.querySelector("#records_control_panel")?.remove();
+
+    execution: 
+      sequence: 30
+      event: Clear filters # 28130866382915054
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 58122769157247027
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: METC - CRS Comprehensive Report # 248468804275678290
+
+    execution: 
+      sequence: 40
+      event: Clear filters # 28130866382915054
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

@@ -1,0 +1,1677 @@
+---
+# ====== Page: QC Check ======================================
+id: 2
+identification: 
+  name: QC Check
+  title: QC Check
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1200
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: Details =====================================
+  id: 226672349850908374
+  identification: 
+    name: Details
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: QC Approval # 360982083919685516
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Error review ================================
+  id: 236957709717984942
+  identification: 
+    name: Error review
+    type: PL/SQL Dynamic Content [Legacy]
+
+  source: 
+    pl/sql-code: "sys.htp.p(GOM_GET_PAGE_VALIDATION_BANNER (p_page_id => :APP_PAGE_ID, p_master_id => :MASTER_ID, p_execute_validations => 1, p_element_item => 'P2_ELEMENT_ID', p_response_item => 'P2_ISSUE_RESPONSE', p_pk => :P2_CHILD_ID));"
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+- # ====== Region: Button_region ===============================
+  id: 355404307704936343
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: QC Approval =================================
+  id: 360982083919685516
+  identification: 
+    name: QC Approval
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P2_CHILD_ID, :P2_CHILD_REVISION, null, 2, NULL) = 1
+      OR :P2_WARNING IS NOT NULL
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Record information ==========================
+  id: 37155972204854002714
+  identification: 
+    name: Record information
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: QC Approval # 360982083919685516
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+page-items: 
+- # ====== Page Item: P2_APPROVE_CUSTOM_LIST ===================
+  id: 4097463064421022
+  identification: 
+    name: P2_APPROVE_CUSTOM_LIST
+    type: Checkbox Group
+
+  label: 
+    label: QC checks
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 40
+    region: Details # 226672349850908374
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Required - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select a, b from 
+      (select lv_charval1 a, lv_numval1 b, lv_sortorder from gom_lv where lv_refid = 810
+      and (lv_numval2 is null or lv_numval2 = GOM_WF_CURRENT_TASK_ID(:P2_CHILD_ID) or GOM_WF_CURRENT_TASK_ID(:P2_CHILD_ID) is null) /* Show all for completed workflows */
+      /* Fields already checked in different configurations / tasks */
+      union 
+      select lv_charval1 a, lv_numval1 b, lv_sortorder from gom_lv where lv_refid = 810
+      and lv_numval1 in (
+                                  SELECT
+                                      regexp_substr(:P2_APPROVE_CUSTOM_LIST, '[^:]+', 1, level)
+                                  FROM
+                                      dual
+                                  CONNECT BY
+                                      regexp_substr(:P2_APPROVE_CUSTOM_LIST, '[^:]+', 1, level) IS NOT NULL
+                              )
+      ) order by lv_sortorder, b asc 
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: |
+      select lv_charval1 a, lv_numval1 b from gom_lv where lv_refid = 810
+      
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_WARNING ===============================
+  id: 4097513401421023
+  identification: 
+    name: P2_WARNING
+    type: Display Only
+
+  label: 
+    label: Note
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Details # 226672349850908374
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P2_WARNING
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_COMMENT ===============================
+  id: 92098156454036144
+  identification: 
+    name: P2_COMMENT
+    type: Textarea
+
+  label: 
+    label: Comments
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 50
+    region: Details # 226672349850908374
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 80
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_NOT_SAME_USER =========================
+  id: 92098293564036145
+  identification: 
+    name: P2_NOT_SAME_USER
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Details # 226672349850908374
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_APPROVE ===============================
+  id: 94021251568409863
+  identification: 
+    name: P2_APPROVE
+    type: Checkbox Group
+
+  label: 
+    label: QC complete
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Details # 226672349850908374
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Required - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CHECKBOX_NO_DISPLAY_VALUE # 30232391440102717
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: No Rows returned
+    sql-query: |
+      select lv_charval1 a, lv_numval1 b from gom_lv where lv_refid = 810
+      
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_CHILD_ID ==============================
+  id: 94021937151409863
+  identification: 
+    name: P2_CHILD_ID
+    type: Display Only
+
+  label: 
+    label: Record ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Record information # 37155972204854002714
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_CHILD_REVISION ========================
+  id: 94022399857409862
+  identification: 
+    name: P2_CHILD_REVISION
+    type: Display Only
+
+  label: 
+    label: Revision
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Record information # 37155972204854002714
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_CHILD_CURRENT_REVISION ================
+  id: 94022759179409862
+  identification: 
+    name: P2_CHILD_CURRENT_REVISION
+    type: Display Only
+
+  label: 
+    label: Current revision
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Record information # 37155972204854002714
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CURRENT_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_ACTION_ID =============================
+  id: 94023140429409862
+  identification: 
+    name: P2_ACTION_ID
+    type: Display Only
+
+  label: 
+    label: Action ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 50
+    region: Record information # 37155972204854002714
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P2_ACTION_ID
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_RETURN_PAGE ===========================
+  id: 94023626677409862
+  identification: 
+    name: P2_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Record information # 37155972204854002714
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_PAGE_ID ===============================
+  id: 94023995613409862
+  identification: 
+    name: P2_PAGE_ID
+    type: Display Only
+
+  label: 
+    label: Page
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Record information # 37155972204854002714
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: PAGE_ID
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: '&APP_PAGE_ID.'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_CHILD_UNIQUE_ID =======================
+  id: 94024371099409861
+  identification: 
+    name: P2_CHILD_UNIQUE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Record information # 37155972204854002714
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_UNIQUE_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_ELEMENT_ID ============================
+  id: 107886008215784919
+  identification: 
+    name: P2_ELEMENT_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Error review # 236957709717984942
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P2_ISSUE_RESPONSE ========================
+  id: 107886340693784919
+  identification: 
+    name: P2_ISSUE_RESPONSE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Error review # 236957709717984942
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 93975274334409893
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Approve
+
+  layout: 
+    sequence: 10
+    region: Button_region # 355404307704936343
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P2_CHILD_ID, :P2_CHILD_REVISION, null, 2, NULL) = 0
+      AND :P2_CHILD_ID IS NOT NULL
+      AND :P2_WARNING IS NULL
+
+- # ====== Button: CREATE ======================================
+  id: 93975736687409892
+  identification: 
+    button-name: CREATE
+    label: Create form
+
+  layout: 
+    sequence: 30
+    region: Button_region # 355404307704936343
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P119_MASTER_ID, :P119_REVISION, null, 2, NULL) = 0
+      AND :P2_CHILD_ID IS NULL
+      AND :P2_WARNING IS NULL
+
+- # ====== Button: SHOW_AUDIT ==================================
+  id: 93976084289409892
+  identification: 
+    button-name: SHOW_AUDIT
+    label: Audit log
+
+  layout: 
+    sequence: 40
+    region: Button_region # 355404307704936343
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:44:&SESSION.::&DEBUG.:RP,44:P44_PROCESS_RECORD_ID,P44_RETURN_PAGE,P44_RETURN_PK_NAME:&P2_CHILD_ID.,&APP_PAGE_ID.,P2_CHILD_ID'
+      page: 44 # Audit Log
+      clear-cache: RP,44
+      values: 
+        p44_process_record_id: '&P2_CHILD_ID.'
+        p44_return_page: '&APP_PAGE_ID.'
+        p44_return_pk_name: P2_CHILD_ID
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P2_CHILD_ID
+
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 93976479379409891
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Read Only
+
+  layout: 
+    sequence: 50
+    region: Button_region # 355404307704936343
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      (GOM_PROCESS_LOCK_STATE(:P2_CHILD_ID, :P2_CHILD_REVISION, null, 2, NULL) = 1
+      OR :P2_WARNING IS NOT NULL )
+      AND :P2_CHILD_ID IS NOT NULL
+
+- # ====== Button: CANCEL ======================================
+  id: 93976894031409891
+  identification: 
+    button-name: CANCEL
+    label: Return
+
+  layout: 
+    sequence: 60
+    region: Button_region # 355404307704936343
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: ' fa-box-arrow-in-west'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:::'
+      page: 119 # View/edit record
+
+    warn-on-unsaved-changes: Page Default
+
+- # ====== Button: SAVE ========================================
+  id: 98923409511069906
+  identification: 
+    button-name: SAVE
+    label: Save
+
+  layout: 
+    sequence: 20
+    region: Button_region # 355404307704936343
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P2_CHILD_ID, :P2_CHILD_REVISION, null, 2, NULL) = 0
+      AND :P2_CHILD_ID IS NOT NULL
+      AND :P2_WARNING IS NULL
+
+dynamic-actions: 
+- # ====== Dynamic Action: onChange - P2_APPROVE_CUSTOM_LIST - S
+  id: 59991724060352009
+  identification: 
+    name: onChange - P2_APPROVE_CUSTOM_LIST - Show/Hide P2_COMMENT
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P2_APPROVE_CUSTOM_LIST
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: $v('P2_APPROVE_CUSTOM_LIST').includes('2')
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 59991849431352010
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P2_COMMENT
+
+    execution: 
+      sequence: 10
+      event: onChange - P2_APPROVE_CUSTOM_LIST - Show/Hide P2_COMMENT # 59991724060352009
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Hide ========================================
+    id: 59991999440352011
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P2_COMMENT
+
+    execution: 
+      sequence: 10
+      event: onChange - P2_APPROVE_CUSTOM_LIST - Show/Hide P2_COMMENT # 59991724060352009
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+  - # ====== Action: Clear =======================================
+    id: 59992406112352016
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P2_COMMENT
+
+    execution: 
+      sequence: 20
+      event: onChange - P2_APPROVE_CUSTOM_LIST - Show/Hide P2_COMMENT # 59991724060352009
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onPageLoad - Show/Hide P2_COMMENT ===
+  id: 59992048447352012
+  identification: 
+    name: onPageLoad - Show/Hide P2_COMMENT
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: $v('P2_APPROVE_CUSTOM_LIST').includes('2')
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 59992145031352013
+    identification: 
+      name: Show
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P2_COMMENT
+
+    execution: 
+      sequence: 10
+      event: onPageLoad - Show/Hide P2_COMMENT # 59992048447352012
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Hide ========================================
+    id: 59992237680352014
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P2_COMMENT
+
+    execution: 
+      sequence: 10
+      event: onPageLoad - Show/Hide P2_COMMENT # 59992048447352012
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+  - # ====== Action: Clear =======================================
+    id: 59992316698352015
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P2_COMMENT
+
+    execution: 
+      sequence: 20
+      event: onPageLoad - Show/Hide P2_COMMENT # 59992048447352012
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Check Access ========================
+  id: 94027231217409847
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P2_CHILD_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 94027694592409846
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 94027231217409847
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 94028137103409845
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 94027231217409847
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Help ================================
+  id: 94028552615409845
+  identification: 
+    name: Help
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_DISABLED # 93976479379409891
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 94029069693409845
+    identification: 
+      action: Alert
+
+    settings: 
+      message: |
+        The record is in read-only state. This can be caused by several things:
+        
+        - The workflow task is configured to lock the record (either in the current step or on completion)
+        - Your subscribed role for the current process is marked as read-only
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Help # 94028552615409845
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+validations: 
+- # ====== Validation: CheckUser ===============================
+  id: 92098491458036147
+  identification: 
+    name: CheckUser
+
+  execution: 
+    sequence: 10
+
+  validation: 
+    type: Function Body (returning Error Text)
+    language: PL/SQL
+    pl/sql-function-body-returning-error-text: |
+      declare
+        l_user VARCHAR2(255);
+      begin
+      
+        if :P2_NOT_SAME_USER = 1 then
+       
+         -- Get the user who created the task (completed the previous task)
+         BEGIN
+          select WF_TASK_INSTANCE_LOGIN_USER_ID into l_user from
+          (select WF_TASK_INSTANCE_LOGIN_USER_ID from gom_wf_task_instance where WF_TASK_INSTANCE_TASKID = GOM_WF_PREVIOUSTASKID(p_workflow_id => :P119_MASTER_WF_ID, p_task_id => :P119_WF_TASK_ID)
+          and WF_TASK_PROCESSRECORDID = :P2_CHILD_ID and PROCESS_RECORD_REVISION = :P2_CHILD_REVISION and WF_TASK_INSTANCE_COMPLETED = 1
+          order by WF_TASK_INSTANCE_COMPLETEDTIME desc)
+          where rownum = 1;
+         EXCEPTION WHEN NO_DATA_FOUND THEN
+          return null; -- If the previous step is not completed, then skip the check (i.e. in workflow manager override scenarios)
+         END; 
+      
+         if l_user = :APP_USER then 
+           return 'This step must be completed by a different user than the user completing the previous task (' || l_user || ')';
+         else
+           return null;
+         end if;
+      
+         -- Check not in scope - ok
+         
+        end if;  
+         
+        return null;
+      
+      end;
+    always-execute: false
+
+  error: 
+    display-location: Inline with Field and in Notification
+
+processes: 
+- # ====== Process: CheckLocks =================================
+  id: 4097627978421024
+  identification: 
+    name: CheckLocks
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+          L_NOTE VARCHAR2(1000);
+      BEGIN
+      
+          select 
+          listagg(wf_task_name, ', ') INTO L_NOTE
+          from gom_wf_tasks where 
+          wf_task_id != nvl(GOM_WF_CURRENT_TASK_ID(:P2_CHILD_ID), -1)
+          and wf_task_id in 
+          (select lv_numval2 from gom_lv where lv_refid = 810
+          and lv_numval1 in (
+                                      SELECT
+                                          regexp_substr(:P2_APPROVE_CUSTOM_LIST, '[^:]+', 1, level)
+                                      FROM
+                                          dual
+                                      CONNECT BY
+                                          regexp_substr(:P2_APPROVE_CUSTOM_LIST, '[^:]+', 1, level) IS NOT NULL
+                                  )
+          );
+      
+          IF L_NOTE IS NOT NULL THEN 
+              :P2_WARNING :='Please route the case to the step(s) ' || l_note || ' to update the QC checks.';
+          ELSE    
+              :P2_WARNING := NULL;
+          END IF;
+      END;
+
+  execution: 
+    sequence: 50
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: CompleteWorkflowStep =======================
+  id: 92098597778036148
+  identification: 
+    name: CompleteWorkflowStep
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+        v_last_step NUMBER;
+        l_validation_error    VARCHAR2(1000);
+      BEGIN
+      
+        select 'QC Check form should be completed / Comment field is required to be completed if "Approved with comments" box is ticked'
+          into l_validation_error
+          from gom_process_master gpm
+          where gpm.master_id = :MASTER_ID
+          and gpm.current_revision = 1
+          and (not exists (select 1 from gom_process_child where CHILD_ID = gpm.master_id and page_id = 2)
+          OR
+          exists (select 1 from gom_process_child
+          where CHILD_ID = gpm.master_id
+          and CHILD_CURRENT_REVISION = 1
+          and page_id = 2
+          and ( (CHILD_CHAR255_1 like '%2%' AND CHILD_CHAR4000_1 is null)
+          OR CHILD_CHAR255_1 IS NULL
+          )));
+       
+      EXCEPTION
+          WHEN NO_DATA_FOUND
+          THEN
+              select  MAX(wf_task_sortorder) into v_last_step from 
+                gom_wf_tasks where wf_id =:P119_MASTER_WF_ID
+                and nvl(wf_Task_disabled, 0) = 0;
+      
+                 IF v_last_step = :P119_WF_STEP_SORT_ORDER then -- all complete
+      
+                  #OWNER#.GOM_WF_INSTANCE_ALLCOMPLETE(
+                  INSTANCE_ID => :P119_WF_TASK_INSTANCE_ID,
+                  DUEBY => :P119_WF_TASK_INSTANCE_DUEBY,
+                  PROCESSEDDATE => current_date);
+      
+                 ELSE
+                  GOM_COMPLETE_WF_STEP(:P119_WF_TASK_INSTANCE_ID, current_date); 
+                 END IF;
+      
+      END;
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: SAVE_CONTINUE # 93975274334409893
+
+- # ====== Process: CheckMasterID ==============================
+  id: 94024741609409850
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Make sure that the ID actually exists in the child record.
+      -- If not then the ID sent to the page is overwritten with null, to force creation of a new PK
+      begin
+        select CHILD_UNIQUE_ID into :P2_CHILD_UNIQUE_ID
+        from GOM_PROCESS_CHILD where CHILD_ID = :P2_CHILD_ID AND CHILD_REVISION = :P2_CHILD_REVISION AND PAGE_ID = :APP_PAGE_ID;
+        exception when no_data_found then 
+           :P2_CHILD_ID := NULL;
+           :P2_CHILD_UNIQUE_ID := NULL;
+           :P2_CHILD_REVISION := NULL;
+           :P2_CHILD_CURRENT_REVISION := NULL;
+           
+      end;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: AuditLog ===================================
+  id: 94025212550409849
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_PROCESS_CHILD_AUD_PROC(P_MASTER_ID => :P2_CHILD_ID);
+      End;
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Fetch Row from GOM_PROCESS_CHILD ===========
+  id: 94025602363409849
+  identification: 
+    name: Fetch Row from GOM_PROCESS_CHILD
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P2_CHILD_UNIQUE_ID
+
+  execution: 
+    sequence: 40
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process Row of GOM_CHILD ===================
+  id: 94026030286409849
+  identification: 
+    name: Process Row of GOM_CHILD
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P2_CHILD_UNIQUE_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is NOT contained in Value
+    value: DELETE
+
+- # ====== Process: Create new records =========================
+  id: 94026810882409848
+  identification: 
+    name: Create new records
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P2_CHILD_UNIQUE_ID is null then
+              select :P119_MASTER_ID, :P119_REVISION, :P119_CURRENT_REVISION, GOM_PROCESS_CHILD_UNIQUE_ID_SEQ.NEXTVAL
+                into :P2_CHILD_ID, :P2_CHILD_REVISION, :P2_CHILD_CURRENT_REVISION, :P2_CHILD_UNIQUE_ID
+                from sys.dual;
+              GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :P119_MASTER_ID, P_PAGE_ID => V('APP_PAGE_ID'), P_CHILD_UNIQUE_ID => :P2_CHILD_UNIQUE_ID);
+          end if;
+      end;
+
+  execution: 
+    sequence: 20
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+branches: 
+- # ====== Branch: Go To Page 119 ==============================
+  id: 94029611552409844
+  identification: 
+    name: Go To Page 119
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P2_CHILD_ID.&success_msg=#SUCCESS_MSG#'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P2_CHILD_ID.'
+

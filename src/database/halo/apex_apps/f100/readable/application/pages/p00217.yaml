@@ -1,0 +1,2612 @@
+---
+# ====== Page: Substance Group details =======================
+id: 217
+identification: 
+  name: Substance Group details
+  alias: SUBSTANCE-GROUP-DETAILS
+  title: Substance Group details
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+
+read-only: 
+  type: Expression
+  language: PL/SQL
+  pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:MASTER_ID, :REVISION, null, 2, NULL) = 1'
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Substance Group form ========================
+  id: 57089636857349237
+  identification: 
+    name: Substance Group form
+    type: Form
+
+  source: 
+    location: Local Database
+    type: Table / View
+    table-owner: Parsing Schema
+    table-name: MPD_SUBSTANCE_GROUP
+    include-rowid-column: false
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Add Row
+      - Update Row
+      lost-update-type: Row Values
+
+- # ====== Region: Primary substance ===========================
+  id: 82340083586954094
+  identification: 
+    name: Primary substance
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Substances in group # 122938794474120981
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Title
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: Other substances in the group will be considered variants of the primary substance
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Substance LOOKUP ============================
+  id: 99892709642497024
+  identification: 
+    name: Substance LOOKUP
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      --select distinct MPD_SUBSTANCE_NAME.MPD_SUBSTANCE_ID, MPD_SUBSTANCE_NAME.SUBSTANCE_NAME FROM MPD_SUBSTANCE_NAME  
+      --/*join mpd_substance on mpd_substance.mpd_substance_id = MPD_SUBSTANCE_NAME.mpd_substance_id 
+      --where mpd_substance.HALO_CODE= :P217_BASE_SUBSTANCE_HALO_CODE;*/
+      SELECT
+          SRC.MPD_SUBSTANCE_ID,
+          SRC.HALO_CODE,
+          SRC.SUBSTANCE_PREFERRED_NAME,
+          SRC.HALO_CODE_SRC,
+          SRC.NAME_SRC
+      FROM
+      (
+          select
+              s.mpd_substance_id AS MPD_SUBSTANCE_ID,
+              S.HALO_CODE AS HALO_CODE,
+              s.substance_preferred_name AS SUBSTANCE_PREFERRED_NAME,
+              SS.HALO_CODE AS HALO_CODE_SRC,
+              SS.SOURCE_NAME AS NAME_SRC,
+              ROW_NUMBER() OVER (PARTITION BY s.substance_preferred_name, SS.HALO_CODE ORDER BY S.MPD_SUBSTANCE_ID) RN
+          from  mpd_substance s
+          left join mpd_st_source ss on s.mpd_st_source_id = ss.mpd_st_source_id
+          where s.nullified_date is null
+          and   s.replaced_date is null
+          and not exists
+          (
+          select 1
+              from MPD_SUBSTANCE_GROUP_SUBSTANCE SGS
+              where SGS.MPD_SUBSTANCE_ID = S.MPD_SUBSTANCE_ID
+              and SGS.MPD_SUBSTANCE_GROUP_ID = :P217_MPD_SUBSTANCE_GROUP_ID
+          )
+      ) SRC
+      WHERE RN = 1
+
+  layout: 
+    sequence: 10
+    parent-region: Substances available # 103828761480708294
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: Records
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 61705203029837431
+    edit: 
+      enabled: true
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: true
+
+    appearance: 
+      select-first-row: false
+      fixed-row-height: true
+
+    pagination: 
+      type: Page
+      show-total-count: false
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Actions Menu
+      - Reset Button
+      - Save Button
+
+    enable-users-to: 
+      save-public-report: true
+      flashback: false
+      define-chart-view: false
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: None
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Default ===============================
+      id: 172903389541140332
+      identification: 
+        name: Default
+        alias: 1100866
+
+  columns: 
+  - # ====== Column: MPD_SUBSTANCE_ID ============================
+    id: 61705323519837432
+    identification: 
+      column-name: MPD_SUBSTANCE_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 30
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MPD_SUBSTANCE_ID
+      data-type: NUMBER
+      query-only: true
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 62830546144175191
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 62830637246175192
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 10
+
+  - # ====== Column: SUBSTANCE_PREFERRED_NAME ====================
+    id: 108751221840636701
+    identification: 
+      column-name: SUBSTANCE_PREFERRED_NAME
+      type: Display Only
+
+    heading: 
+      heading: Substance Preferred Name
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 50
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: SUBSTANCE_PREFERRED_NAME
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: false
+      hide: false
+
+  - # ====== Column: HALO_CODE ===================================
+    id: 114653666726902424
+    identification: 
+      column-name: HALO_CODE
+      type: Text Field
+
+    heading: 
+      heading: Halo Code
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 40
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: true
+      maximum-length: 240
+
+    source: 
+      type: Database Column
+      database-column: HALO_CODE
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: HALO_CODE_SRC ===============================
+    id: 114653858779902426
+    identification: 
+      column-name: HALO_CODE_SRC
+      type: Text Field
+
+    heading: 
+      heading: Source Halo Code
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 70
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 240
+
+    source: 
+      type: Database Column
+      database-column: HALO_CODE_SRC
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: NAME_SRC ====================================
+    id: 114653984221902427
+    identification: 
+      column-name: NAME_SRC
+      type: Text Field
+
+    heading: 
+      heading: Source Name
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 60
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 4000
+
+    source: 
+      type: Database Column
+      database-column: NAME_SRC
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+      page-header-text: Substance LOOKUP
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Substances available ========================
+  id: 103828761480708294
+  identification: 
+    name: Substances available
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--hiddenOverflow
+    - margin-top-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Substance Group details =====================
+  id: 114653541598902423
+  identification: 
+    name: Substance Group details
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Substance Group form # 57089636857349237
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Substances in group =========================
+  id: 122938082996120974
+  identification: 
+    name: Substances in group
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      /*select SGS.MPD_SUBSTANCE_ID,
+             SGS.MPD_SUBSTANCE_GROUP_ID,
+             SGS.MPD_SUBSTANCE_GROUP_SUBSTANCE_ID,
+             (SELECT SN.SUBSTANCE_NAME from MPD_SUBSTANCE_NAME SN WHERE SN.MPD_SUBSTANCE_ID = SGS.MPD_SUBSTANCE_ID ) AS NAME,
+             'Delete' Del
+        from MPD_SUBSTANCE_GROUP_SUBSTANCE SGS
+       where SGS.MPD_SUBSTANCE_GROUP_ID = :P217_MPD_SUBSTANCE_GROUP_ID*/
+      
+       select
+          SGS.MPD_SUBSTANCE_ID,
+          MS.HALO_CODE,
+          SGS.MPD_SUBSTANCE_GROUP_ID,
+          SGS.MPD_SUBSTANCE_GROUP_SUBSTANCE_ID,
+          MS.SUBSTANCE_PREFERRED_NAME AS SUBSTANCE_NAME,
+          SRC.HALO_CODE AS HALO_CODE_SRC,
+          SRC.SOURCE_NAME AS SOURCE_NAME,
+          'Delete' Del
+        from MPD_SUBSTANCE_GROUP_SUBSTANCE SGS
+        LEFT JOIN MPD_SUBSTANCE MS ON MS.MPD_SUBSTANCE_ID = SGS.MPD_SUBSTANCE_ID
+        LEFT JOIN MPD_ST_SOURCE SRC ON MS.MPD_ST_SOURCE_ID = SRC.MPD_ST_SOURCE_ID
+       where SGS.MPD_SUBSTANCE_GROUP_ID = :P217_MPD_SUBSTANCE_GROUP_ID
+    page-items-to-submit: 
+    - P217_MPD_SUBSTANCE_GROUP_ID
+
+  layout: 
+    sequence: 20
+    parent-region: Substances in group # 122938794474120981
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: SubstanceInGroup
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 61938079205702313
+    edit: 
+      enabled: false
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Page
+      show-total-count: false
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Actions Menu
+      - Reset Button
+      - Save Button
+
+    enable-users-to: 
+      save-public-report: true
+      flashback: false
+      define-chart-view: false
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: None
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 62604260132450970
+      identification: 
+        name: Primary Report
+        alias: 611714
+
+  columns: 
+  - # ====== Column: MPD_SUBSTANCE_ID ============================
+    id: 61938171619702314
+    identification: 
+      column-name: MPD_SUBSTANCE_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 40
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MPD_SUBSTANCE_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: false
+
+  - # ====== Column: MPD_SUBSTANCE_GROUP_ID ======================
+    id: 61938231778702315
+    identification: 
+      column-name: MPD_SUBSTANCE_GROUP_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 50
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MPD_SUBSTANCE_GROUP_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: false
+
+  - # ====== Column: MPD_SUBSTANCE_GROUP_SUBSTANCE_ID ============
+    id: 61938345375702316
+    identification: 
+      column-name: MPD_SUBSTANCE_GROUP_SUBSTANCE_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 60
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MPD_SUBSTANCE_GROUP_SUBSTANCE_ID
+      data-type: NUMBER
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: false
+
+  - # ====== Column: DEL =========================================
+    id: 78402637918235420
+    identification: 
+      column-name: DEL
+      type: Link
+
+    heading: 
+      heading: Delete
+      alignment: start
+
+    layout: 
+      sequence: 120
+      column-alignment: center
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    link: 
+      target: 'javascript:void(null);'
+      link-text: <span class="delete-sgs-row"><span class="btn btn-danger">Delete</span></span>
+      link-attributes: data-id=&MPD_SUBSTANCE_GROUP_SUBSTANCE_ID.
+
+    source: 
+      type: Database Column
+      database-column: DEL
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Distinct Column
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: false
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: SUBSTANCE_NAME ==============================
+    id: 108751325531636702
+    identification: 
+      column-name: SUBSTANCE_NAME
+      type: Display Only
+
+    heading: 
+      heading: Substance Name
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 80
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: SUBSTANCE_NAME
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: false
+      hide: true
+
+  - # ====== Column: HALO_CODE ===================================
+    id: 114653773556902425
+    identification: 
+      column-name: HALO_CODE
+      type: Text Field
+
+    heading: 
+      heading: Halo Code
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 90
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 240
+
+    source: 
+      type: Database Column
+      database-column: HALO_CODE
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: HALO_CODE_SRC ===============================
+    id: 114654094141902428
+    identification: 
+      column-name: HALO_CODE_SRC
+      type: Text Field
+
+    heading: 
+      heading: Source Halo Code
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 110
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 240
+
+    source: 
+      type: Database Column
+      database-column: HALO_CODE_SRC
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: SOURCE_NAME =================================
+    id: 114654170413902429
+    identification: 
+      column-name: SOURCE_NAME
+      type: Text Field
+
+    heading: 
+      heading: Source Name
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 100
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 4000
+
+    source: 
+      type: Database Column
+      database-column: SOURCE_NAME
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+      page-header-text: Substances in group
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Substances in group =========================
+  id: 122938794474120981
+  identification: 
+    name: Substances in group
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--hiddenOverflow
+    - margin-top-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: &P217_TITLE.  -  &P217_TYPE. ================
+  id: 559592679033399913
+  identification: 
+    name: '&P217_TITLE.  -  &P217_TYPE.'
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P217_DISABLE_RETURN_P119 =================
+  id: 43026345544644427
+  identification: 
+    name: P217_DISABLE_RETURN_P119
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 160
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_MASTER_ID ===========================
+  id: 57089913377349239
+  identification: 
+    name: P217_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: MASTER_ID
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_REVISION ============================
+  id: 57090310016349257
+  identification: 
+    name: P217_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: REVISION
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_SUBSTANCE_GROUP_TYPE_ID =============
+  id: 57091511482349309
+  identification: 
+    name: P217_SUBSTANCE_GROUP_TYPE_ID
+    type: Select List
+
+  label: 
+    label: Substance Group Type
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MPD_SUBSTANCE_GROUP_TYPE # 86234477746467217
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: SUBSTANCE_GROUP_TYPE_ID
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_BASE_SUBSTANCE_HALO_CODE ============
+  id: 57091822920349317
+  identification: 
+    name: P217_BASE_SUBSTANCE_HALO_CODE
+    type: Popup LOV
+
+  label: 
+    label: Primary substance  in group
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Primary substance # 82340083586954094
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 60
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select sg.SUBSTANCE_PREFERRED_NAME a,sg.HALO_CODE b
+      from MPD_SUBSTANCE sg 
+      where sg.MPD_SUBSTANCE_ID IN
+      (
+          select SGS.MPD_SUBSTANCE_ID from MPD_SUBSTANCE_GROUP_SUBSTANCE SGS where SGS.MPD_SUBSTANCE_GROUP_ID = :P217_MPD_SUBSTANCE_GROUP_ID
+      )
+      order by sg.SUBSTANCE_PREFERRED_NAME
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: BASE_SUBSTANCE_HALO_CODE
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_HALO_CODE ===========================
+  id: 57092266732349326
+  identification: 
+    name: P217_HALO_CODE
+    type: Display Only
+
+  label: 
+    label: Halo Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: HALO_CODE
+    data-type: VARCHAR2
+    query-only: true
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_MPD_ST_SOURCE_ID ====================
+  id: 57094659341349361
+  identification: 
+    name: P217_MPD_ST_SOURCE_ID
+    type: Popup LOV
+
+  label: 
+    label: Source
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MPD_SOURCE # 86186452718425970
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: MPD_ST_SOURCE_ID
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_SENDER_LOCAL_CODE ===================
+  id: 57095051000349369
+  identification: 
+    name: P217_SENDER_LOCAL_CODE
+    type: Text Field
+
+  label: 
+    label: Source system local code
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 110
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 60
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: SENDER_LOCAL_CODE
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_MPD_SUBSTANCE_GROUP_ID ==============
+  id: 57097059174349403
+  identification: 
+    name: P217_MPD_SUBSTANCE_GROUP_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: MPD_SUBSTANCE_GROUP_ID
+    data-type: NUMBER
+    query-only: true
+    primary-key: true
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_SELECTED_ITEMS ======================
+  id: 61705835615837437
+  identification: 
+    name: P217_SELECTED_ITEMS
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Substance LOOKUP # 99892709642497024
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_SELECTED_SUBSTANCE_ID ===============
+  id: 61938688197702319
+  identification: 
+    name: P217_SELECTED_SUBSTANCE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: '&P217_TITLE.  -  &P217_TYPE.' # 559592679033399913
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_TYPE ================================
+  id: 62562861121309592
+  identification: 
+    name: P217_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: '&P217_TITLE.  -  &P217_TYPE.' # 559592679033399913
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P217_MASTER_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_TITLE ===============================
+  id: 62563226450309594
+  identification: 
+    name: P217_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: '&P217_TITLE.  -  &P217_TYPE.' # 559592679033399913
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P217_MASTER_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_MPD_SUBSTANCE_GROUP_SUBSTANCE_ID ====
+  id: 78402732774235421
+  identification: 
+    name: P217_MPD_SUBSTANCE_GROUP_SUBSTANCE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Substances in group # 122938082996120974
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_COMMENT_SUB_GRP =====================
+  id: 114652531327902413
+  identification: 
+    name: P217_COMMENT_SUB_GRP
+    type: Textarea
+
+  label: 
+    label: Comments
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: true
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 130
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 2000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: COMMENT_SUB_GRP
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_MASTER_TITLE ========================
+  id: 114652654251902414
+  identification: 
+    name: P217_MASTER_TITLE
+    type: Display Only
+
+  label: 
+    label: Substance Group Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: false
+
+  layout: 
+    sequence: 60
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      SELECT GPM.MASTER_TITLE
+      FROM GOM_PROCESS_MASTER GPM
+      WHERE GPM.MASTER_ID = :P217_MASTER_ID
+      AND GPM.REVISION = :P217_REVISION;
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_MASTER_DESCRIPTION ==================
+  id: 114652757668902415
+  identification: 
+    name: P217_MASTER_DESCRIPTION
+    type: Display Only
+
+  label: 
+    label: Description
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: false
+
+  layout: 
+    sequence: 80
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      SELECT GPM.MASTER_DESCRIPTION
+      FROM GOM_PROCESS_MASTER GPM
+      WHERE GPM.MASTER_ID = :P217_MASTER_ID
+      AND GPM.REVISION = :P217_REVISION;
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P217_SUPPRESS_CODING_FLAG ================
+  id: 119394504037951805
+  identification: 
+    name: P217_SUPPRESS_CODING_FLAG
+    type: Checkbox
+
+  label: 
+    label: Suppress Coding?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 140
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: SUPPRESS_CODING_FLAG
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Exclude this Substance Group from coding.
+
+- # ====== Page Item: P217_LAST_MODIFIED_DATE ==================
+  id: 119395575498951815
+  identification: 
+    name: P217_LAST_MODIFIED_DATE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Substance Group form # 57089636857349237
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Substance Group form # 57089636857349237
+    column: LAST_MODIFIED_DATE
+    data-type: TIMESTAMP
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE ========================================
+  id: 62550862605182264
+  identification: 
+    button-name: SAVE
+    label: Apply Changes
+
+  layout: 
+    sequence: 10
+    region: Substance Group form # 57089636857349237
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--padBottom
+    icon: fa-check
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P217_MASTER_ID
+
+- # ====== Button: RETURN ======================================
+  id: 62562472294309591
+  identification: 
+    button-name: RETURN
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: '&P217_TITLE.  -  &P217_TYPE.' # 559592679033399913
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:&P217_MASTER_ID.,&P217_REVISION.'
+      page: 119 # View/edit record
+      values: 
+        p119_master_id: '&P217_MASTER_ID.'
+        p119_revision: '&P217_REVISION.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NULL or zero
+    item: P217_DISABLE_RETURN_P119
+
+- # ====== Button: Update ======================================
+  id: 62821349772037174
+  identification: 
+    button-name: Update
+    label: Add selected substances to group
+
+  layout: 
+    sequence: 10
+    region: Substances available # 103828761480708294
+    slot: RIGHT_OF_TITLE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--primary
+    - t-Button--iconRight
+    - t-Button--pillEnd
+    - t-Button--gapLeft
+    css-classes: 
+    - 'style="align:right;"'
+    icon: fa-long-arrow-right
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: P217_BTN_REBUILD_PI =========================
+  id: 119394626747951806
+  identification: 
+    button-name: P217_BTN_REBUILD_PI
+    label: Rebuild Pi
+
+  layout: 
+    sequence: 150
+    region: Substance Group details # 114653541598902423
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-wrench
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_USER_IS_ADMIN() = 1
+
+dynamic-actions: 
+- # ====== Dynamic Action: Update ==============================
+  id: 62821734967067131
+  identification: 
+    name: Update
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Update # 62821349772037174
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 62822136402067137
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        $s("P217_SELECTED_ITEMS", "");
+        
+        // IG static id is defined as emp
+        
+        var gridView = apex.region("Records").widget().interactiveGrid("getViews").grid;
+        var records = gridView.getSelectedRecords();
+        
+        var RECORD_ID;
+        
+        // define empty JSON object to hold selected rows
+        
+        var selRecords = {
+         "rows": []
+        };
+        
+        var selRecordsJSON;
+        
+        if (records.length > 0) {
+         if (confirm("Please confirm that you want to add the selected substances?")) {
+          $.each(records, function(i, r) {
+            RECORD_ID = gridView.model.getValue(r, "MPD_SUBSTANCE_ID");
+           
+           // Push selected rows into an array
+           selRecords.rows.push({
+            "RECORD_ID": RECORD_ID 
+           });
+          });
+        
+          // convert JSON into string
+        
+          selRecordsJSON = JSON.stringify(selRecords);
+        console.log(selRecordsJSON);
+          apex.page.submit({
+           request: "ACCEPT",
+           set: {
+            "P217_SELECTED_ITEMS": selRecordsJSON
+           },
+           showWait: true
+          });
+         }
+        } else {
+         alert("Please select at least one substance");
+        }
+
+    execution: 
+      sequence: 20
+      event: Update # 62821734967067131
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: DA_DELETEROW ========================
+  id: 78402885104235422
+  identification: 
+    name: DA_DELETEROW
+
+  execution: 
+    sequence: 20
+    event-scope: Dynamic
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: jQuery Selector
+    jquery-selector: .delete-sgs-row
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 78402933499235423
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: JavaScript Expression
+      javascript-expression: $(this.triggeringElement).parent().data('id')
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P217_MPD_SUBSTANCE_GROUP_SUBSTANCE_ID
+
+    execution: 
+      sequence: 10
+      event: DA_DELETEROW # 78402885104235422
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 78403048202235424
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: 'delete from MPD_SUBSTANCE_GROUP_SUBSTANCE where MPD_SUBSTANCE_GROUP_SUBSTANCE_ID = :P217_MPD_SUBSTANCE_GROUP_SUBSTANCE_ID;'
+      items-to-submit: 
+      - P217_MPD_SUBSTANCE_GROUP_SUBSTANCE_ID
+
+    execution: 
+      sequence: 30
+      event: DA_DELETEROW # 78402885104235422
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 78403147962235425
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Substances in group # 122938082996120974
+
+    execution: 
+      sequence: 40
+      event: DA_DELETEROW # 78402885104235422
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 78403351797235427
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P217_BASE_SUBSTANCE_HALO_CODE
+
+    execution: 
+      sequence: 50
+      event: DA_DELETEROW # 78402885104235422
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: P217_BTN_REBUILD_PI_CLICK ===========
+  id: 119394721905951807
+  identification: 
+    name: P217_BTN_REBUILD_PI_CLICK
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: P217_BTN_REBUILD_PI # 119394626747951806
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 119394873723951808
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: 'MPD_PI_SP.SUBSTANCE_GRP_CREATED (p_Sub_Grp_ID => :P217_MPD_SUBSTANCE_GROUP_ID);'
+
+    execution: 
+      sequence: 10
+      event: P217_BTN_REBUILD_PI_CLICK # 119394721905951807
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Alert =======================================
+    id: 119394958684951809
+    identification: 
+      action: Alert
+
+    settings: 
+      message: The PI for this Substance Group has been rebuilt.
+      style: Default
+
+    execution: 
+      sequence: 20
+      event: P217_BTN_REBUILD_PI_CLICK # 119394721905951807
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: Initialize form Substance Group details ====
+  id: 57105437134349409
+  identification: 
+    name: Initialize form Substance Group details
+    type: Form - Initialization
+    execution-chain: None
+    form-region: Substance Group form # 57089636857349237
+
+  execution: 
+    sequence: 20
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process form Substance Group details =======
+  id: 57105843765349410
+  identification: 
+    name: Process form Substance Group details
+    type: Form - Automatic Row Processing (DML)
+    execution-chain: None
+    form-region: Substance Group form # 57089636857349237
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: CheckMasterID ==============================
+  id: 60485052021209516
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      IF :P217_MPD_SUBSTANCE_GROUP_ID IS null AND :P217_MASTER_ID IS NOT NULL THEN
+          
+          -- Get the unique ID of the product based on the passed master_id and revision. If not present we make a new product record.  
+          BEGIN
+              select MPD_SUBSTANCE_GROUP_ID into :P217_MPD_SUBSTANCE_GROUP_ID from MPD_SUBSTANCE_GROUP where MASTER_ID = :P217_MASTER_ID and REVISION = :P217_REVISION;
+              exception when no_data_found then
+                  null; /* New product creation is handled by the automatic record processing */
+                  /*TEST*/
+                  insert into MPD_SUBSTANCE_GROUP ( master_id, revision)
+                  values ( :MASTER_ID, :REVISION) returning MPD_SUBSTANCE_GROUP_ID into :P217_MPD_SUBSTANCE_GROUP_ID;
+                  /*TEST*/
+          END;
+      
+          -- Set application level items - this is used when jumping back to this page from other tabs
+          :MASTER_ID := :P217_MASTER_ID;
+          :REVISION := :P217_REVISION; 
+      
+      --redirected from page 254
+      ELSIF :P217_MPD_SUBSTANCE_GROUP_ID IS not null AND :P217_MASTER_ID IS NULL THEN
+      
+              -- Get the unique ID of the product based on the passed master_id and revision. If not present we make a new product record.  
+          BEGIN
+              select MASTER_ID, REVISION into :MASTER_ID, :REVISION from MPD_SUBSTANCE_GROUP where MPD_SUBSTANCE_GROUP_ID = :P217_MPD_SUBSTANCE_GROUP_ID;
+              exception when no_data_found then
+                  null; 
+          END;
+      
+      END IF;  
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: UpdateSelectedGroup ========================
+  id: 62764129061679135
+  identification: 
+    name: UpdateSelectedGroup
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+          l_values    apex_json.t_values;
+          l_row_count NUMBER;
+          l_substance_id NUMBER;
+          l_instance_id NUMBER;
+      BEGIN
+          -- parse text to JSON
+          apex_json.parse(p_values => l_values, p_source => :P217_SELECTED_ITEMS);
+          
+          -- get number of rows selected
+          l_row_count := apex_json.get_count(p_path => 'rows', p_values => l_values);
+      
+          -- loop through the selected rows
+          
+          FOR i IN 1..l_row_count LOOP
+          APEX_DEBUG_MESSAGE.ENABLE_DEBUG_MESSAGES(p_level => 3);
+          APEX_DEBUG_MESSAGE.LOG_MESSAGE(
+          p_message => 'l_value = ' || :P217_MPD_SUBSTANCE_GROUP_ID,
+          p_level => 1 );
+            -- get Primary Key value from JSON data
+            --l_substance_id := null;  
+            l_substance_id := TO_NUMBER(apex_json.get_varchar2(p_path => 'rows[%d].RECORD_ID', p0 => i, p_values => l_values)); 
+      
+              insert into MPD_SUBSTANCE_GROUP_SUBSTANCE
+              (MPD_SUBSTANCE_ID, MPD_SUBSTANCE_GROUP_ID)
+              values (l_substance_id, :P217_MPD_SUBSTANCE_GROUP_ID);
+      
+            
+          END LOOP;
+      
+      END;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request = Value
+    value: ACCEPT
+
+- # ====== Process: Substance LOOKUP - Save Interactive Grid Dat
+  id: 62830722177175193
+  identification: 
+    name: Substance LOOKUP - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Substance LOOKUP # 99892709642497024
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+

@@ -1,0 +1,6500 @@
+---
+# ====== Page: Create / edit workflow ========================
+id: 17
+identification: 
+  name: Create / edit workflow
+  alias: CREATE-EDIT-WORKFLOW
+  title: Create / edit workflow
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1000
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+read-only: 
+  type: Expression
+  language: PL/SQL
+  pl/sql-expression: ':P17_ENTITY_ID<>:ENTITY_ID'
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: |
+    This page provides the ability to modify existing Process workflows and create a new Process workflow including the following main features:
+    - Basic workflow information
+    - Overall Process KPIs
+    - Advanced Process switches (record locking on completion and inclusion of optional fields)
+    - Link to the Workflow task configuration page (Page 18)
+
+regions: 
+- # ====== Region: Records currently on excess tasks ===========
+  id: 12214349582420720
+  identification: 
+    name: Records currently on excess tasks
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Inline Dialog
+    template-options: 
+    - '#DEFAULT#'
+    - js-dialog-size720x480
+    render-components: Above Content
+
+  advanced: 
+    static-id: instancesOnExcessTasks
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Records currently in excess tasks ===========
+  id: 12214473011420721
+  identification: 
+    name: Records currently in excess tasks
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT gpm.master_id as "Record ID", 
+             gpm.revision as "Revision", 
+             gpm.master_title as "Record Title", 
+             wt.WF_TASK_ID as "Current Task (Excess Task)"
+        FROM gom_process_master gpm
+        JOIN GOM_WF_TASK_INSTANCE ti on ti.WF_TASK_PROCESSRECORDID = gpm.master_id AND ti.PROCESS_RECORD_REVISION = gpm.revision
+        JOIN GOM_WF_EXCESS_TASKS wt ON (wt.WF_TASK_ID = ti.WF_TASK_INSTANCE_TASKID AND wt.WF_ID = ti.WF_ID)
+       WHERE ti.WF_ID = :P17_WF_ID
+         AND ti.WF_TASK_INSTANCE_COMPLETED = 0;
+    page-items-to-submit: 
+    - P17_WF_ID
+
+  layout: 
+    sequence: 20
+    parent-region: Records currently on excess tasks # 12214349582420720
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 12214587615420722
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 15738960343154870
+      identification: 
+        name: Primary Report
+        alias: 143061
+
+    columns: 
+    - # ====== Column: Record ID ===================================
+      id: 12214668026420723
+      identification: 
+        column-name: Record ID
+        type: Plain Text
+
+      heading: 
+        heading: Record Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Revision ====================================
+      id: 12214763056420724
+      identification: 
+        column-name: Revision
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Title ================================
+      id: 12214895160420725
+      identification: 
+        column-name: Record Title
+        type: Plain Text
+
+      heading: 
+        heading: Record Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current Task (Excess Task) ==================
+      id: 36228555029736092
+      identification: 
+        column-name: Current Task (Excess Task)
+        type: Plain Text
+
+      heading: 
+        heading: Current Task (excess Task)
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Records currently in excess tasks
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Message =====================================
+  id: 12215087685420727
+  identification: 
+    name: Message
+    type: Static Content
+
+  source: 
+    html-code: <span>Please update the below records before moving ahead with returning the workflow to stock</span>
+
+  layout: 
+    sequence: 10
+    parent-region: Records currently on excess tasks # 12214349582420720
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--accent2
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    custom-attributes: 
+    - 'style="font-weight:'
+    - bold;"
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Storage of data =============================
+  id: 139563016830749403
+  identification: 
+    name: Storage of data
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Org. entity tabs ============================
+  id: 161640131249325140
+  identification: 
+    name: Org. entity tabs
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Priority ====================================
+  id: 169441177150365031
+  identification: 
+    name: Priority
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Form on GOM_WF # 33954756678177434288
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Other =======================================
+  id: 189177089230112433
+  identification: 
+    name: Other
+    type: Static Content
+
+  layout: 
+    sequence: 70
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Record locking ==============================
+  id: 195619040521227027
+  identification: 
+    name: Record locking
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Fields ======================================
+  id: 198109109129761028
+  identification: 
+    name: Fields
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: '<p><br /><br />OBS: To hide fields on child forms, use the code list <a href="f?p=&APP_ID.:25:&SESSION.::NO:25:P25_LV_LIST:1000">Fields configuration (Show/Hide)</a></p>'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tabs ========================================
+  id: 198109189250761029
+  identification: 
+    name: Tabs
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Creation of new records =====================
+  id: 199808112475110254
+  identification: 
+    name: Creation of new records
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Advanced settings # 204050701066285360
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Process KPIs ================================
+  id: 203747618587313760
+  identification: 
+    name: Process KPIs
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Form on GOM_WF # 33954756678177434288
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Record information ==========================
+  id: 204050574034285359
+  identification: 
+    name: Record information
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Form on GOM_WF # 33954756678177434288
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Advanced settings ===========================
+  id: 204050701066285360
+  identification: 
+    name: Advanced settings
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Form on GOM_WF # 33954756678177434288
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Attributes ==================================
+  id: 214500575496337454
+  identification: 
+    name: Attributes
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: Form on GOM_WF # 33954756678177434288
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Form on GOM_WF ==============================
+  id: 33954756678177434288
+  identification: 
+    name: Form on GOM_WF
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 33954757474608434289
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: AFTER_HEADER
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+page-items: 
+- # ====== Page Item: P17_WF_SHOW_LAST_DEFAULT =================
+  id: 8972077419933902
+  identification: 
+    name: P17_WF_SHOW_LAST_DEFAULT
+    type: Select List
+
+  label: 
+    label: Worklist - Show Last (Default)
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 140
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1 AS a, LV_NUMVAL1 AS b FROM GOM_lv WHERE LV_REFID = 116906 AND (LV_LIMIT_TO_PROCESS = :P17_WF_COREPROCESS OR LV_LIMIT_TO_PROCESS IS NULL)
+      ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SHOW_LAST_DEFAULT
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_SHOW_COMPLETED_DEFAULT ============
+  id: 8972107563933903
+  identification: 
+    name: P17_WF_SHOW_COMPLETED_DEFAULT
+    type: Switch
+
+  label: 
+    label: Worklist - Completed records? (Default)
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 150
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SHOW_COMPLETED_DEFAULT
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Worklist configuration', 'Show completed records')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_SHOW_OPEN_DEFAULT =================
+  id: 8972261154933904
+  identification: 
+    name: P17_WF_SHOW_OPEN_DEFAULT
+    type: Switch
+
+  label: 
+    label: Worklist - In workflow records? (Default)
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 160
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SHOW_OPEN_DEFAULT
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Worklist configuration', 'Show open records')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_CUSTOM_TASKS_INSTANCES_COUNT =========
+  id: 12214122844420718
+  identification: 
+    name: P17_CUSTOM_TASKS_INSTANCES_COUNT
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Buttons # 33954757474608434289
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_BLOCK_DISTRIBUTION ===================
+  id: 19054291944894789
+  identification: 
+    name: P17_BLOCK_DISTRIBUTION
+    type: Switch
+
+  label: 
+    label: Block Distribution?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 30
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: BLOCK_DISTRIBUTION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Automatically assign newly created records to creating user.
+
+- # ====== Page Item: P17_ENTITY_ID ============================
+  id: 19967098662101513
+  identification: 
+    name: P17_ENTITY_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 270
+    region: Record information # 204050574034285359
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ENTITY_ID
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':ENTITY_ID'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  comments: 
+    comments: Entity ID
+
+- # ====== Page Item: P17_WF_ASSIGN_ON_CREATE ==================
+  id: 45838623228040125
+  identification: 
+    name: P17_WF_ASSIGN_ON_CREATE
+    type: Switch
+
+  label: 
+    label: Auto Assign to User?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-label: No
+
+  layout: 
+    sequence: 20
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ASSIGN_ON_CREATE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Automatically assign newly created records to creating user.
+
+- # ====== Page Item: P17_WF_DUE_DATE ==========================
+  id: 47057791920585290
+  identification: 
+    name: P17_WF_DUE_DATE
+    type: Display Only
+
+  label: 
+    label: Days allowed for workflow
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 80
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select decode(sum(nvl(WF_TASK_DAYSALLOCATED, 1))/count(nvl(WF_TASK_DAYSALLOCATED, 1)),1,'No due date set', sum(nvl(WF_TASK_DAYSALLOCATED, 1))) from gom_wf gw 
+             join gom_wf_tasks gwt 
+             on gwt.wf_id = gw.wf_id 
+             where gw.wf_id = :P17_WF_ID;
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Calculated based on number of days set for each task. If no value is set for one of the tasks it counts as 1
+
+- # ====== Page Item: P17_WF_ID ================================
+  id: 63407703272278002
+  identification: 
+    name: P17_WF_ID
+    type: Display Only
+
+  label: 
+    label: Workflow id
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Attributes # 214500575496337454
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_PROCESS ==============================
+  id: 63408189137278003
+  identification: 
+    name: P17_PROCESS
+    type: Display Only
+
+  label: 
+    label: Process Number
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Attributes # 214500575496337454
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P17_WF_COREPROCESS
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_PRIORITY_SQL ======================
+  id: 63408848879278003
+  identification: 
+    name: P17_WF_PRIORITY_SQL
+    type: Popup LOV
+
+  label: 
+    label: Priority SQL statement
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Priority # 169441177150365031
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select lv_charval1 a, lv_numval1 b from gom_lv where lv_refid = 193 order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: No auto-priority
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_PRIORITY_SQL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Must be a valid select statement taking the master_id as input (:1) and master_wf_id as iput (:2)'
+
+- # ====== Page Item: P17_WF_KPI_HIGH ==========================
+  id: 63409600843278004
+  identification: 
+    name: P17_WF_KPI_HIGH
+    type: Number Field
+
+  label: 
+    label: Process KPI HIGH
+    alignment: Left
+
+  settings: 
+    minimum-value: 0
+    maximum-value: 100
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 10
+    region: Process KPIs # 203747618587313760
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_KPI_HIGH
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_KPI_LOW ===========================
+  id: 63409982276278004
+  identification: 
+    name: P17_WF_KPI_LOW
+    type: Number Field
+
+  label: 
+    label: Process KPI LOW
+    alignment: Left
+
+  settings: 
+    minimum-value: 0
+    maximum-value: 100
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 20
+    region: Process KPIs # 203747618587313760
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_KPI_LOW
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_ENABLED ===========================
+  id: 63410695347278005
+  identification: 
+    name: P17_WF_ENABLED
+    type: Switch
+
+  label: 
+    label: Workflow enabled?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 10
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ENABLED
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Lock the related process record when this workflow is completed?
+
+- # ====== Page Item: P17_WF_NAME ==============================
+  id: 63411599813278007
+  identification: 
+    name: P17_WF_NAME
+    type: Text Field
+
+  label: 
+    label: Workflow title
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_NAME
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_RECORD_TITLE_LABEL ================
+  id: 63411947803278007
+  identification: 
+    name: P17_WF_RECORD_TITLE_LABEL
+    type: Text Field
+
+  label: 
+    label: Record title label
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 60
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_TITLE_LABEL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Enter the label to use as the Title field item for records in this workflow
+
+- # ====== Page Item: P17_WF_ICON ==============================
+  id: 63412810971278007
+  identification: 
+    name: P17_WF_ICON
+    type: Text Field
+
+  label: 
+    label: Icon
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 70
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 20
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ICON
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: (Used in Treeviews on page 6)
+
+- # ====== Page Item: P17_WF_OWNER_ID ==========================
+  id: 63413253915278008
+  identification: 
+    name: P17_WF_OWNER_ID
+    type: Select List
+
+  label: 
+    label: Workflow owner
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select usergroup_name, usergroup_id from GOM_usergroups order by UPPER(usergroup_name) ASC
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_OWNER_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_RECORDPREFIX ======================
+  id: 63413658325278008
+  identification: 
+    name: P17_WF_RECORDPREFIX
+    type: Text Field
+
+  label: 
+    label: Record prefix (10 CH max)
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 100
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 10
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_RECORDPREFIX
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: Blocklist &<>"/;,*|=% or -- and new line
+
+- # ====== Page Item: P17_WF_COREPROCESS =======================
+  id: 63414057187278008
+  identification: 
+    name: P17_WF_COREPROCESS
+    type: Select List
+
+  label: 
+    label: Associated core process
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 110
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CORE_PROCESSES # 81001304097011715
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_COREPROCESS
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_TYPE ==============================
+  id: 63414500451278008
+  identification: 
+    name: P17_WF_TYPE
+    type: Select List
+
+  label: 
+    label: Workflow type
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 120
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: WORKFLOW_TYPE # 41738124371914242
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_TYPE
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_CORRESPONDENCE_EMAIL ==============
+  id: 63414873752278008
+  identification: 
+    name: P17_WF_CORRESPONDENCE_EMAIL
+    type: Text Field
+
+  label: 
+    label: Incoming Correspondence email
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 180
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_CORRESPONDENCE_EMAIL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: Blocklist HTML command characters (<>")
+
+- # ====== Page Item: P17_WF_CORRESPONDENCE_IN =================
+  id: 63415273282278009
+  identification: 
+    name: P17_WF_CORRESPONDENCE_IN
+    type: Select List
+
+  label: 
+    label: Incoming Correspondence flow
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 190
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select wf_name, wf_id from gom_wf where wf_enabled = 1
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_CORRESPONDENCE_IN
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_DEFAULT_PARENT_WORKFLOW ===========
+  id: 63415624678278009
+  identification: 
+    name: P17_WF_DEFAULT_PARENT_WORKFLOW
+    type: Select List
+
+  label: 
+    label: Default parent workflow
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 200
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: WORKFLOWS # 38915345931985607974
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DEFAULT_PARENT_WF
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_DEFAULT_PARENT_LABEL ==============
+  id: 63416094372278009
+  identification: 
+    name: P17_WF_DEFAULT_PARENT_LABEL
+    type: Text Field
+
+  label: 
+    label: Default Parent Label
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 210
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DEFAULT_PARENT_WF_LABEL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_DEFAULT_CHILD_WORKFLOW ============
+  id: 63416470203278009
+  identification: 
+    name: P17_WF_DEFAULT_CHILD_WORKFLOW
+    type: Select List
+
+  label: 
+    label: Default child workflow
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 220
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: WORKFLOWS # 38915345931985607974
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DEFAULT_CHILD_WF
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_DEFAULT_CHILD_LABEL ===============
+  id: 63416835613278009
+  identification: 
+    name: P17_WF_DEFAULT_CHILD_LABEL
+    type: Text Field
+
+  label: 
+    label: Default Child Label
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 230
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DEFAULT_CHILD_WF_LABEL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_CHILDFORM =========================
+  id: 63417241577278010
+  identification: 
+    name: P17_WF_CHILDFORM
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 240
+    region: Record information # 204050574034285359
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_CHILDFORM
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  comments: 
+    comments: Legacy field not used anymore
+
+- # ====== Page Item: P17_WF_DEFAULT_DETAILS_FORM ==============
+  id: 63417628668278010
+  identification: 
+    name: P17_WF_DEFAULT_DETAILS_FORM
+    type: Popup LOV
+
+  label: 
+    label: Default details form
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 250
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: APPLICATION_PAGES # 30785508993676805
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DEFAULT_DETAILS_FORM
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Created automatically
+
+- # ====== Page Item: P17_WF_DESCRIPTION =======================
+  id: 63418080274278010
+  identification: 
+    name: P17_WF_DESCRIPTION
+    type: Textarea
+
+  label: 
+    label: Description
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 260
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 2000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DESCRIPTION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Workflow description (shown on the Workflow start page)
+
+- # ====== Page Item: P17_RECORD_DETAILS =======================
+  id: 63419018176278011
+  identification: 
+    name: P17_RECORD_DETAILS
+    type: Switch
+
+  label: 
+    label: Record information
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 10
+    region: Tabs # 198109189250761029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_RECORD_DETAILS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_CHILD_RECORDS ========================
+  id: 63419466230278012
+  identification: 
+    name: P17_CHILD_RECORDS
+    type: Switch
+
+  label: 
+    label: Related records
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 50
+    region: Tabs # 198109189250761029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_CHILD_RECORDS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WORKFLOW_ACTIONS =====================
+  id: 63419835637278012
+  identification: 
+    name: P17_WORKFLOW_ACTIONS
+    type: Switch
+
+  label: 
+    label: Workflow history
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 90
+    region: Tabs # 198109189250761029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_WORKFLOW_ACTIONS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_PRINT ================================
+  id: 63420226138278012
+  identification: 
+    name: P17_PRINT
+    type: Switch
+
+  label: 
+    label: Print
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 100
+    region: Tabs # 198109189250761029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_PRINT
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_NOTIFICATIONS ========================
+  id: 63420669489278012
+  identification: 
+    name: P17_NOTIFICATIONS
+    type: Switch
+
+  label: 
+    label: Notifications
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 110
+    region: Tabs # 198109189250761029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_NOTIFICATIONS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_TASK_CREATE_ROLE ==================
+  id: 63421394147278013
+  identification: 
+    name: P17_WF_TASK_CREATE_ROLE
+    type: Popup LOV
+
+  label: 
+    label: Role required to create records
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Creation of new records # 199808112475110254
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: SELECT USERGROUP_NAME a, USERGROUP_ID b FROM GOM_USERGROUPS order by UPPER(USERGROUP_NAME) ASC
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_TASK_CREATE_ROLE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: If left blank, any user with a task in the workflow can create new records within the workflow
+
+- # ====== Page Item: P17_WF_TASK_CREATE_OPTIONS ===============
+  id: 63422239065278013
+  identification: 
+    name: P17_WF_TASK_CREATE_OPTIONS
+    type: Popup LOV
+
+  label: 
+    label: Record create buttons
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Creation of new records # 199808112475110254
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select 'Both' a, 1 b from dual
+      union all select 'Wizard only', 2 from dual
+      union all select 'Normal create', 3 from dual
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_TASK_CREATE_OPTIONS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_UPLOAD_TO_WORKING_ON_INIT =========
+  id: 63422683023278013
+  identification: 
+    name: P17_WF_UPLOAD_TO_WORKING_ON_INIT
+    type: Switch
+
+  label: 
+    label: Copy office documents to working folder when initiating workflow
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 40
+    region: Creation of new records # 199808112475110254
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_UPLOAD_TO_WORKING_ON_INIT
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_LINK_TERRITORY ====================
+  id: 63424294082278021
+  identification: 
+    name: P17_WF_LINK_TERRITORY
+    type: Switch
+
+  label: 
+    label: Include territory
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 20
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LINK_TERRITORY
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show territory on process record?
+
+- # ====== Page Item: P17_WF_LINK_ORGENTITY ====================
+  id: 63426036482278031
+  identification: 
+    name: P17_WF_LINK_ORGENTITY
+    type: Switch
+
+  label: 
+    label: Include Organizational entity
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 10
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LINK_ORGENTITY
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show Organizational entity on process record?
+
+- # ====== Page Item: P17_WF_LINK_REPORTINGDESTINATION =========
+  id: 63426986994278034
+  identification: 
+    name: P17_WF_LINK_REPORTINGDESTINATION
+    type: Switch
+
+  label: 
+    label: Include Reporting destination
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 40
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LINK_REPORTINGDESTINATION
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show reporting destination on process record?
+
+- # ====== Page Item: P17_WF_LINK_ASSIGNEDTO ===================
+  id: 63427832636278037
+  identification: 
+    name: P17_WF_LINK_ASSIGNEDTO
+    type: Switch
+
+  label: 
+    label: Include Assigned to
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 70
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LINK_ASSIGNEDTO
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show assigned to dropdown on process record?
+
+- # ====== Page Item: P17_WF_LINK_TYPE =========================
+  id: 63428732026278041
+  identification: 
+    name: P17_WF_LINK_TYPE
+    type: Switch
+
+  label: 
+    label: Include Type
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 50
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LINK_TYPE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show Type dropdown on process record?
+
+- # ====== Page Item: P17_WF_SUMMARY_ID ========================
+  id: 63429693016278047
+  identification: 
+    name: P17_WF_SUMMARY_ID
+    type: Popup LOV
+
+  label: 
+    label: Summary to be display
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 110
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: LETTER_TEMPLATES # 68527358218286487
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: No summary
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SUMMARY_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Select the letter template which is used to generated the case summary
+
+- # ====== Page Item: P17_STORAGELOCATION ======================
+  id: 63430863128278055
+  identification: 
+    name: P17_STORAGELOCATION
+    type: Select List
+
+  label: 
+    label: Storage location (S3)
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Storage of data # 139563016830749403
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Dublin - Ireland;1,Frankfurt - Germany;2'
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_PERSONS ==========================
+  id: 63431539102278059
+  identification: 
+    name: P17_ORG_PERSONS
+    type: Switch
+
+  label: 
+    label: Persons
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 10
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_PERSONS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_AGREEMENT_INFO ===================
+  id: 63431905196278061
+  identification: 
+    name: P17_ORG_AGREEMENT_INFO
+    type: Switch
+
+  label: 
+    label: Agreement information
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 20
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_AGREEMENT_INFO
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_REPORTING_OBLIGATIONS ============
+  id: 63432308842278062
+  identification: 
+    name: P17_ORG_REPORTING_OBLIGATIONS
+    type: Switch
+
+  label: 
+    label: Reporting obligations
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 30
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_REPORTING_OBLIGATIONS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_TERRITORIES ======================
+  id: 63432795113278064
+  identification: 
+    name: P17_ORG_TERRITORIES
+    type: Switch
+
+  label: 
+    label: Territories
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 40
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_TERRITORIES
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_PRODUCTS =========================
+  id: 63433161811278066
+  identification: 
+    name: P17_ORG_PRODUCTS
+    type: Switch
+
+  label: 
+    label: Products / Studies
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 50
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_PRODUCTS
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_ROLES ============================
+  id: 63433508091278069
+  identification: 
+    name: P17_ORG_ROLES
+    type: Switch
+
+  label: 
+    label: Roles
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 60
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_ROLES
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_ORGANIZATION =====================
+  id: 63433963511278069
+  identification: 
+    name: P17_ORG_ORGANIZATION
+    type: Switch
+
+  label: 
+    label: Organizations
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 70
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_ORGANIZATION
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_ORG_BENCHMARKING =====================
+  id: 63434323242278069
+  identification: 
+    name: P17_ORG_BENCHMARKING
+    type: Switch
+
+  label: 
+    label: Benchmarking
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 80
+    region: Org. entity tabs # 161640131249325140
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_ORG_BENCHMARKING
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_SHOW_PRINT_HELP ===================
+  id: 63435101259278070
+  identification: 
+    name: P17_WF_SHOW_PRINT_HELP
+    type: Switch
+
+  label: 
+    label: Show the Print help button
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 10
+    region: Other # 189177089230112433
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SHOW_PRINT_HELP
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_SHOW_CUSTOM_URL_HELP ==============
+  id: 63435490587278070
+  identification: 
+    name: P17_WF_SHOW_CUSTOM_URL_HELP
+    type: Text Field
+
+  label: 
+    label: Custom help URL link
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 20
+    region: Other # 189177089230112433
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SHOW_CUSTOM_URL_HELP
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_WF_SORTORDER =========================
+  id: 63435831296278070
+  identification: 
+    name: P17_WF_SORTORDER
+    type: Number Field
+
+  label: 
+    label: Sort order (in Menu)
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 40
+    region: Other # 189177089230112433
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 2
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SORTORDER
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P17_LOCK_ON_COMPLETE =====================
+  id: 63436584430278071
+  identification: 
+    name: P17_LOCK_ON_COMPLETE
+    type: Switch
+
+  label: 
+    label: Lock on Completion
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 10
+    region: Record locking # 195619040521227027
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LOCK_PROC_REC_ON_COMPLETE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Lock the related process record when this workflow is completed?
+
+- # ====== Page Item: P17_WF_TITLE_OVERWRITE_TAG ===============
+  id: 63723953115402700
+  identification: 
+    name: P17_WF_TITLE_OVERWRITE_TAG
+    type: Text Field
+
+  label: 
+    label: Automatic title keyword context
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 50
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    value-placeholder: Enter keyword context
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_TITLE_OVERWRITE_TAG
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: Blocklist &<>"/;,*|=% or -- and new line
+
+  help: 
+    help-text: To automate the record titles in the workflow, add a Keyword context to use for the automatic title. When this value is set, the Title field is read-only, and will be synchronized with the value in the keyword having this context.
+
+- # ====== Page Item: P17_WF_DESCRIPTION_SWITCH ================
+  id: 67743577366360091
+  identification: 
+    name: P17_WF_DESCRIPTION_SWITCH
+    type: Switch
+
+  label: 
+    label: Show Description field?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 80
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_DESCRIPTION_SWITCH
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show Type dropdown on process record?
+
+- # ====== Page Item: P17_WF_NOTES_SWITCH ======================
+  id: 67743692823360092
+  identification: 
+    name: P17_WF_NOTES_SWITCH
+    type: Switch
+
+  label: 
+    label: Show Notes field?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 90
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_NOTES_SWITCH
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show Type dropdown on process record?
+
+- # ====== Page Item: P17_WF_SUMMARY_SWITCH ====================
+  id: 67743781824360093
+  identification: 
+    name: P17_WF_SUMMARY_SWITCH
+    type: Switch
+
+  label: 
+    label: Show Summary field?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 100
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_SUMMARY_SWITCH
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Show Type dropdown on process record?
+
+- # ====== Page Item: P17_WF_LINK_DUEBY ========================
+  id: 67743879027360094
+  identification: 
+    name: P17_WF_LINK_DUEBY
+    type: Popup LOV
+
+  label: 
+    label: Role required to change Due by
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 120
+    region: Fields # 198109109129761028
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: USERGROUPS # 36759186942762095940
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_LINK_DUEBY
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Select role required to modify the Due by field
+
+- # ====== Page Item: P17_WF_WORKLIST_ID =======================
+  id: 93990464207012899
+  identification: 
+    name: P17_WF_WORKLIST_ID
+    type: Select List
+
+  label: 
+    label: 'Worklist '
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 130
+    region: Record information # 204050574034285359
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1 AS a, LV_NUMVAL1 AS b FROM GOM_lv WHERE LV_REFID = 208 AND (LV_LIMIT_TO_PROCESS = :P17_WF_COREPROCESS OR LV_LIMIT_TO_PROCESS IS NULL)
+      ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_WORKLIST_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Nullify =====================================
+  id: 17591270192119535
+  identification: 
+    button-name: Nullify
+    label: Delete
+
+  layout: 
+    sequence: 100
+    region: Buttons # 33954757474608434289
+    slot: DELETE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--danger
+    - t-Button--iconRight
+    - t-Button--padBottom
+    icon: fa-trash
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: |
+      DECLARE
+      	v_entity_id 		NUMBER := :ENTITY_ID;
+      	v_exists_for_stock 	NUMBER;
+      BEGIN
+      	IF :P17_WF_ID is not null 
+      		AND :P17_ENTITY_ID = v_entity_id
+      		AND GOM_USER_IS_APP_ADMIN = 1
+      	THEN 
+      		-- Possibility to return TRUE
+      		-- Needs to check if there is stock entry for that WF_ID
+      		--
+              halo.halo_ctx.set_halo_entity_id(1);
+      		--
+      		SELECT MAX(1)
+      		  INTO v_exists_for_stock
+      		  FROM GOM_WF
+      		 WHERE WF_ID = :P17_WF_ID
+      		   AND ENTITY_ID  = 1;
+      		--
+      		-- Returns to entity it had before quick query
+              halo.halo_ctx.set_halo_entity_id(v_entity_id);
+      		--
+      		IF NVL(v_exists_for_stock, 0) = 1
+      		THEN
+      			-- If exists for stock than this is customization and needs to be deleted via 'Return to Stock' button
+      			RETURN FALSE;
+      		ELSE
+      			-- If doesn't exist for stock than this is copy wih new WF_ID and needs to be deleted via this button
+      			RETURN TRUE;
+      		END IF;
+      	ELSE
+      		RETURN FALSE;
+      	END IF;
+      EXCEPTION
+      	WHEN OTHERS
+      	THEN
+              halo.halo_ctx.set_halo_entity_id(v_entity_id);
+      		RETURN FALSE;
+      END;
+
+- # ====== Button: Showtasks ===================================
+  id: 19967123054101514
+  identification: 
+    button-name: Showtasks
+    label: Show tasks
+
+  layout: 
+    sequence: 70
+    region: Buttons # 33954757474608434289
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-edit
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:18:&SESSION.::&DEBUG.:RP,:P17_WF_ID,P17_WF_NAME,P17_ENTITY_ID:&P17_WF_ID.,&P17_WF_NAME.,&P17_ENTITY_ID.'
+      page: 18 # Workflow tasks
+      clear-cache: RP
+      values: 
+        p17_wf_id: '&P17_WF_ID.'
+        p17_wf_name: '&P17_WF_NAME.'
+        p17_entity_id: '&P17_ENTITY_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P17_ENTITY_ID <> :ENTITY_ID'
+
+- # ====== Button: COPY ========================================
+  id: 63404749570277993
+  identification: 
+    button-name: COPY
+    label: Copy to new workflow
+
+  layout: 
+    sequence: 50
+    region: Buttons # 33954757474608434289
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    icon: fa-copy
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      :P17_WF_ID IS NOT NULL
+      AND GOM_USER_IS_APP_ADMIN = 1
+
+- # ====== Button: Edittasks ===================================
+  id: 63405589006277994
+  identification: 
+    button-name: Edittasks
+    label: Edit tasks
+
+  layout: 
+    sequence: 60
+    region: Buttons # 33954757474608434289
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-edit
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:18:&SESSION.::&DEBUG.:RP,:P17_WF_ID,P17_WF_NAME,P17_ENTITY_ID:&P17_WF_ID.,&P17_WF_NAME.,&P17_ENTITY_ID.'
+      page: 18 # Workflow tasks
+      clear-cache: RP
+      values: 
+        p17_wf_id: '&P17_WF_ID.'
+        p17_wf_name: '&P17_WF_NAME.'
+        p17_entity_id: '&P17_ENTITY_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P17_ENTITY_ID = :ENTITY_ID'
+
+- # ====== Button: SAVE ========================================
+  id: 63405960373277994
+  identification: 
+    button-name: SAVE
+    label: Save
+
+  layout: 
+    sequence: 80
+    region: Buttons # 33954757474608434289
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-check
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P17_WF_ID is not null and :P17_ENTITY_ID = :ENTITY_ID'
+
+- # ====== Button: CREATE ======================================
+  id: 63406307339277995
+  identification: 
+    button-name: CREATE
+    label: Create
+
+  layout: 
+    sequence: 90
+    region: Buttons # 33954757474608434289
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-check
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P17_WF_ID
+
+- # ====== Button: CANCEL ======================================
+  id: 63406718885277995
+  identification: 
+    button-name: CANCEL
+    label: Return
+
+  layout: 
+    sequence: 100
+    region: Buttons # 33954757474608434289
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: COPY_CUSTOMIZE ==============================
+  id: 71320906021549513
+  identification: 
+    button-name: COPY_CUSTOMIZE
+    label: Modify stock workflow
+
+  layout: 
+    sequence: 40
+    region: Buttons # 33954757474608434289
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    icon: fa-copy
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: |
+      DECLARE
+      	v_entity_id 		NUMBER := :ENTITY_ID;
+      	v_exists_for_entity NUMBER := 0;
+      	v_exists_for_stock 	NUMBER := 0;
+      BEGIN
+      	IF :P17_WF_ID IS NOT NULL
+      		AND :ENTITY_ID != 1
+      		AND GOM_USER_IS_APP_ADMIN = 1
+      	THEN
+      		-- Possibility to return TRUE
+          	-- Check if there is entry for this entity
+          	SELECT NVL(MAX(1), 0)
+          	  INTO v_exists_for_entity
+          	  FROM GOM_WF
+          	 WHERE WF_ID = :P17_WF_ID
+          	   AND ENTITY_ID = :ENTITY_ID;
+      
+              IF v_exists_for_entity = 1
+              THEN
+                  RETURN FALSE;
+              ELSE
+          		-- Needs to check if there is stock entry for that WF_ID
+          		--
+          		halo.halo_ctx.set_halo_entity_id(1);
+          		--
+          		SELECT NVL(MAX(1), 0)
+          		  INTO v_exists_for_stock
+          		  FROM GOM_WF
+          		 WHERE WF_ID = :P17_WF_ID
+          		   AND ENTITY_ID = 1;
+          		--
+          		-- Returns to entity it had before quick query
+          		halo.halo_ctx.set_halo_entity_id(v_entity_id);
+          		--
+          		IF v_exists_for_stock = 1
+          		THEN
+          			-- If exists for stock than this is customization
+          			RETURN TRUE;
+          		ELSE
+          			-- If doesn't exist for stock than this is copy wih new WF_ID
+          			RETURN FALSE;
+          		END IF;
+              END IF;
+      	ELSE
+      		RETURN FALSE;
+      	END IF;
+      EXCEPTION
+      	WHEN OTHERS
+      	THEN
+              halo.halo_ctx.set_halo_entity_id(v_entity_id);
+      		RETURN FALSE;
+      END;
+
+  comments: 
+    comments: |
+      :P17_WF_ID IS NOT NULL
+      AND :ENTITY_ID != 1
+      AND GOM_USER_IS_APP_ADMIN = 1
+
+- # ====== Button: RETURN_TO_STOCK =============================
+  id: 71321069572549514
+  identification: 
+    button-name: RETURN_TO_STOCK
+    label: Return to Stock
+
+  layout: 
+    sequence: 30
+    region: Buttons # 33954757474608434289
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    icon: fa-copy
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL DELETE action
+
+  advanced: 
+    custom-attributes: 
+    - 'style="background-color:'
+    - red;
+    - 'color:'
+    - white;"
+    - onmouseover="this.style.backgroundColor='#545454';
+    - this.style.color='white';"
+    - onmouseout="this.style.backgroundColor='red';
+    - this.style.color='white';"
+
+  server-side-condition: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: |
+      DECLARE
+      	v_entity_id 		NUMBER := :ENTITY_ID;
+      	v_exists_for_entity NUMBER := 0;
+      	v_exists_for_stock 	NUMBER := 0;
+      BEGIN
+      	IF :P17_WF_ID IS NOT NULL
+      		AND :ENTITY_ID != 1
+      		AND GOM_USER_IS_APP_ADMIN = 1
+      	THEN
+      		-- Possibility to return TRUE
+          	-- Check if there is entry for this entity
+          	SELECT NVL(MAX(1), 0)
+          	  INTO v_exists_for_entity
+          	  FROM GOM_WF
+          	 WHERE WF_ID = :P17_WF_ID
+          	   AND ENTITY_ID = :ENTITY_ID;
+      
+              IF v_exists_for_entity = 1
+              THEN
+          		-- Needs to check if there is stock entry for that WF_ID
+          		--
+          		halo.halo_ctx.set_halo_entity_id(1);
+          		--
+          		SELECT NVL(MAX(1), 0)
+          		  INTO v_exists_for_stock
+          		  FROM GOM_WF
+          		 WHERE WF_ID = :P17_WF_ID
+          		   AND ENTITY_ID = 1;
+          		--
+          		-- Returns to entity it had before quick query
+          		halo.halo_ctx.set_halo_entity_id(v_entity_id);
+          		--
+          		IF v_exists_for_stock = 1
+          		THEN
+          			-- If exists for stock than this is customization
+          			RETURN TRUE;
+          		ELSE
+          			-- If doesn't exist for stock than this is copy wih new WF_ID
+          			RETURN FALSE;
+          		END IF;
+              END IF;
+      	ELSE
+      		RETURN FALSE;
+      	END IF;
+      EXCEPTION
+      	WHEN OTHERS
+      	THEN
+              halo.halo_ctx.set_halo_entity_id(v_entity_id);
+      		RETURN FALSE;
+      END;
+
+dynamic-actions: 
+- # ====== Dynamic Action: onClick - RETURN_TO_STOCK ===========
+  id: 12214001138420716
+  identification: 
+    name: onClick - RETURN_TO_STOCK
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: RETURN_TO_STOCK # 71321069572549514
+
+  actions: 
+  - # ====== Action: Check GOM_WF_TASK_INSTANCE ==================
+    id: 12214072420420717
+    identification: 
+      name: Check GOM_WF_TASK_INSTANCE
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        SELECT count( distinct ti.WF_TASK_INSTANCE_ID )
+          INTO :P17_CUSTOM_TASKS_INSTANCES_COUNT
+          FROM GOM_WF_TASK_INSTANCE ti
+          JOIN GOM_WF_EXCESS_TASKS wt ON (wt.WF_TASK_ID = ti.WF_TASK_INSTANCE_TASKID AND wt.WF_ID = ti.WF_ID)
+         WHERE ti.WF_ID = :P17_WF_ID
+           AND ti.WF_TASK_INSTANCE_COMPLETED = 0;
+      items-to-submit: 
+      - P17_WF_ID
+      items-to-return: 
+      - P17_CUSTOM_TASKS_INSTANCES_COUNT
+      suppress-change-event: false
+
+    execution: 
+      sequence: 10
+      event: onClick - RETURN_TO_STOCK # 12214001138420716
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: savesess ============================
+  id: 19056770068894814
+  identification: 
+    name: savesess
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P17_BLOCK_DISTRIBUTION
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 19056807730894815
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: null;
+      items-to-submit: 
+      - P17_BLOCK_DISTRIBUTION
+
+    execution: 
+      sequence: 10
+      event: savesess # 19056770068894814
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Cancel Dialog =======================
+  id: 63440961907278078
+  identification: 
+    name: Cancel Dialog
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CANCEL # 63406718885277995
+
+  actions: 
+  - # ====== Action: Cancel Dialog ===============================
+    id: 63441467136278079
+    identification: 
+      action: Cancel Dialog
+
+    execution: 
+      sequence: 10
+      event: Cancel Dialog # 63440961907278078
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Correpondence =======================
+  id: 63441824932278079
+  identification: 
+    name: Correpondence
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P17_WF_TYPE
+
+  client-side-condition: 
+    type: Item = Value
+    item: P17_WF_TYPE
+    value: 2
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 63442374807278080
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_CORRESPONDENCE_EMAIL
+
+    execution: 
+      sequence: 10
+      event: Correpondence # 63441824932278079
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 63442900202278080
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_CORRESPONDENCE_EMAIL
+
+    execution: 
+      sequence: 10
+      event: Correpondence # 63441824932278079
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: Correpondence_1 =====================
+  id: 63443225044278080
+  identification: 
+    name: Correpondence_1
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item = Value
+    item: P17_WF_TYPE
+    value: 2
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 63443766581278080
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_CORRESPONDENCE_EMAIL
+
+    execution: 
+      sequence: 10
+      event: Correpondence_1 # 63443225044278080
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 63444267181278080
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_CORRESPONDENCE_EMAIL
+
+    execution: 
+      sequence: 10
+      event: Correpondence_1 # 63443225044278080
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: Show / hide summary selector ========
+  id: 67743967046360095
+  identification: 
+    name: Show / hide summary selector
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item = Value
+    item: P17_WF_SUMMARY_SWITCH
+    value: 1
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 67744059846360096
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_SUMMARY_ID
+
+    execution: 
+      sequence: 10
+      event: Show / hide summary selector # 67743967046360095
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 67744137693360097
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_SUMMARY_ID
+
+    execution: 
+      sequence: 10
+      event: Show / hide summary selector # 67743967046360095
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: Clear =======================================
+    id: 67744581270360101
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_SUMMARY_ID
+
+    execution: 
+      sequence: 20
+      event: Show / hide summary selector # 67743967046360095
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Show / hide summary selector_1 ======
+  id: 67744229869360098
+  identification: 
+    name: Show / hide summary selector_1
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P17_WF_SUMMARY_SWITCH
+
+  client-side-condition: 
+    type: Item = Value
+    item: P17_WF_SUMMARY_SWITCH
+    value: 1
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 67744304707360099
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_SUMMARY_ID
+
+    execution: 
+      sequence: 10
+      event: Show / hide summary selector_1 # 67744229869360098
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 67744409297360100
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_SUMMARY_ID
+
+    execution: 
+      sequence: 10
+      event: Show / hide summary selector_1 # 67744229869360098
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: Clear =======================================
+    id: 67744636878360102
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P17_WF_SUMMARY_ID
+
+    execution: 
+      sequence: 20
+      event: Show / hide summary selector_1 # 67744229869360098
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Confirm decision - Return to Stock ==
+  id: 71321156479549515
+  identification: 
+    name: Confirm decision - Return to Stock
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P17_CUSTOM_TASKS_INSTANCES_COUNT
+
+  client-side-condition: 
+    type: Item > Value
+    item: P17_CUSTOM_TASKS_INSTANCES_COUNT
+    value: 0
+
+  actions: 
+  - # ====== Action: Open Region =================================
+    id: 12215174357420728
+    identification: 
+      action: Open Region
+
+    affected-elements: 
+      selection-type: Region
+      region: Records currently on excess tasks # 12214349582420720
+
+    execution: 
+      sequence: 10
+      event: Confirm decision - Return to Stock # 71321156479549515
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Confirm =====================================
+    id: 71321295589549516
+    identification: 
+      action: Confirm
+
+    settings: 
+      title: ARE YOU SURE
+      message: <div>YOU WANT TO DELETE THE CUSTOMIZED WORKFLOW AND RETURN TO FACTORY SETTINGS?</div><div>THIS IS PERMANENT AND CAN'T BE REVERTED!</div>
+      style: Danger
+      icon: fa-lg fa-3x fa-warning
+      confirm-label: YES, DELETE
+      cancel-label: NO, CANCEL
+
+    execution: 
+      sequence: 10
+      event: Confirm decision - Return to Stock # 71321156479549515
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 71321374423549517
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: RETURN_TO_STOCK
+      show-processing: true
+
+    execution: 
+      sequence: 30
+      event: Confirm decision - Return to Stock # 71321156479549515
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Confirm decision - Modify ===========
+  id: 71321413251549518
+  identification: 
+    name: Confirm decision - Modify
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: COPY_CUSTOMIZE # 71320906021549513
+
+  actions: 
+  - # ====== Action: Confirm =====================================
+    id: 71321601760549519
+    identification: 
+      action: Confirm
+
+    settings: 
+      title: Are you sure
+      message: you want to customize workflow?
+      style: Warning
+      confirm-label: Yes, proceed
+      cancel-label: No, cancel
+
+    execution: 
+      sequence: 10
+      event: Confirm decision - Modify # 71321413251549518
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 71321617482549520
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: COPY_CUSTOMIZE
+      show-processing: true
+
+    execution: 
+      sequence: 20
+      event: Confirm decision - Modify # 71321413251549518
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+validations: 
+- # ====== Validation: SQLCheck ================================
+  id: 63437504071278075
+  identification: 
+    name: SQLCheck
+
+  execution: 
+    sequence: 10
+
+  validation: 
+    type: No Rows returned
+    sql-query: |
+      with prio as (select lv_charval2 from gom_lv where lv_refid = 193 and lv_numval1 = :P17_WF_PRIORITY_SQL)
+      select 1 from prio where 
+      (
+          instr(lv_charval2, 'select ') != 1
+          or instr(lv_charval2, ';') > 0
+          or instr(lv_charval2, ':1') = 0
+      )
+      and :P17_WF_PRIORITY_SQL is not null
+    always-execute: false
+
+  error: 
+    error-message: Your priority condition seems to be invalid. Please use the format provided in the example text.
+    display-location: Inline with Field and in Notification
+    associated-item: P17_WF_PRIORITY_SQL # 63408848879278003
+
+processes: 
+- # ====== Process: DELETE =====================================
+  id: 17592374168147603
+  identification: 
+    name: DELETE
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      UPDATE GOM_WF
+      SET NULLIFIED_DATE = SYSDATE
+      WHERE  WF_ID = :P17_WF_ID ;
+
+  execution: 
+    sequence: 130
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Nullify # 17591270192119535
+
+- # ====== Process: SAVEBUTTON =================================
+  id: 19056698054894813
+  identification: 
+    name: SAVEBUTTON
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      UPDATE gom_wf_tasks a set a.BLOCK_DISTRIBUTION = :P17_BLOCK_DISTRIBUTION
+        WHERE a.WF_ID     = :P17_WF_ID
+        AND   a.ENTITY_ID = :P17_ENTITY_ID;
+        
+        UPDATE gom_wf_task_actions a set a.BLOCK_DISTRIBUTION = :P17_BLOCK_DISTRIBUTION
+        WHERE a.wf_task_id in  ( SELECT b.wf_task_id from gom_wf_tasks b
+                               WHERE b.WF_ID     = :P17_WF_ID
+                               AND   a.ENTITY_ID = :P17_ENTITY_ID )
+        AND   a.ENTITY_ID = :P17_ENTITY_ID;
+        
+        UPDATE gom_wf_task_notifications a set a.BLOCK_DISTRIBUTION =:P17_BLOCK_DISTRIBUTION
+        WHERE a.WF_ID = :P17_WF_ID
+        AND   a.ENTITY_ID = :P17_ENTITY_ID;
+
+  execution: 
+    sequence: 140
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: SAVE # 63405960373277994
+
+- # ====== Process: Copy =======================================
+  id: 63437806972278075
+  identification: 
+    name: Copy
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare new_id NUMBER := GOM_WF_ID_SEQ.nextval;
+      NEW_GOM_WF_ID NUMBER := SEQ_GOM_WF_PK.nextVal;
+      begin
+          insert into
+              gom_wf
+                  (
+                      WF_ID,
+                    GOM_WF_ID
+                    ,WF_NAME
+                    ,WF_OWNER_ID
+                    ,WF_CREATETIME
+                    ,WF_LASTCHANGED
+                    ,WF_RECORDPREFIX
+                    ,WF_COREPROCESS
+                    ,WF_PROCESS_WORKFLOW_ALLOCATION
+                    ,WF_KPI_LOW
+                    ,WF_KPI_HIGH
+                    ,WF_SORTORDER
+                    ,WF_LOCK_PROC_REC_ON_COMPLETE
+                    ,WF_ENABLED
+                    ,WF_LINK_STUDY
+                    ,WF_LINK_PRODUCT
+                    ,WF_LINK_ORGENTITY
+                    ,WF_LINK_TERRITORY
+                    ,WF_LINK_TYPE
+                    ,WF_LINK_REPORTINGDESTINATION
+                    ,WF_LINK_DUEBY
+                    ,WF_LINK_CUSTOMERCOMPLAINT
+                    ,WF_LINK_MEDINFO
+                    ,WF_CHILDFORM
+                    ,WF_LINK_ASSIGNEDTO
+                    ,WF_RECORD_DETAILS
+                    ,WF_BASIC_INFORMATION
+                    ,WF_WORKFLOW_ACTIONS
+                    ,WF_CHILD_RECORDS
+                    ,WF_ACCESS_FILTERS
+                    ,WF_PRINT
+                    ,WF_NOTIFICATIONS
+                    ,WF_ORG_PERSONS
+                    , WF_ORG_AGREEMENT_INFO
+                    , WF_ORG_REPORTING_OBLIGATIONS
+                    , WF_ORG_TERRITORIES
+                    , WF_ORG_PRODUCTS
+                    , WF_ORG_ROLES
+                    , WF_ORG_ORGANIZATION
+                    , WF_ORG_BENCHMARKING
+                    , WF_SHOW_PRINT_HELP
+                    , WF_SHOW_CUSTOM_URL_HELP
+                    , WF_ICON
+                    , WF_DEFAULT_PARENT_WF
+                    , WF_DEFAULT_PARENT_WF_LABEL
+                    , WF_DEFAULT_CHILD_WF
+                    , WF_DEFAULT_CHILD_WF_LABEL
+                    , WF_DEFAULT_DETAILS_FORM
+                    , WF_TASK_CREATE_ROLE
+                    , WF_UPLOAD_TO_WORKING_ON_INIT
+                    , WF_TASK_CREATE_OPTIONS
+                    , WF_CORRESPONDENCE_IN
+                    , WF_CORRESPONDENCE_EMAIL
+                    , WF_TITLE_OVERWRITE_TAG
+                    , WF_DESCRIPTION_SWITCH
+                    , WF_NOTES_SWITCH
+                    , WF_SUMMARY_SWITCH
+                    , WF_SUMMARY_ID
+                    , WF_PRIORITY_SQL
+                    , WF_SHOW_LAST_DEFAULT
+                    , WF_SHOW_OPEN_DEFAULT
+                    , WF_SHOW_COMPLETED_DEFAULT
+                    , WF_WORKLIST_ID
+                  )
+          select
+              new_id
+            ,NEW_GOM_WF_ID
+            ,WF_NAME ||'_COPY'
+            ,WF_OWNER_ID
+            ,WF_CREATETIME
+            ,WF_LASTCHANGED
+            ,WF_RECORDPREFIX
+            ,WF_COREPROCESS
+            ,WF_PROCESS_WORKFLOW_ALLOCATION
+            ,WF_KPI_LOW
+            ,WF_KPI_HIGH
+            ,WF_SORTORDER
+            ,WF_LOCK_PROC_REC_ON_COMPLETE
+            ,WF_ENABLED
+            ,WF_LINK_STUDY
+            ,WF_LINK_PRODUCT
+            ,WF_LINK_ORGENTITY
+            ,WF_LINK_TERRITORY
+            ,WF_LINK_TYPE
+            ,WF_LINK_REPORTINGDESTINATION
+            ,WF_LINK_DUEBY
+            ,WF_LINK_CUSTOMERCOMPLAINT
+            ,WF_LINK_MEDINFO
+            ,WF_CHILDFORM
+            ,WF_LINK_ASSIGNEDTO
+            ,WF_RECORD_DETAILS
+            ,WF_BASIC_INFORMATION
+            ,WF_WORKFLOW_ACTIONS
+            ,WF_CHILD_RECORDS
+            ,WF_ACCESS_FILTERS
+            , WF_PRINT
+            ,WF_NOTIFICATIONS
+            ,WF_ORG_PERSONS
+            , WF_ORG_AGREEMENT_INFO
+            , WF_ORG_REPORTING_OBLIGATIONS
+            , WF_ORG_TERRITORIES
+            , WF_ORG_PRODUCTS
+            , WF_ORG_ROLES
+            , WF_ORG_ORGANIZATION
+            , WF_ORG_BENCHMARKING
+            , WF_SHOW_PRINT_HELP
+            , WF_SHOW_CUSTOM_URL_HELP
+            , WF_ICON
+            , WF_DEFAULT_PARENT_WF
+            , WF_DEFAULT_PARENT_WF_LABEL
+            , WF_DEFAULT_CHILD_WF
+            , WF_DEFAULT_CHILD_WF_LABEL
+            , WF_DEFAULT_DETAILS_FORM
+            , WF_TASK_CREATE_ROLE
+            , WF_UPLOAD_TO_WORKING_ON_INIT
+            , WF_TASK_CREATE_OPTIONS
+            , WF_CORRESPONDENCE_IN
+            , WF_CORRESPONDENCE_EMAIL
+            , WF_TITLE_OVERWRITE_TAG
+            , WF_DESCRIPTION_SWITCH
+            , WF_NOTES_SWITCH
+            , WF_SUMMARY_SWITCH
+            , WF_SUMMARY_ID
+            , WF_PRIORITY_SQL
+            , WF_SHOW_LAST_DEFAULT
+            , WF_SHOW_OPEN_DEFAULT
+            , WF_SHOW_COMPLETED_DEFAULT
+            , WF_WORKLIST_ID
+          from
+              gom_wf
+          where
+              wf_id = :P17_WF_ID;
+      
+      
+          insert into
+              gom_wf_tasks
+                  (
+                      WF_TASK_HIDE_ON_INDIVID_ASSIGN
+                    ,WF_TASK_COMPLETION_NOTIF
+                    ,WF_TASK_NOTIFYDAYS
+                    ,WF_TASK_ESCALATION_WORKFLOW
+                    ,WF_TASK_ID
+                    ,GOM_WF_TASKS_ID
+                    ,WF_ID
+                    ,WF_TASK_NAME
+                    ,WF_TASK_DESCRIPTION
+                    ,WF_TASK_ASSIGNMENT_1
+                    ,WF_TASK_ESCALATION
+                    ,WF_TASK_ALLOW_ATTACHMENTS
+                    ,WF_TASK_ALLOW_SENDBACK
+                    ,WF_TASK_ALLOW_ROUTETOCOMPLETE
+                    ,WF_TASK_DAYSALLOCATED
+                    ,WF_TASK_ESCALATEDAYS
+                    ,WF_TASK_CREATETIME
+                    ,WF_TASK_LASTCHANGED
+                    ,WF_TASK_TYPE
+                    ,WF_TASK_SORTORDER
+                    ,WF_TASK_BOT_FUNCTION
+                    ,WF_TASK_BOT_FUNCTION_ADD
+                    ,WF_TASK_LOCK_PROC_REC
+                    ,WF_TASK_ALLOWDATEOVERRIDE
+                    ,WF_TASK_KPI_HIGH
+                    ,WF_TASK_KPI_LOW
+                    ,WF_NOTIFY_CREATE_USER
+                    ,WF_TASK_CREATION_NOTIFICATION
+                    ,WF_TASK_DISABLED
+                    ,WF_TASK_SHOW_NOTES
+                    ,WF_EXECUTE_FIELD_VALIDATIONS
+                    , WF_TASK_AUTOASSIGN
+                    , WF_TASK_ASSIGN_OVERRIDE
+                    , WF_TASK_ASSIGN_USERID
+                    , WF_TASK_ASSIGN_USERLEVEL
+                  )
+          select
+              WF_TASK_HIDE_ON_INDIVID_ASSIGN
+            ,WF_TASK_COMPLETION_NOTIF
+            ,WF_TASK_NOTIFYDAYS
+            ,WF_TASK_ESCALATION_WORKFLOW
+            ,GOM_WF_TASKS_ID_SEQ.nextval
+            ,SEQ_GOM_WF_TASKS_PK.nextVal
+            ,new_id
+            ,WF_TASK_NAME
+            ,WF_TASK_DESCRIPTION
+            ,WF_TASK_ASSIGNMENT_1
+            ,WF_TASK_ESCALATION
+            ,WF_TASK_ALLOW_ATTACHMENTS
+            ,WF_TASK_ALLOW_SENDBACK
+            ,WF_TASK_ALLOW_ROUTETOCOMPLETE
+            ,WF_TASK_DAYSALLOCATED
+            ,WF_TASK_ESCALATEDAYS
+            ,WF_TASK_CREATETIME
+            ,WF_TASK_LASTCHANGED
+            ,WF_TASK_TYPE
+            ,WF_TASK_SORTORDER
+            ,WF_TASK_BOT_FUNCTION
+            ,WF_TASK_BOT_FUNCTION_ADD
+            ,WF_TASK_LOCK_PROC_REC
+            ,WF_TASK_ALLOWDATEOVERRIDE
+            ,WF_TASK_KPI_HIGH
+            ,WF_TASK_KPI_LOW
+            ,WF_NOTIFY_CREATE_USER
+            ,WF_TASK_CREATION_NOTIFICATION
+            ,WF_TASK_DISABLED
+            ,WF_TASK_SHOW_NOTES
+            ,WF_EXECUTE_FIELD_VALIDATIONS
+            ,WF_TASK_AUTOASSIGN
+            , WF_TASK_ASSIGN_OVERRIDE
+            , WF_TASK_ASSIGN_USERID
+            , WF_TASK_ASSIGN_USERLEVEL
+          from
+              gom_wf_tasks
+          where
+              wf_id = :P17_WF_ID;
+      
+             
+          insert into
+              gom_wf_task_actions
+                  (
+                      WF_TASK_ACTION_ID
+                    , WF_TASK_ID
+                    , WF_TASK_ACTION_SORTORDER
+                    , WF_TASK_ACTION_TYPE
+                    , WF_TASK_ACTION_REPEAT
+                    , WF_ID
+                  )
+                  (
+                      select
+                          old_actions.WF_TASK_ACTION_ID
+                        , new_tasks.WF_TASK_ID
+                        , old_actions.WF_TASK_ACTION_SORTORDER
+                        , old_actions.WF_TASK_ACTION_TYPE
+                        , old_actions.WF_TASK_ACTION_REPEAT
+                        , new_id
+                      from
+                          gom_wf_task_actions old_actions
+                      join
+                          gom_wf_tasks old_tasks
+                      join
+                          gom_wf_tasks new_tasks
+                      on
+                          new_tasks.wf_id             = new_id
+                      and new_tasks.WF_TASK_SORTORDER = old_tasks.WF_TASK_SORTORDER
+                      on
+                          old_tasks.wf_task_id = old_actions.wf_task_id
+                      and old_tasks.wf_id      = :P17_WF_ID);
+      end;
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Workflow copied successfully
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: COPY # 63404749570277993
+
+- # ====== Process: CopyClose ==================================
+  id: 63438114591278076
+  identification: 
+    name: CopyClose
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    show-success-messages: false
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: COPY # 63404749570277993
+
+- # ====== Process: AuditLog ===================================
+  id: 63438554997278076
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_WF_AUD_PROC;
+      End;
+
+  execution: 
+    sequence: 150
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Fetch Row from GOM_WF ======================
+  id: 63438907730278077
+  identification: 
+    name: Fetch Row from GOM_WF
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_WF
+    primary-key-column-: WF_ID
+    primary-key-item: P17_WF_ID
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Get PK =====================================
+  id: 63439394318278077
+  identification: 
+    name: Get PK
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P17_WF_ID is null then
+              select "#OWNER#"."GOM_WF_ID_SEQ".nextval
+                into :P17_WF_ID
+                from sys.dual;
+          end if;
+      end;
+
+  execution: 
+    sequence: 110
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: CREATE # 63406307339277995
+
+- # ====== Process: Process Row of GOM_WF ======================
+  id: 63439751017278077
+  identification: 
+    name: Process Row of GOM_WF
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_WF
+    primary-key-column-: WF_ID
+    primary-key-item: P17_WF_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 120
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed.
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is NOT contained in Value
+    value: Copy
+
+- # ====== Process: reset page =================================
+  id: 63440155549278077
+  identification: 
+    name: reset page
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on the Current Page
+
+  execution: 
+    sequence: 160
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Never
+
+- # ====== Process: Close Dialog ===============================
+  id: 63440596780278077
+  identification: 
+    name: Close Dialog
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    show-success-messages: false
+
+  execution: 
+    sequence: 170
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is contained in Value
+    value: DELETE
+
+- # ====== Process: CopyCustomize ==============================
+  id: 71321771365549521
+  identification: 
+    name: CopyCustomize
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+          v_entity_id NUMBER := :ENTITY_ID;
+      begin
+      	insert into
+      		gom_wf
+      			(
+      				WF_ID
+      			  , WF_NAME
+      			  , WF_OWNER_ID
+      			  , WF_CREATETIME
+      			  , WF_LASTCHANGED
+      			  , WF_RECORDPREFIX
+      			  , WF_COREPROCESS
+      			  , WF_PROCESS_WORKFLOW_ALLOCATION
+      			  , WF_KPI_LOW
+      			  , WF_KPI_HIGH
+      			  , WF_SORTORDER
+      			  , WF_LOCK_PROC_REC_ON_COMPLETE
+      			  , WF_ENABLED
+      			  , WF_LINK_STUDY
+      			  , WF_LINK_PRODUCT
+      			  , WF_LINK_ORGENTITY
+      			  , WF_LINK_TERRITORY
+      			  , WF_LINK_TYPE
+      			  , WF_LINK_REPORTINGDESTINATION
+      			  , WF_LINK_DUEBY
+      			  , WF_LINK_CUSTOMERCOMPLAINT
+      			  , WF_LINK_MEDINFO
+      			  , WF_CHILDFORM
+      			  , WF_LINK_ASSIGNEDTO
+      			  , WF_RECORD_DETAILS
+      			  , WF_BASIC_INFORMATION
+      			  , WF_WORKFLOW_ACTIONS
+      			  , WF_CHILD_RECORDS
+      			  , WF_ACCESS_FILTERS
+      			  , WF_PRINT
+      			  , WF_NOTIFICATIONS
+      			  , WF_ORG_PERSONS
+      			  , WF_ORG_AGREEMENT_INFO
+      			  , WF_ORG_REPORTING_OBLIGATIONS
+      			  , WF_ORG_TERRITORIES
+      			  , WF_ORG_PRODUCTS
+      			  , WF_ORG_ROLES
+      			  , WF_ORG_ORGANIZATION
+      			  , WF_ORG_BENCHMARKING
+      			  , WF_SHOW_PRINT_HELP
+      			  , WF_SHOW_CUSTOM_URL_HELP
+      			  , WF_ICON
+      			  , WF_DEFAULT_PARENT_WF
+      			  , WF_DEFAULT_PARENT_WF_LABEL
+      			  , WF_DEFAULT_CHILD_WF
+      			  , WF_DEFAULT_CHILD_WF_LABEL
+      			  , WF_DEFAULT_DETAILS_FORM
+      			  , WF_TASK_CREATE_ROLE
+      			  , WF_UPLOAD_TO_WORKING_ON_INIT
+      			  , WF_TASK_CREATE_OPTIONS
+      			  , WF_CORRESPONDENCE_IN
+      			  , WF_CORRESPONDENCE_EMAIL
+      			  , WF_TITLE_OVERWRITE_TAG
+      			  , WF_DESCRIPTION_SWITCH
+      			  , WF_NOTES_SWITCH
+      			  , WF_SUMMARY_SWITCH
+      			  , WF_SUMMARY_ID
+      			  , WF_PRIORITY_SQL
+                    , WF_SHOW_LAST_DEFAULT
+                    , WF_SHOW_OPEN_DEFAULT
+                    , WF_SHOW_COMPLETED_DEFAULT
+                    , WF_WORKLIST_ID
+      			)
+      	select
+      		WF_ID
+      	  , WF_NAME
+      	  , WF_OWNER_ID
+      	  , WF_CREATETIME
+      	  , WF_LASTCHANGED
+      	  , WF_RECORDPREFIX
+      	  , WF_COREPROCESS
+      	  , WF_PROCESS_WORKFLOW_ALLOCATION
+      	  , WF_KPI_LOW
+      	  , WF_KPI_HIGH
+      	  , WF_SORTORDER
+      	  , WF_LOCK_PROC_REC_ON_COMPLETE
+      	  , WF_ENABLED
+      	  , WF_LINK_STUDY
+      	  , WF_LINK_PRODUCT
+      	  , WF_LINK_ORGENTITY
+      	  , WF_LINK_TERRITORY
+      	  , WF_LINK_TYPE
+      	  , WF_LINK_REPORTINGDESTINATION
+      	  , WF_LINK_DUEBY
+      	  , WF_LINK_CUSTOMERCOMPLAINT
+      	  , WF_LINK_MEDINFO
+      	  , WF_CHILDFORM
+      	  , WF_LINK_ASSIGNEDTO
+      	  , WF_RECORD_DETAILS
+      	  , WF_BASIC_INFORMATION
+      	  , WF_WORKFLOW_ACTIONS
+      	  , WF_CHILD_RECORDS
+      	  , WF_ACCESS_FILTERS
+      	  , WF_PRINT
+      	  , WF_NOTIFICATIONS
+      	  , WF_ORG_PERSONS
+      	  , WF_ORG_AGREEMENT_INFO
+      	  , WF_ORG_REPORTING_OBLIGATIONS
+      	  , WF_ORG_TERRITORIES
+      	  , WF_ORG_PRODUCTS
+      	  , WF_ORG_ROLES
+      	  , WF_ORG_ORGANIZATION
+      	  , WF_ORG_BENCHMARKING
+      	  , WF_SHOW_PRINT_HELP
+      	  , WF_SHOW_CUSTOM_URL_HELP
+      	  , WF_ICON
+      	  , WF_DEFAULT_PARENT_WF
+      	  , WF_DEFAULT_PARENT_WF_LABEL
+      	  , WF_DEFAULT_CHILD_WF
+      	  , WF_DEFAULT_CHILD_WF_LABEL
+      	  , WF_DEFAULT_DETAILS_FORM
+      	  , WF_TASK_CREATE_ROLE
+      	  , WF_UPLOAD_TO_WORKING_ON_INIT
+      	  , WF_TASK_CREATE_OPTIONS
+      	  , WF_CORRESPONDENCE_IN
+      	  , WF_CORRESPONDENCE_EMAIL
+      	  , WF_TITLE_OVERWRITE_TAG
+      	  , WF_DESCRIPTION_SWITCH
+      	  , WF_NOTES_SWITCH
+      	  , WF_SUMMARY_SWITCH
+      	  , WF_SUMMARY_ID
+      	  , WF_PRIORITY_SQL
+            , WF_SHOW_LAST_DEFAULT
+            , WF_SHOW_OPEN_DEFAULT
+            , WF_SHOW_COMPLETED_DEFAULT
+            , WF_WORKLIST_ID
+      	from
+      		gom_wf
+      	where
+      		wf_id = :P17_WF_ID;
+      		
+      		
+      	-- Needs to be able to see data fot entity 1 to copy it on the new entity
+      	--
+      	halo.halo_ctx.set_halo_entity_id(1);
+      	--
+      	insert into
+      		gom_wf_tasks
+      			(
+      				WF_TASK_HIDE_ON_INDIVID_ASSIGN
+      			  , WF_TASK_COMPLETION_NOTIF
+      			  , WF_TASK_NOTIFYDAYS
+      			  , WF_TASK_ESCALATION_WORKFLOW
+      			  , WF_TASK_ID
+      			  , WF_ID
+      			  , WF_TASK_NAME
+      			  , WF_TASK_DESCRIPTION
+      			  , WF_TASK_ASSIGNMENT_1
+      			  , WF_TASK_ESCALATION
+      			  , WF_TASK_ALLOW_ATTACHMENTS
+      			  , WF_TASK_ALLOW_SENDBACK
+      			  , WF_TASK_ALLOW_ROUTETOCOMPLETE
+      			  , WF_TASK_DAYSALLOCATED
+      			  , WF_TASK_ESCALATEDAYS
+      			  , WF_TASK_CREATETIME
+      			  , WF_TASK_LASTCHANGED
+      			  , WF_TASK_TYPE
+      			  , WF_TASK_SORTORDER
+      			  , WF_TASK_BOT_FUNCTION
+                    , WF_TASK_BOT_FUNCTION_ADD
+      			  , WF_TASK_LOCK_PROC_REC
+      			  , WF_TASK_ALLOWDATEOVERRIDE
+      			  , WF_TASK_KPI_HIGH
+      			  , WF_TASK_KPI_LOW
+      			  , WF_NOTIFY_CREATE_USER
+      			  , WF_TASK_CREATION_NOTIFICATION
+      			  , WF_TASK_DISABLED
+      			  , WF_TASK_SHOW_NOTES
+      			  , WF_EXECUTE_FIELD_VALIDATIONS
+      			  , WF_TASK_AUTOASSIGN
+      			  , WF_TASK_ASSIGN_OVERRIDE
+      			  , WF_TASK_ASSIGN_USERID
+      			  , WF_TASK_ASSIGN_USERLEVEL
+                    , ENTITY_ID
+      			)
+      	select
+      		WF_TASK_HIDE_ON_INDIVID_ASSIGN
+      	  , WF_TASK_COMPLETION_NOTIF
+      	  , WF_TASK_NOTIFYDAYS
+      	  , WF_TASK_ESCALATION_WORKFLOW
+      	  , WF_TASK_ID
+      	  , WF_ID
+      	  , WF_TASK_NAME
+      	  , WF_TASK_DESCRIPTION
+      	  , WF_TASK_ASSIGNMENT_1
+      	  , WF_TASK_ESCALATION
+      	  , WF_TASK_ALLOW_ATTACHMENTS
+      	  , WF_TASK_ALLOW_SENDBACK
+      	  , WF_TASK_ALLOW_ROUTETOCOMPLETE
+      	  , WF_TASK_DAYSALLOCATED
+      	  , WF_TASK_ESCALATEDAYS
+      	  , WF_TASK_CREATETIME
+      	  , WF_TASK_LASTCHANGED
+      	  , WF_TASK_TYPE
+      	  , WF_TASK_SORTORDER
+      	  , WF_TASK_BOT_FUNCTION
+            , WF_TASK_BOT_FUNCTION_ADD
+      	  , WF_TASK_LOCK_PROC_REC
+      	  , WF_TASK_ALLOWDATEOVERRIDE
+      	  , WF_TASK_KPI_HIGH
+      	  , WF_TASK_KPI_LOW
+      	  , WF_NOTIFY_CREATE_USER
+      	  , WF_TASK_CREATION_NOTIFICATION
+      	  , WF_TASK_DISABLED
+      	  , WF_TASK_SHOW_NOTES
+      	  , WF_EXECUTE_FIELD_VALIDATIONS
+      	  , WF_TASK_AUTOASSIGN
+      	  , WF_TASK_ASSIGN_OVERRIDE
+      	  , WF_TASK_ASSIGN_USERID
+      	  , WF_TASK_ASSIGN_USERLEVEL
+            , v_entity_id
+      	from
+      		gom_wf_tasks
+      	where
+      		WF_ID = :P17_WF_ID;
+      		
+      		
+      	FOR i IN (SELECT WF_TASK_ID
+      				FROM gom_wf_tasks
+      			   WHERE WF_ID = :P17_WF_ID)
+      	LOOP
+      		insert into
+      			gom_wf_task_actions
+      				(
+      					ID
+                        , WF_TASK_ACTION_ID
+      				  , WF_TASK_ID
+      				  , WF_TASK_ACTION_SORTORDER
+      				  , WF_TASK_ACTION_TYPE
+      				  , WF_TASK_ACTION_REPEAT
+                        , WF_ID
+                        , ENTITY_ID
+      				)
+      		select
+      			  ID
+                  , WF_TASK_ACTION_ID
+      			, WF_TASK_ID
+      			, WF_TASK_ACTION_SORTORDER
+      			, WF_TASK_ACTION_TYPE
+      			, WF_TASK_ACTION_REPEAT
+                  , WF_ID
+                  , v_entity_id
+      		  from
+      			  gom_wf_task_actions
+      		 where
+      			  WF_TASK_ID = i.WF_TASK_ID;
+      			  
+      	END LOOP;
+      
+          -- Returns to entity it had before copy
+          halo.halo_ctx.set_halo_entity_id(v_entity_id);
+      EXCEPTION
+      	WHEN OTHERS
+      	THEN
+              halo.halo_ctx.set_halo_entity_id(v_entity_id);
+      end;
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Workflow copied successfully from stock
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: COPY_CUSTOMIZE # 71320906021549513
+
+- # ====== Process: CopyCustomizeClose =========================
+  id: 71321870482549522
+  identification: 
+    name: CopyCustomizeClose
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    show-success-messages: false
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: COPY_CUSTOMIZE # 71320906021549513
+
+- # ====== Process: ReturnToStock ==============================
+  id: 71321941201549523
+  identification: 
+    name: ReturnToStock
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      FOR i IN (SELECT WF_TASK_ID, ENTITY_ID
+      			FROM gom_wf_tasks
+      		   WHERE WF_ID = :P17_WF_ID
+                   AND ENTITY_ID = :ENTITY_ID
+                   AND ENTITY_ID != 1)
+      LOOP
+      	DELETE 
+      	  FROM gom_wf_task_actions
+      	 WHERE WF_TASK_ID = i.WF_TASK_ID
+             AND ENTITY_ID = i.ENTITY_ID
+             AND ENTITY_ID != 1;
+           
+      	DELETE 
+      	  FROM gom_wf_task_notifications
+      	 WHERE WF_TASK_ID = i.WF_TASK_ID
+             AND ENTITY_ID = i.ENTITY_ID
+             AND ENTITY_ID != 1;
+      
+      END LOOP;
+      
+      DELETE 
+        FROM gom_wf_tasks
+       WHERE WF_ID = :P17_WF_ID
+         AND ENTITY_ID = :ENTITY_ID
+         AND ENTITY_ID != 1;
+      
+      DELETE 
+        FROM gom_wf
+       WHERE WF_ID = :P17_WF_ID
+         AND ENTITY_ID = :ENTITY_ID
+         AND ENTITY_ID != 1;
+      	
+
+  execution: 
+    sequence: 80
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Workflow successfully returned to stock
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: RETURN_TO_STOCK # 71321069572549514
+
+- # ====== Process: ReturnToStockClose =========================
+  id: 71322039236549524
+  identification: 
+    name: ReturnToStockClose
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    show-success-messages: false
+
+  execution: 
+    sequence: 90
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: RETURN_TO_STOCK # 71321069572549514
+
+branches: 
+- # ====== Branch: BackAfterDelete =============================
+  id: 17594792297209219
+  identification: 
+    name: BackAfterDelete
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:16:&SESSION.::&DEBUG.:::&success_msg=#SUCCESS_MSG#'
+      page: 16 # Workflows
+
+  server-side-condition: 
+    when-button-pressed: Nullify # 17591270192119535
+

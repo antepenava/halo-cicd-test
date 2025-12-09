@@ -1,0 +1,3383 @@
+---
+# ====== Page: NLP Processing ================================
+id: 5019
+identification: 
+  name: NLP Processing
+  alias: NLP-PROCESSING
+  title: NLP Processing
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: NLP Predictions =============================
+  id: 524636384865633526
+  identification: 
+    name: NLP Predictions
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      WITH ALL_DATA AS
+      (
+      
+          SELECT distinct W.MASTER_ID, GPM.MASTER_TITLE, W."TASK COMPLETED", 
+                          (select distinct wf.WF_NAME from gom_wf wf where wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS and wf.wf_id = gpm.MASTER_WF_ID and gpm.current_revision =1) as "Workflow",
+                          NVL(
+                                  (SELECT lk.code || ' (' || lk.term || ')' FROM imdrf lk WHERE lk.code = DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1) AND ROWNUM = 1),
+                                  CASE
+                                      WHEN meta.dataelement_name = 'P640_G_K_1' THEN
+                                      
+                                      CASE TRIM(DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)) 
+                                        WHEN '1' THEN 'Suspect'
+                                        WHEN '2' THEN 'Concomitant'
+                                        WHEN '3' THEN 'Interacting'
+                                        WHEN '4' THEN 'Drug Not Administered'
+                                      ELSE TRIM(DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1))
+                                      END
+                                      
+                                  --    DECODE(DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1), 1, 'Suspect', 2, 'Concomitant', 3, 'Interacting', 4, 'Drug Not Administered', DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1))
+                                  
+                                  END
+                              ) AS "Augmented Value - new data",
+                              CAST((
+                                  CASE
+                                      WHEN meta.dataelement_name = 'P640_DRUG_NAME_VERBATIM' THEN 'G.k.2.2 (Drug Name)'
+                                      WHEN meta.dataelement_name = 'P650_G_K_4_R_8' THEN 'G.k.4.r.8 (Dosage Text)'
+                                      WHEN meta.dataelement_name = 'P680_G_K_2_3_R_3A' THEN 'G.k.2.3.r.3a (Strength, value)'
+                                      WHEN meta.dataelement_name = 'P680_G_K_2_3_R_3B' THEN 'G.k.2.3.r.3b (Strength, unit)'
+                                      WHEN meta.dataelement_name = 'P620_E_I_1_2' THEN 'E.i.1.2 (Reaction)'
+                                      WHEN meta.dataelement_name = 'P640_G_K_1' THEN 'G.k.1 (Drug Role)'
+                                      WHEN meta.dataelement_name = 'P683_D_7_1_R_1A' THEN 'D.7.1.r.1a (MedDRA Version)'
+                                      WHEN meta.dataelement_name = 'P683_D_7_1_R_1B' THEN 'D.7.1.r.1b (Med. Hist. Event)'
+                                      WHEN meta.dataelement_name = 'P650_G_K_4_R_6B' THEN 'G.k.4.r.6b (Drug Adm. Dur. Unit)'
+                                      WHEN meta.dataelement_name = 'P650_FREQUENCY_B_4_K_5_3' THEN 'B.4.k.5.3 (Adm. Frequency)'
+                                      WHEN meta.dataelement_name = 'P669_D_8_R_4' THEN 'D.8.r.4 (Start Date)'
+                                      WHEN meta.dataelement_name = 'P650_G_K_4_R_1A' THEN 'G.k.4.r.1a (Dose, value)'
+                                      WHEN meta.dataelement_name = 'P650_G_K_4_R_1B' THEN 'G.k.4.r.1b (Dose, unit)'
+                                      WHEN meta.dataelement_name = 'P680_G_K_2_3_R_1' THEN 'G.k.2.3.r.1 (Subst. Name)'
+                                      WHEN meta.dataelement_name = 'P620_E_I_3_2A' THEN 'E.i.3.2a (Fatal)'
+                                      WHEN meta.dataelement_name = 'P650_G_K_4_R_9_1' THEN 'G.k.4.r.9.1 (Pharm. Dose Form)'
+                                      WHEN meta.dataelement_name = 'P669_D_8_R_1' THEN 'D.8.r.1 (Drug Name, History)'
+                                      WHEN meta.dataelement_name = 'P244_IMDRF_CODE_CHOICE_VALUE' AND meta.dataelement_value LIKE('A%') THEN 'Annex A (Device Problem Code)'
+                                      WHEN meta.dataelement_name = 'P244_IMDRF_CODE_CHOICE_VALUE' AND meta.dataelement_value LIKE('E%') THEN 'Annex E (Clinical Signs/Symptoms)'
+                                      WHEN meta.dataelement_name = 'P244_IMDRF_CODE_CHOICE_VALUE' AND meta.dataelement_value LIKE('F%') THEN 'Annex F (Health Impact)'
+                                      WHEN meta.dataelement_name = 'P243_MIR_PATIENT_INFO_CHOICE_VALUE' AND meta.dataelement_value LIKE('A%') THEN 'Annex A (Device Problem Code)'
+                                      WHEN meta.dataelement_name = 'P243_MIR_PATIENT_INFO_CHOICE_VALUE' AND meta.dataelement_value LIKE('E%') THEN 'Annex E (Clinical Signs/Symptoms)'
+                                      WHEN meta.dataelement_name = 'P243_MIR_PATIENT_INFO_CHOICE_VALUE' AND meta.dataelement_value LIKE('F%') THEN 'Annex F (Health Impact)'
+                                      WHEN meta.dataelement_name = 'P243_MIR_PATIENT_CODE_CHOICE' AND meta.dataelement_value LIKE('A%') THEN 'Annex A (Device Problem Code)'
+                                      WHEN meta.dataelement_name = 'P243_MIR_PATIENT_CODE_CHOICE' AND meta.dataelement_value LIKE('E%') THEN 'Annex E (Clinical Signs/Symptoms)'
+                                      WHEN meta.dataelement_name = 'P243_MIR_PATIENT_CODE_CHOICE' AND meta.dataelement_value LIKE('F%') THEN 'Annex F (Health Impact)'
+                                  ELSE 'Dataelement outside AI scope' END) AS VARCHAR(150)) AS "Extracted Dataelement",
+                          
+                          NVL(
+                              (SELECT dbms_lob.SUBSTR(h_1, 1000, 1) || '[...]' FROM gom_e2br3_h WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1),
+                              (SELECT dbms_lob.SUBSTR(event_description_narrative, 1000, 1) || '[...]' FROM mir_clinical_event_info WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1)
+                          ) AS "Clinical Narrative (ICSR) / Event Description (MIR)",
+                          NVL(
+                              (SELECT dbms_lob.SUBSTR(d_7_2, 1000, 1) || '[...]' FROM gom_e2br3_d WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1), 
+                              (SELECT dbms_lob.SUBSTR(patient_remedial_action, 1000, 1) || '[...]' FROM mir_clinical_event_info WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1)
+                          ) AS "Medical History (ICSR) / Remedial Actions (MIR)",
+                          (SELECT how_were_determined FROM mir_similar_incidents WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1) AS "Similar Incidents",
+      
+      
+                                  (
+                                      SELECT
+                                          CASE 
+                                              WHEN  wf_coreprocess = 1        THEN 'Medicine'
+                                              WHEN  wf_coreprocess = 8        THEN 'Devices'
+                                              WHEN  wf_coreprocess = 101      THEN 'Negative ACK'
+                                              WHEN  wf_coreprocess = 100550   THEN 'Bloods'
+                                              WHEN  wf_coreprocess = 100549   THEN 'FSCA & Recalls'
+                                              WHEN  wf_coreprocess = 100551   THEN 'Defectives'
+                                              ELSE NULL
+                                          END AS REPORT_SOURCE
+                                      FROM gom_wf WHERE wf_id = gpm.master_wf_id
+                                      --AND W.MASTER_ID = GPM.MASTER_ID
+      
+                                  ) AS "Process Prefix",
+                                  (SELECT type FROM view_master_types WHERE type_id = gpm.master_type AND wf_id = gpm.master_wf_id AND gpm.current_revision = 1) AS "Record Source",
+                                  NVL( 
+                                      (
+                                          SELECT UPPER(
+                                              DECODE(
+                                                  c_1_3,
+                                                  1, 'Spontaneous Report',
+                                                  2, 'Report from study',
+                                                  3, 'Other',
+                                                  4, 'Not available to sender (unknown)',
+                                                  5, 'Study/Other Studies',
+                                                  6, 'Study/Clinical Trials',
+                                                  7, 'Spontaneous',
+                                                  8, 'Not Available',
+                                                  9, 'Solicited',
+                                                  10, 'Study/Individual Patient Use',
+                                                  '')
+                                              ) 
+                                          FROM    gom_e2br3_c
+                                          WHERE   master_id   = gpm.master_id
+                                          AND     revision    = gpm.revision
+                                          AND     gpm.current_revision = 1
+                                      ),
+                                      (SELECT UPPER(report_type) FROM mir_admin_info WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1)
+                                  ) AS  "Record Type",
+                                  'Not possible anymore as date filter is now based on AI processing date' AS "NLP Process",
+                                  CASE
+                                      WHEN EXISTS(SELECT master_id FROM gom_master_metadata meta WHERE meta.master_id = GPM.master_id AND meta.verified_by_user IS NOT NULL) THEN 'Yes'
+                                      ELSE 'No'
+                                  END AS "Score Review",
+                                  (SELECT listagg (distinct KEYWORD, '; ' ON OVERFLOW TRUNCATE) FROM gom_process_master_x_keywords x WHERE x.master_id = GPM.master_id AND x.context ='TAG')  AS "Tags",
+                                  DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)  
+      
+                                  
+          FROM gom_process_master GPM
+          JOIN VIEW_WORKLOG W
+          ON GPM.MASTER_ID = W.MASTER_ID
+          AND GPM.REVISION = W.REVISION
+          left JOIN gom_master_metadata meta
+          ON META.MASTER_ID = GPM.MASTER_ID
+          AND META.master_revision = GPM.REVISION
+          WHERE TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') >= NVL(:P5019_NLP_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+          AND TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') <= NVL(:P5019_NLP_DATE_TO, CURRENT_DATE)
+          AND lower(W.TASK) LIKE('%nlp processing%')
+          AND GPM.CURRENT_REVISION =1
+          AND META.dataelement_value NOT LIKE ('%(Validation Issue)%')
+          
+      )
+      SELECT DISTINCT F.MASTER_ID AS  "Record ID", F.MASTER_TITLE AS "Record Master Title", f."Process Prefix", 
+                  CASE WHEN lower(F."Process Prefix") like ('%device%') then 'Devices'
+                  WHEN lower(F."Process Prefix") like ('%medicine%') then 'Medicines'
+                  ELSE F."Process Prefix" end as "Workflow High Level",  
+                  F."Workflow", F."Augmented Value - new data", f."Extracted Dataelement", f."Clinical Narrative (ICSR) / Event Description (MIR)", f."Medical History (ICSR) / Remedial Actions (MIR)", 
+                  "Similar Incidents", F."TASK COMPLETED" AS "NLP Processing Date", f."Record Source", F."Record Type", f."NLP Process", f."Score Review", f."Tags"  
+      FROM ALL_DATA F
+      WHERE (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = F."Process Prefix")
+      AND  (:P5019_WORKFLOW IS NULL OR :P5019_WORKFLOW = F."Workflow")
+      AND F."Extracted Dataelement" not like ('%Dataelement outside AI scope%')
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5019_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 524636518365633527
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: None
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 529499967169445806
+      identification: 
+        name: Primary Report
+        alias: 1136074
+
+    columns: 
+    - # ====== Column: Record Master Title =========================
+      id: 115034735766682644
+      identification: 
+        column-name: Record Master Title
+        type: Plain Text
+
+      heading: 
+        heading: Record Master Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Augmented Value - new data ==================
+      id: 115035191303682644
+      identification: 
+        column-name: Augmented Value - new data
+        type: Plain Text
+
+      heading: 
+        heading: Augmented Value - New Data
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Clinical Narrative (ICSR) / Event Description
+      id: 115035509504682645
+      identification: 
+        column-name: Clinical Narrative (ICSR) / Event Description (MIR)
+        type: Plain Text
+
+      heading: 
+        heading: Clinical Narrative (icsr) &#x2F; Event Description (mir)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Medical History (ICSR) / Remedial Actions (MI
+      id: 115035934038682645
+      identification: 
+        column-name: Medical History (ICSR) / Remedial Actions (MIR)
+        type: Plain Text
+
+      heading: 
+        heading: Medical History (icsr) &#x2F; Remedial Actions (mir)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Similar Incidents ===========================
+      id: 115036402303682645
+      identification: 
+        column-name: Similar Incidents
+        type: Plain Text
+
+      heading: 
+        heading: Similar Incidents
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record ID ===================================
+      id: 115037562523682646
+      identification: 
+        column-name: Record ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID:#Record ID#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#Record ID#'
+
+        link-text: '#Record ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Process Prefix ==============================
+      id: 115037931139682646
+      identification: 
+        column-name: Process Prefix
+        type: Plain Text
+
+      heading: 
+        heading: Process Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Source ===============================
+      id: 115038352678682647
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Type =================================
+      id: 115038714794682647
+      identification: 
+        column-name: Record Type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Extracted Dataelement =======================
+      id: 115199143850220803
+      identification: 
+        column-name: Extracted Dataelement
+        type: Plain Text
+
+      heading: 
+        heading: Extracted Dataelement
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Workflow High Level =========================
+      id: 201160183959030903
+      identification: 
+        column-name: Workflow High Level
+        type: Plain Text
+
+      heading: 
+        heading: Workflow High Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Workflow ====================================
+      id: 201160718726030909
+      identification: 
+        column-name: Workflow
+        type: Plain Text
+
+      heading: 
+        heading: Workflow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NLP Processing Date =========================
+      id: 201161004563030912
+      identification: 
+        column-name: NLP Processing Date
+        type: Plain Text
+
+      heading: 
+        heading: Nlp Processing Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NLP Process =================================
+      id: 259582624669779809
+      identification: 
+        column-name: NLP Process
+        type: Plain Text
+
+      heading: 
+        heading: Nlp Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Score Review ================================
+      id: 259582721475779810
+      identification: 
+        column-name: Score Review
+        type: Plain Text
+
+      heading: 
+        heading: Score Review
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Tags ========================================
+      id: 259582883543779811
+      identification: 
+        column-name: Tags
+        type: Plain Text
+
+      heading: 
+        heading: Tags
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: NLP Predictions
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Drug Predictions ============================
+  id: 529448667183390891
+  identification: 
+    name: Drug Predictions
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+              DBMS_LOB.SUBSTR(META.DATAELEMENT_VALUE, 4000, 1) AS "Drug Prediction",
+      		L.PRODUCT_NAME_VARIATION AS "Dictionary Term",
+              COUNT(DISTINCT META.MASTER_ID)				AS	"Number of Records"
+      FROM	gom_master_metadata		meta
+      JOIN
+          (
+              SELECT D.MASTER_ID, D.REVISION, D.G_K_2_2, M.MPD_PI_ID, GPM.MASTER_CREATETIME, W."TASK COMPLETED",
+              --(SELECT WF.WF_RECORDPREFIX FROM gom_wf WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1) AS "Process Prefix"
+              (select distinct wf.WF_NAME from gom_wf wf where wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS and wf.wf_id = gpm.MASTER_WF_ID and gpm.current_revision =1) as Workflow,
+              (
+                      
+                          SELECT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                          WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                          WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                          WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                          WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                          WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+                          ELSE NULL END AS REPORT_SOURCE
+                          FROM GOM_WF WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1
+      
+              ) AS "Process Prefix"
+              FROM GOM_E2BR3_G_K D 
+              JOIN GOM_PROCESS_MASTER GPM ON GPM.MASTER_ID = D.MASTER_ID AND GPM.REVISION = D.REVISION 
+              JOIN MAP_REPORTED_TERM M ON D.MAP_REPORTED_TERM_ID = M.MAP_REPORTED_TERM_ID
+              JOIN VIEW_WORKLOG W ON GPM.MASTER_ID = W.MASTER_ID AND GPM.REVISION = W.REVISION
+              --JOIN MPD_PI L ON M.MPD_PI_ID = L.MPD_PI_ID
+              WHERE GPM.CURRENT_REVISION =1 
+              AND D.G_K_2_2 IS NOT NULL
+      
+          ) T1
+      ON META.MASTER_ID = T1.MASTER_ID AND META.MASTER_REVISION = T1.REVISION AND DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1) = T1.G_K_2_2
+      LEFT JOIN MPD_PI L ON T1.MPD_PI_ID = L.MPD_PI_ID
+      WHERE	(dataelement_name 	= 'P640_DRUG_NAME_VERBATIM' 
+      or dataelement_name	= 'P680_G_K_2_3_R_1')
+      AND SCORE_TYPE = 3
+      AND  (:P5019_WORKFLOW IS NULL OR :P5019_WORKFLOW = T1.Workflow)
+      AND dataelement_value NOT LIKE ('%(Validation Issue)%')
+      /*
+      AND
+      (:P5019_NLP_DATE_FROM IS NULL OR :P5019_NLP_DATE_FROM <= TO_DATE(TO_CHAR(T1.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      AND     
+      (:P5019_NLP_DATE_TO IS NULL OR :P5019_NLP_DATE_TO >= TO_DATE(TO_CHAR(T1.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      */
+      
+      AND TO_DATE(TO_CHAR(T1."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') >= NVL(:P5019_NLP_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND TO_DATE(TO_CHAR(T1."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') <= NVL(:P5019_NLP_DATE_TO, CURRENT_DATE)
+      AND (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = "Process Prefix")
+      GROUP BY DBMS_LOB.SUBSTR(META.DATAELEMENT_VALUE, 4000, 1), L.PRODUCT_NAME_VARIATION
+      ORDER BY COUNT(DISTINCT META.MASTER_ID) DESC
+      
+
+  layout: 
+    sequence: 70
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5019_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 529448759777390892
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 529498347003445805
+      identification: 
+        name: Primary Report
+        alias: 1135890
+
+    columns: 
+    - # ====== Column: Dictionary Term =============================
+      id: 115020756608682632
+      identification: 
+        column-name: Dictionary Term
+        type: Plain Text
+
+      heading: 
+        heading: Dictionary Term
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug Prediction =============================
+      id: 115021158622682632
+      identification: 
+        column-name: Drug Prediction
+        type: Plain Text
+
+      heading: 
+        heading: Drug Prediction
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of Records ===========================
+      id: 115021517880682632
+      identification: 
+        column-name: Number of Records
+        type: Link
+
+      heading: 
+        heading: Number Of Records
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5022:&SESSION.::&DEBUG.:RP,5022:P5022_DATAELEMENT_VALUE,P5022_ACCESS_TOKEN:#Drug Prediction#,ACCESS'
+          page: 5022
+          clear-cache: RP,5022
+          values: 
+            p5022_dataelement_value: '#Drug Prediction#'
+            p5022_access_token: ACCESS
+
+        link-text: '#Number of Records#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Drug Predictions
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Drug Reaction Predictions ===================
+  id: 529449074964390895
+  identification: 
+    name: Drug Reaction Predictions
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+      		DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1) AS "Reaction Prediction",
+      		COUNT(distinct gpm.master_id)				AS	"Number of Records"
+      FROM	gom_master_metadata		meta
+      JOIN    gom_process_master      gpm
+      ON      meta.master_id          = gpm.master_id
+      AND     meta.master_revision    = gpm.revision
+      JOIN    VIEW_WORKLOG W 
+      ON      GPM.MASTER_ID = W.MASTER_ID 
+      AND     GPM.REVISION = W.REVISION
+      WHERE   gpm.current_revision    = 1	
+      AND     meta.dataelement_name 	= 'P620_E_I_1_2'
+      AND     meta.score              > 0
+      AND     META.dataelement_value NOT LIKE ('%(Validation Issue)%')
+      /*
+      AND
+      (:P5019_NLP_DATE_FROM IS NULL OR :P5019_NLP_DATE_FROM <= TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      AND     
+      (:P5019_NLP_DATE_TO IS NULL OR :P5019_NLP_DATE_TO >= TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      */
+      
+      AND TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') >= NVL(:P5019_NLP_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') <= NVL(:P5019_NLP_DATE_TO, CURRENT_DATE)
+      AND (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = (SELECT WF.WF_RECORDPREFIX FROM gom_wf WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1))
+      AND  (:P5019_WORKFLOW IS NULL OR :P5019_WORKFLOW = (select distinct wf.WF_NAME from gom_wf wf where wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS and wf.wf_id = gpm.MASTER_WF_ID and gpm.current_revision =1))
+      GROUP BY DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)
+      ORDER BY COUNT(distinct gpm.master_id) DESC
+      
+      
+      
+
+  layout: 
+    sequence: 80
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5019_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 529449205952390896
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 529497808826445804
+      identification: 
+        name: Primary Report
+        alias: 1135905
+
+    columns: 
+    - # ====== Column: Reaction Prediction =========================
+      id: 115022678148682634
+      identification: 
+        column-name: Reaction Prediction
+        type: Plain Text
+
+      heading: 
+        heading: Reaction Prediction
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of Records ===========================
+      id: 115023044312682634
+      identification: 
+        column-name: Number of Records
+        type: Link
+
+      heading: 
+        heading: Number Of Records
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5032:&SESSION.::&DEBUG.:5032:P5032_DRUG_REACTION_PREDICTION,P5032_ACCESS_TOKEN:#Reaction Prediction#,ACCESS'
+          page: 5032
+          clear-cache: 5032
+          values: 
+            p5032_drug_reaction_prediction: '#Reaction Prediction#'
+            p5032_access_token: ACCESS
+
+        link-text: '#Number of Records#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Drug Reaction Predictions
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Drug History Predictions ====================
+  id: 529449451357390899
+  identification: 
+    name: Drug History Predictions
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+      		DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)	AS	"Drug History Prediction",
+      		COUNT(DISTINCT GPM.MASTER_ID)				AS	"Number of Records"
+      FROM	gom_master_metadata		meta
+      JOIN    gom_process_master      gpm
+      ON      gpm.master_id           = meta.master_id
+      AND     gpm.revision            = meta.master_revision
+      JOIN    VIEW_WORKLOG W 
+      ON      GPM.MASTER_ID = W.MASTER_ID 
+      AND     GPM.REVISION = W.REVISION
+      
+      WHERE	meta.dataelement_name 	= 'P669_D_8_R_1'
+      AND		meta.score				> 0
+      AND     gpm.current_revision    = 1
+      AND     META.dataelement_value NOT LIKE ('%(Validation Issue)%')
+      /*
+      AND
+      (:P5019_NLP_DATE_FROM IS NULL OR :P5019_NLP_DATE_FROM <= TO_DATE(TO_CHAR(T1.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      AND     
+      (:P5019_NLP_DATE_TO IS NULL OR :P5019_NLP_DATE_TO >= TO_DATE(TO_CHAR(T1.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      */
+      
+      AND TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') >= NVL(:P5019_NLP_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') <= NVL(:P5019_NLP_DATE_TO, CURRENT_DATE)
+      AND (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = (SELECT WF.WF_RECORDPREFIX FROM gom_wf WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1))
+      AND  (:P5019_WORKFLOW IS NULL OR :P5019_WORKFLOW = (select distinct wf.WF_NAME from gom_wf wf where wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS and wf.wf_id = gpm.MASTER_WF_ID and gpm.current_revision =1))
+      GROUP BY DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)
+      ORDER BY COUNT(DISTINCT GPM.MASTER_ID) DESC
+
+  layout: 
+    sequence: 90
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5019_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 529449585505390900
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 529500717959445806
+      identification: 
+        name: Primary Report
+        alias: 1135920
+
+    columns: 
+    - # ====== Column: Drug History Prediction =====================
+      id: 115024160538682635
+      identification: 
+        column-name: Drug History Prediction
+        type: Plain Text
+
+      heading: 
+        heading: Drug History Prediction
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of Records ===========================
+      id: 115024525085682635
+      identification: 
+        column-name: Number of Records
+        type: Link
+
+      heading: 
+        heading: Number Of Records
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5033:&SESSION.::&DEBUG.:5033:P5033_DRUG_HISTORY_PREDICTION,P5033_ACCESS_TOKEN:#Drug History Prediction#,ACCESS'
+          page: 5033
+          clear-cache: 5033
+          values: 
+            p5033_drug_history_prediction: '#Drug History Prediction#'
+            p5033_access_token: ACCESS
+
+        link-text: '#Number of Records#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Drug History Predictions
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: IMDRF Predictions ===========================
+  id: 529449857848390903
+  identification: 
+    name: IMDRF Predictions
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+          DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)  AS "Problem Code",
+          lk.term                 AS "Problem Term",
+          lk."DEFINITION"         AS "Problem Definition",
+          COUNT(distinct gpm.master_id)                AS "Number of Records"
+      
+      FROM	gom_master_metadata		meta
+      JOIN    gom_process_master      gpm
+      ON      gpm.master_id           = meta.master_id
+      JOIN    imdrf                lk
+      ON      lk.code                 = DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1)
+      AND     gpm.revision            = meta.master_revision
+      
+      
+      WHERE	(
+              meta.dataelement_name 	= 'P244_IMDRF_CODE_CHOICE_VALUE'
+              OR
+              meta.dataelement_name   = 'P243_MIR_PATIENT_CODE_CHOICE'
+              OR
+              meta.dataelement_name   = 'P243_MIR_PATIENT_INFO_CHOICE_VALUE'
+      )
+      AND     meta.score              > 0
+      AND     gpm.current_revision    = 1
+      AND     META.dataelement_value NOT LIKE ('%(Validation Issue)%')
+      /*
+      AND
+      (:P5019_NLP_DATE_FROM IS NULL OR :P5019_NLP_DATE_FROM <= TO_DATE(TO_CHAR(T1.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      AND     
+      (:P5019_NLP_DATE_TO IS NULL OR :P5019_NLP_DATE_TO >= TO_DATE(TO_CHAR(T1.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY'))
+      */
+      
+      AND TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY') >= NVL(:P5019_NLP_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YY'), 'DD-MON-YY') <= NVL(:P5019_NLP_DATE_TO, CURRENT_DATE)
+      AND (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = (SELECT WF.WF_RECORDPREFIX FROM gom_wf WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1))
+      AND (:P5019_WORKFLOW IS NULL OR :P5019_WORKFLOW = (select distinct wf.WF_NAME from gom_wf wf where wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS and wf.wf_id = gpm.MASTER_WF_ID and gpm.current_revision =1))
+      GROUP BY DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1), lk.term, lk."DEFINITION"
+      ORDER BY COUNT(distinct gpm.master_id) DESC
+
+  layout: 
+    sequence: 100
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5019_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 529449999541390904
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 529499128024445805
+      identification: 
+        name: Primary Report
+        alias: 1135939
+
+    columns: 
+    - # ====== Column: Problem Code ================================
+      id: 115025658540682636
+      identification: 
+        column-name: Problem Code
+        type: Plain Text
+
+      heading: 
+        heading: Problem Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Problem Term ================================
+      id: 115026012294682636
+      identification: 
+        column-name: Problem Term
+        type: Plain Text
+
+      heading: 
+        heading: Problem Term
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of Records ===========================
+      id: 115026472429682637
+      identification: 
+        column-name: Number of Records
+        type: Link
+
+      heading: 
+        heading: Number Of Records
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5034:&SESSION.::&DEBUG.:5034:P5022_ACCESS_TOKEN,P5034_DRUG_IMDRF_PREDICTION:ACCESS,#Problem Term#'
+          page: 5034
+          clear-cache: 5034
+          values: 
+            p5022_access_token: ACCESS
+            p5034_drug_imdrf_prediction: '#Problem Term#'
+
+        link-text: '#Number of Records#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Problem Definition ==========================
+      id: 201161146936030913
+      identification: 
+        column-name: Problem Definition
+        type: Plain Text
+
+      heading: 
+        heading: Problem Definition
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: IMDRF Predictions
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 1155632023203849111
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filters =====================================
+  id: 1173610558566987429
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: NLP-Enhanced Records ========================
+  id: 1197439038837012383
+  identification: 
+    name: NLP-Enhanced Records
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      WITH FINAL_DATA AS
+      (
+                  SELECT DISTINCT gpm.master_id, gpm.revision, W."TASK COMPLETED" as "NLP task completed",
+                              (select distinct wf.WF_NAME from gom_wf wf where wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS and wf.wf_id = gpm.MASTER_WF_ID and gpm.current_revision =1) as Workflow,
+                              (
+                                  SELECT
+                                      CASE 
+                                          WHEN  wf_coreprocess = 1        THEN 'Medicine'
+                                          WHEN  wf_coreprocess = 8        THEN 'Devices'
+                                          WHEN  wf_coreprocess = 101      THEN 'Negative ACK'
+                                          WHEN  wf_coreprocess = 100550   THEN 'Bloods'
+                                          WHEN  wf_coreprocess = 100549   THEN 'FSCA & Recalls'
+                                          WHEN  wf_coreprocess = 100551   THEN 'Defectives'
+                                          ELSE NULL
+                                      END AS REPORT_SOURCE
+                                  FROM gom_wf WHERE wf_id = gpm.master_wf_id
+      
+                              ) AS "Process Prefix",
+                              (SELECT type FROM view_master_types WHERE type_id = gpm.master_type AND wf_id = gpm.master_wf_id AND gpm.current_revision = 1) AS "Record Source", 
+                              NVL( 
+                                  (
+                                      SELECT UPPER(
+                                          DECODE(
+                                              c_1_3,
+                                              1, 'Spontaneous Report',
+                                              2, 'Report from study',
+                                              3, 'Other',
+                                              4, 'Not available to sender (unknown)',
+                                              5, 'Study/Other Studies',
+                                              6, 'Study/Clinical Trials',
+                                              7, 'Spontaneous',
+                                              8, 'Not Available',
+                                              9, 'Solicited',
+                                              10, 'Study/Individual Patient Use',
+                                              '')
+                                          ) 
+                                      FROM    gom_e2br3_c
+                                      WHERE   master_id   = gpm.master_id
+                                      AND     revision    = gpm.revision
+                                      AND     gpm.current_revision = 1
+                                  ),
+                                  (SELECT UPPER(report_type) FROM mir_admin_info WHERE master_id = gpm.master_id AND revision = gpm.revision AND gpm.current_revision = 1)
+                              ) AS  "Record Type",
+                              CASE
+                                  WHEN EXISTS(SELECT master_id FROM gom_master_metadata WHERE master_id = GPM.master_id AND score > 0) THEN 'Yes'
+                                  ELSE 'No'
+                              END AS "NLP Process", 
+      
+                              CASE
+                                  WHEN EXISTS(SELECT master_id FROM gom_master_metadata meta WHERE meta.master_id = GPM.master_id AND meta.verified_by_user IS NOT NULL) THEN 'Yes'
+                                  ELSE 'No'
+                              END AS "Score Review",
+                              (SELECT listagg (KEYWORD, '; ' ON OVERFLOW TRUNCATE) FROM gom_process_master_x_keywords x WHERE x.master_id = GPM.master_id AND x.context ='TAG')  AS "Tags",
+                              DBMS_LOB.SUBSTR(meta.dataelement_value, 4000, 1) AS dataelement_value                      
+      
+      
+                  FROM VIEW_WORKLOG W
+                  JOIN gom_process_master GPM
+                  ON GPM.MASTER_ID = W.MASTER_ID
+                  AND GPM.REVISION = W.REVISION
+                  LEFT JOIN gom_master_metadata meta
+                  ON META.MASTER_ID = GPM.MASTER_ID
+                  AND META.master_revision = GPM.REVISION
+                  WHERE TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') >= NVL(:P5019_NLP_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+                  AND TO_DATE(TO_CHAR(W."TASK COMPLETED", 'DD-MON-YY'), 'DD-MON-YY') <= NVL(:P5019_NLP_DATE_TO, CURRENT_DATE)
+                  --AND (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = "Process Prefix")
+                  AND lower(W.TASK) LIKE('%nlp processing%')
+                  AND GPM.CURRENT_REVISION =1
+                  AND META.dataelement_value NOT LIKE ('%(Validation Issue)%')
+      )
+      SELECT f."Process Prefix", 
+              CASE WHEN lower(F."Process Prefix") like ('%device%') then 'Devices'
+                  WHEN lower(F."Process Prefix") like ('%medicine%') then 'Medicines'
+                  ELSE F."Process Prefix" 
+              end as "Workflow High Level",   
+              f."Record Source", F."Record Type", f."NLP Process", f."Score Review", f."Tags", COUNT(DISTINCT F.MASTER_ID) AS  "Number of records"
+      FROM FINAL_DATA F
+      WHERE (:P5019_PROCESS_PREFIX IS NULL OR :P5019_PROCESS_PREFIX = F."Process Prefix")
+      AND  (:P5019_WORKFLOW IS NULL OR :P5019_WORKFLOW = F.Workflow)
+      GROUP BY "Process Prefix", "Record Source", "Record Type", "NLP Process", "Score Review", "Tags",
+               CASE WHEN lower(F."Process Prefix") like ('%device%') then 'Devices'
+                  WHEN lower(F."Process Prefix") like ('%medicine%') then 'Medicines'
+                  ELSE F."Process Prefix" 
+                  end
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5019_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 1197439149186012384
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 1197457825723020642
+      identification: 
+        name: Primary Report
+        alias: 1136011
+
+    columns: 
+    - # ====== Column: Record Source ===============================
+      id: 115031650667682641
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NLP Process =================================
+      id: 115032087418682642
+      identification: 
+        column-name: NLP Process
+        type: Plain Text
+
+      heading: 
+        heading: Nlp Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Score Review ================================
+      id: 115032433757682642
+      identification: 
+        column-name: Score Review
+        type: Plain Text
+
+      heading: 
+        heading: Score Review
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Type =================================
+      id: 115032887994682642
+      identification: 
+        column-name: Record Type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Process Prefix ==============================
+      id: 115033607978682643
+      identification: 
+        column-name: Process Prefix
+        type: Plain Text
+
+      heading: 
+        heading: Process Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Tags ========================================
+      id: 115199096349220802
+      identification: 
+        column-name: Tags
+        type: Plain Text
+
+      heading: 
+        heading: Tags
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Workflow High Level =========================
+      id: 201160032593030902
+      identification: 
+        column-name: Workflow High Level
+        type: Plain Text
+
+      heading: 
+        heading: Workflow High Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of records ===========================
+      id: 259582977329779812
+      identification: 
+        column-name: Number of records
+        type: Link
+
+      heading: 
+        heading: Number Of Records
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5031:&SESSION.::&DEBUG.:RP,5031:P5031_TAGS,P5031_SCORE_REVIEW,P5031_RECORD_TYPE,P5031_RECORD_SOURCE,P5031_NLP_PROCESS:#Tags#,#Score Review#,#Record Type#,#Record Source#,#NLP Process#'
+          page: 5031
+          clear-cache: RP,5031
+          values: 
+            p5031_tags: '#Tags#'
+            p5031_score_review: '#Score Review#'
+            p5031_record_type: '#Record Type#'
+            p5031_record_source: '#Record Source#'
+            p5031_nlp_process: '#NLP Process#'
+
+        link-text: '#Number of records#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Buttons =====================================
+  id: 1197695980695513610
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Filters # 1173610558566987429
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Alert
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: Date range
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5019_REPORT_TITLE =======================
+  id: 115027524609682637
+  identification: 
+    name: P5019_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Main # 1155632023203849111
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5019_ACCESS_TOKEN =======================
+  id: 115027934781682638
+  identification: 
+    name: P5019_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Main # 1155632023203849111
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5019_NLP_DATE_FROM ======================
+  id: 115029731902682639
+  identification: 
+    name: P5019_NLP_DATE_FROM
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: From
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: Year
+
+  layout: 
+    sequence: 20
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select earliest transmission date to include (leave blank for all)
+
+- # ====== Page Item: P5019_NLP_DATE_TO ========================
+  id: 115030135262682640
+  identification: 
+    name: P5019_NLP_DATE_TO
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: To
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: Year
+
+  layout: 
+    sequence: 30
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 3
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select latest transmission date to include (leave blank for all)
+
+- # ====== Page Item: P5019_PROCESS_PREFIX =====================
+  id: 115030519769682640
+  identification: 
+    name: P5019_PROCESS_PREFIX
+    type: Popup LOV
+
+  label: 
+    label: Process Prefix
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Medicine;Medicine,Devices;Devices,Negative ACK;Negative ACK,FSCA & Recalls;FSCA & Recalls,Bloods;Bloods,Defectives;Defectives'
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5019_WORKFLOW ===========================
+  id: 201160306591030905
+  identification: 
+    name: P5019_WORKFLOW
+    type: Popup LOV
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct wf.WF_NAME a, wf.WF_NAME b
+      from gom_wf wf 
+      join gom_process_master gpm 
+      on wf.WF_COREPROCESS = gpm.MASTER_COREPROCESS
+      where gpm.current_revision =1
+      order by a
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Filter ======================================
+  id: 115029002194682639
+  identification: 
+    button-name: Filter
+    label: Apply Filters
+
+  layout: 
+    sequence: 60
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: ResetFilter =================================
+  id: 115029377023682639
+  identification: 
+    button-name: ResetFilter
+    label: Reset Filters
+
+  layout: 
+    sequence: 70
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 3
+    new-column: true
+    column-span: 2
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5019:&SESSION.::&DEBUG.:RIR:P5019_NLP_DATE_FROM,P5019_NLP_DATE_TO,P5019_PROCESS_PREFIX,P5019_WORKFLOW:,,,'
+      page: 5019 # NLP Processing
+      clear-cache: RIR
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: NOTE ========================================
+  id: 201162027695030922
+  identification: 
+    button-name: NOTE
+    label: 'IMPORTANT: Select at least a starting date (finish date is optional) to narrow down the number of records. Narrowing down your search period will reduce the time to generate the report. Showing LAST 2 MONTHS BY DEFAULT'
+
+  layout: 
+    sequence: 10
+    region: Buttons # 1197695980695513610
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--warning
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: ClearSessionState ==========================
+  id: 115040715576682648
+  identification: 
+    name: ClearSessionState
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on Page(s)
+    page(s): 
+    - 119
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+

@@ -1,0 +1,1785 @@
+---
+# ====== Page: Dashboard Task Details ========================
+id: 60
+identification: 
+  name: Dashboard Task Details
+  title: Dashboard Task Details
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page is the Dashboard drill-down page providing details on individual task processing compliance.
+
+regions: 
+- # ====== Region: Dates =======================================
+  id: 91281742463731471
+  identification: 
+    name: Dates
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Process =====================================
+  id: 91281833290731472
+  identification: 
+    name: Process
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Other Attributes ============================
+  id: 91282010571731474
+  identification: 
+    name: Other Attributes
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Core Process ================================
+  id: 38930337617486950829
+  identification: 
+    name: Core Process
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+           master_id      AS recordid,
+           revision       AS recordrevision,
+           task_name      AS wf_task_name,
+           completed_time,
+           CASE
+               WHEN completed_late = 0 THEN 'data-style="background-color:#4CD964;color:black;"'
+               WHEN completed_late = 1 THEN 'data-style="background-color:#FF3B30;color:white;"'
+               ELSE NULL
+           END css_style,
+           completedif    AS timely,
+           instance_id    AS wf_task_instance_id,
+           wf_id          AS wf_id,
+           recordprefix   AS prefix,
+           DECODE(routed_back,1,'Yes','No') AS "Re-routed",
+           DECODE(routed_back,1,'data-style="background-color:#385F8E;color:white;"','data-style="background-color:#4CD964;color:black;"'
+           ) css_style_routed
+       FROM
+           gom_task_completion_kpi_data
+       WHERE
+           ( product_id = :P60_PRODUCT
+             OR :P60_PRODUCT IS NULL )
+           AND ( study_id = :P60_STUDY
+                 OR :P60_STUDY IS NULL )
+           AND ( orgentity_id = :P60_ORGENTITY
+                 OR :P60_ORGENTITY IS NULL )
+           AND ( process_id = :P60_PROCESS_ID
+                 OR :P60_PROCESS_ID IS NULL )
+           AND ( :P60_WORKFLOW = wf_id
+                 OR :P60_WORKFLOW IS NULL )
+           AND ( :P60_TASK = task_id
+                 OR :P60_TASK IS NULL )
+           AND completed_time >= TO_DATE(:P60_FROM,'yyyy-mm-dd')
+           AND completed_time <= TO_DATE(:P60_TO,'yyyy-mm-dd') + 1
+           AND ( territory_id = :P60_TERRITORY
+                 OR :P60_TERRITORY IS NULL )
+           AND gom_master_access(master_id) = 1
+           AND GOM_PROCESS_TERRITORY_ACCESS(process_id, territory_id, :APP_USER) = 1
+           AND ( :P60_REGION IS NULL
+                 OR region_id = :P60_REGION )
+           AND ( ( :P60_TYPE = 'Completed late'
+                   AND completed_late = 1 )
+                 OR ( :P60_TYPE = 'Completed after route back'
+                      AND routed_back = 1 )
+                 OR ( :P60_TYPE = 'Completed as expected'
+                      AND completed_late = 0
+                      AND routed_back = 0 )
+                 OR :P60_TYPE IS NULL )
+       ORDER BY
+           completed_time DESC
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: capa_tasks
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 38930337739419950830
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 38930717125659184491
+      identification: 
+        name: Primary Report
+        alias: 71085
+
+    columns: 
+    - # ====== Column: RECORDREVISION ==============================
+      id: 77787518460819345
+      identification: 
+        column-name: RECORDREVISION
+        type: Hidden
+
+      heading: 
+        heading: Revision
+
+      layout: 
+        sequence: 111
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: COMPLETED_TIME ==============================
+      id: 78955243310549860
+      identification: 
+        column-name: COMPLETED_TIME
+        type: Plain Text
+
+      heading: 
+        heading: Completed time
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 121
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Re-routed ===================================
+      id: 81482046442131758
+      identification: 
+        column-name: Re-routed
+        type: Plain Text
+
+      heading: 
+        heading: Re-routed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 61
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE_ROUTED#>#Re-routed#</span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CSS_STYLE_ROUTED ============================
+      id: 81482251681131760
+      identification: 
+        column-name: CSS_STYLE_ROUTED
+        type: Hidden
+
+      heading: 
+        heading: Css style routed
+
+      layout: 
+        sequence: 101
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: TIMELY ======================================
+      id: 81866356559312661
+      identification: 
+        column-name: TIMELY
+        type: Plain Text
+
+      heading: 
+        heading: Completed vs. due
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 71
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE#><a href="#LTI_LINK#"><span #CSS_STYLE#>#TIMELY# days</span></a></span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PREFIX ======================================
+      id: 81867226184312662
+      identification: 
+        column-name: PREFIX
+        type: Hidden
+
+      heading: 
+        heading: Prefix
+
+      layout: 
+        sequence: 91
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: CSS_STYLE ===================================
+      id: 81867618201312663
+      identification: 
+        column-name: CSS_STYLE
+        type: Hidden
+
+      heading: 
+        heading: Css style
+
+      layout: 
+        sequence: 21
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_TASK_INSTANCE_ID =========================
+      id: 81868015257312663
+      identification: 
+        column-name: WF_TASK_INSTANCE_ID
+        type: Hidden
+
+      heading: 
+        heading: Wf task instance id
+
+      layout: 
+        sequence: 31
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_ID =======================================
+      id: 81868402289312663
+      identification: 
+        column-name: WF_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WORKFLOWS # 38915345931985607974
+
+      heading: 
+        heading: Task from workflow
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 41
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: WF_TASK_NAME ================================
+      id: 81868779900312664
+      identification: 
+        column-name: WF_TASK_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Task to be performed
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORDID ====================================
+      id: 81869213216312664
+      identification: 
+        column-name: RECORDID
+        type: Link
+
+      heading: 
+        heading: Unique record ID
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 51
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP:P119_MASTER_ID,P119_REVISION:#RECORDID#,#RECORDREVISION#'
+          page: 119 # View/edit record
+          clear-cache: RP
+          values: 
+            p119_master_id: '#RECORDID#'
+            p119_revision: '#RECORDREVISION#'
+
+        link-text: '#PREFIX#-#RECORDID# (Rev #RECORDREVISION#)'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: BreadCrumbs =================================
+  id: 69405003148124036737
+  identification: 
+    name: BreadCrumbs
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - t-Form--leftLabels
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+page-items: 
+- # ====== Page Item: P60_TASK =================================
+  id: 80124374966196453
+  identification: 
+    name: P60_TASK
+    type: Select List
+
+  label: 
+    label: Task
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Process # 91281833290731472
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT WF_TASK_NAME, WF_TASK_ID FROM GOM_WF_TASKS 
+      WHERE WF_ID = v('P60_WORKFLOW')
+      order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P60_WORKFLOW
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_FROM =================================
+  id: 80539585560924585
+  identification: 
+    name: P60_FROM
+    type: Date Picker
+
+  label: 
+    label: From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 10
+    region: Dates # 91281742463731471
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: YYYY-MM-DD
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_TO ===================================
+  id: 80539929298926245
+  identification: 
+    name: P60_TO
+    type: Date Picker
+
+  label: 
+    label: To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 20
+    region: Dates # 91281742463731471
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: YYYY-MM-DD
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_PROCESS_ID ===========================
+  id: 81481592465131754
+  identification: 
+    name: P60_PROCESS_ID
+    type: Select List
+
+  label: 
+    label: Core Process
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Process # 91281833290731472
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CORE_PROCESSES # 81001304097011715
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_TYPE =================================
+  id: 81482341835131761
+  identification: 
+    name: P60_TYPE
+    type: Select List
+
+  label: 
+    label: Type
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Process # 91281833290731472
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Completed late;Completed late,Completed as expected;Completed as expected,Completed after route back;Completed after route back'
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_WORKFLOW =============================
+  id: 81541925626925568
+  identification: 
+    name: P60_WORKFLOW
+    type: Select List
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Process # 91281833290731472
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT wf_name, wf_id FROM GOM_WF 
+      WHERE WF_COREPROCESS = v('P60_PROCESS_ID')
+      order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P60_PROCESS_ID
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_REGION ===============================
+  id: 82408062149836886
+  identification: 
+    name: P60_REGION
+    type: Select List
+
+  label: 
+    label: Region
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Dates # 91281742463731471
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: REGIONS # 36809547042155635967
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_TERRITORY ============================
+  id: 82408443601838237
+  identification: 
+    name: P60_TERRITORY
+    type: Select List
+
+  label: 
+    label: Territory
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Dates # 91281742463731471
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1, LV_NUMVAL1 FROM GOM_lv WHERE LV_REFID = 1 
+      AND (LV_NUMVAL2 = v('P60_REGION') or v('P60_REGION') is null)
+      and GOM_GROUP_TERRITORY_ACCESS(281,  LV_NUMVAL1, v('APP_USER')) = 1   
+      order by upper(LV_CHARVAL1) ASC
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_PRODUCT ==============================
+  id: 92105892435991479
+  identification: 
+    name: P60_PRODUCT
+    type: Select List
+
+  label: 
+    label: Product
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Other Attributes # 91282010571731474
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_PRODUCTS # 89829979723560538
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_ORGENTITY ============================
+  id: 92106162817992834
+  identification: 
+    name: P60_ORGENTITY
+    type: Select List
+
+  label: 
+    label: Organizational Entity
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Other Attributes # 91282010571731474
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_ORGENTITIES # 81799947829439633
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P60_STUDY ================================
+  id: 92106505861993953
+  identification: 
+    name: P60_STUDY
+    type: Select List
+
+  label: 
+    label: Study
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Other Attributes # 91282010571731474
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_STUDIES # 89871551463102123
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Show ========================================
+  id: 80544104757943995
+  identification: 
+    button-name: Show
+    label: Refresh
+
+  layout: 
+    sequence: 60
+    region: Other Attributes # 91282010571731474
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--padTop
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Color_duedates_1 ====================
+  id: 78936817840034172
+  identification: 
+    name: Color_duedates_1
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: Core Process # 38930337617486950829
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 78936919617034173
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: Color_duedates_1 # 78936817840034172
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: FROM_DEFAULT ========================
+  id: 80728536643566760
+  identification: 
+    name: FROM_DEFAULT
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item is null
+    item: P60_FROM
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 80728950525566767
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: to_char(current_date-30, 'yyyy-mm-dd')
+      items-to-submit: 
+      - P60_FROM
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P60_FROM
+
+    execution: 
+      sequence: 10
+      event: FROM_DEFAULT # 80728536643566760
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: TO_DEFAULT ==========================
+  id: 80729283350567460
+  identification: 
+    name: TO_DEFAULT
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item is null
+    item: P60_TO
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 80729719953567460
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P60_TO
+
+    execution: 
+      sequence: 20
+      event: TO_DEFAULT # 80729283350567460
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Set Value ===================================
+    id: 80730211444567460
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: to_char(current_date, 'yyyy-mm-dd')
+      items-to-submit: 
+      - P60_TO
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P60_TO
+
+    execution: 
+      sequence: 10
+      event: TO_DEFAULT # 80729283350567460
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Submit_Refresh ======================
+  id: 80731305354577226
+  identification: 
+    name: Submit_Refresh
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P60_FROM
+    - P60_TO
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 80731671543577228
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: Submit_Refresh # 80731305354577226
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Color_duedates ======================
+  id: 81879661533312681
+  identification: 
+    name: Color_duedates
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 81880180868312682
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: Color_duedates # 81879661533312681
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: New =================================
+  id: 82169077953569871
+  identification: 
+    name: New
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P60_PROCESS_ID
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 82169174715569872
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P60_WORKFLOW
+
+    execution: 
+      sequence: 10
+      event: New # 82169077953569871
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RegionSelect ========================
+  id: 82521173212718147
+  identification: 
+    name: RegionSelect
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P60_REGION
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 82521350057718148
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P60_TERRITORY
+
+    execution: 
+      sequence: 10
+      event: RegionSelect # 82521173212718147
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

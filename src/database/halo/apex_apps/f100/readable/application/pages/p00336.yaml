@@ -1,0 +1,3841 @@
+---
+# ====== Page: EasyForm Events ===============================
+id: 336
+identification: 
+  name: EasyForm Events
+  alias: EASYFORM-EVENTS
+  title: EasyForm Events
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  width: 1200
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+
+read-only: 
+  type: Expression
+  language: PL/SQL
+  pl/sql-expression: |
+    GOM_PROCESS_LOCK_STATE(:MASTER_ID, :REVISION, null, 2, NULL) = 1
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: Events ======================================
+  id: 124983224309274638
+  identification: 
+    name: Events
+    type: List View
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select
+          MASTER_ID,
+          case when LLT.LLT_NAME is not null then LLT.LLT_NAME || ' (' || LLT.LLT_CODE || ')' else nvl(E_i_1_2, NVL(E_i_1_1a, '[Click to populate]')) end E_i_1_1a, 
+          E_i_1_1b, 
+          E_i_1_2 , 
+          E_i_2_1a , 
+          E_i_2_1b , 
+          E_i_3_1,
+          E_i_3_2a, 
+          E_i_3_2b,
+          E_i_3_2c, 
+          E_i_3_2d, 
+          E_i_3_2e, 
+          E_i_3_2f, 
+          E_i_4, 
+          E_i_5, 
+          E_i_6a, 
+          E_i_6b, 
+          E_i_7, 
+          E_i_8, 
+          E_i_9, 
+          ID,
+          REVISION
+      from GOM_E2BR3_E
+      LEFT JOIN MEDDRA_LOW_LEVEL_TERM LLT ON LLT.LLT_CODE = GOM_E2BR3_E.E_I_2_1B
+      where MASTER_ID = :MASTER_ID 
+      AND REVISION = :REVISION
+      AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      order by sort_order, id
+
+  layout: 
+    sequence: 20
+    parent-region: Events Form # 124983369673274639
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      text-column: E_I_1_1A
+      supplemental-information-column: E_I_4
+      link-target: 
+        url: 'f?p=&APP_ID.:620:&SESSION.:FETCH:&DEBUG.::P336_ID:&ID.'
+        page: 620 # Reaction/Event as Reported by the Primary Source
+        request: FETCH
+        values: 
+          p336_id: '&ID.'
+
+    layout: 
+      number-of-rows-type: Static Value
+      number-of-rows: 50
+
+- # ====== Region: Events Form =================================
+  id: 124983369673274639
+  identification: 
+    name: Events Form
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:MASTER_ID, :REVISION, null, 2, NULL) = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Events - Entry Form =========================
+  id: 124983422061274640
+  identification: 
+    name: Events - Entry Form
+    type: Form
+
+  source: 
+    location: Local Database
+    type: Table / View
+    table-owner: Parsing Schema
+    table-name: GOM_E2BR3_E
+    include-rowid-column: false
+
+  layout: 
+    sequence: 40
+    parent-region: Events Form # 124983369673274639
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P336_ID
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+
+- # ====== Region: Seriousness =================================
+  id: 161932414103501448
+  identification: 
+    name: Seriousness
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: Events - Entry Form # 124983422061274640
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Title
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Event verbatim and coding ===================
+  id: 161932554749501449
+  identification: 
+    name: Event verbatim and coding
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Events - Entry Form # 124983422061274640
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Title
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Timelines ===================================
+  id: 161932691724501450
+  identification: 
+    name: Timelines
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Events - Entry Form # 124983422061274640
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Title
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Treatment ===================================
+  id: 161932736289501451
+  identification: 
+    name: Treatment
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: Events - Entry Form # 124983422061274640
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Title
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Outcome___ Medical confirmation etc. ========
+  id: 161932887155501452
+  identification: 
+    name: Outcome___ Medical confirmation etc.
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Events - Entry Form # 124983422061274640
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Title
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Forms =======================================
+  id: 381980548035597627
+  identification: 
+    name: Forms
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-sm
+    - margin-bottom-sm
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Close / Go back =============================
+  id: 531455480312566362
+  identification: 
+    name: Close / Go back
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: EasyForm Patient incident report # 775906863909312731
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-sm
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: EasyForm Patient incident report ============
+  id: 775906863909312731
+  identification: 
+    name: EasyForm Patient incident report
+    type: Static Content
+
+  layout: 
+    sequence: 70
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tabs menu (main) ============================
+  id: 1515849063006320237
+  identification: 
+    name: Tabs menu (main)
+    type: List
+
+  source: 
+    list: Actionslist # 57295277914102663
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - t-TabsRegion-mod--simple
+    - margin-bottom-sm
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      list-template: Tabs
+      template-options: 
+      - '#DEFAULT#'
+      - t-Tabs--simple
+
+page-items: 
+- # ====== Page Item: P336_PRIVACY =============================
+  id: 96964006436958914
+  identification: 
+    name: P336_PRIVACY
+    type: Display Only
+
+  label: 
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Events Form # 124983369673274639
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: 0
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-low-vision
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Personal identifiable data hidden
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: v('USER_VIEW_PRIVACY_ROLE') = 0
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_REVISION ============================
+  id: 96965161608958914
+  identification: 
+    name: P336_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Events # 124983224309274638
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: REVISION
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_MASTER_ID ===========================
+  id: 96965524491958914
+  identification: 
+    name: P336_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Events # 124983224309274638
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: MASTER_ID
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_ID ==================================
+  id: 96967658861958915
+  identification: 
+    name: P336_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Events - Entry Form # 124983422061274640
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: ID
+    data-type: NUMBER
+    query-only: false
+    primary-key: true
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_SEQ_NUM =============================
+  id: 96968058774958916
+  identification: 
+    name: P336_SEQ_NUM
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 450
+    region: Events - Entry Form # 124983422061274640
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: SEQ_NUM
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_UUID ================================
+  id: 96968462804958916
+  identification: 
+    name: P336_UUID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 470
+    region: Events - Entry Form # 124983422061274640
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: UUID
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_7 ===============================
+  id: 96971472151958917
+  identification: 
+    name: P336_E_I_7
+    type: Popup LOV
+
+  label: 
+    label: Reaction outcome (E.I.7)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Outcome___ Medical confirmation etc. # 161932887155501452
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select lv_charval1 a, lv_numval1 b from gom_lv where lv_refid = 519 ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_7
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Outcome of Reaction / Event at the Time of Last Observation (E.I.7)
+
+- # ====== Page Item: P336_SEQUELAE_FREETEXT ===================
+  id: 96972356377958917
+  identification: 
+    name: P336_SEQUELAE_FREETEXT
+    type: Text Field
+
+  label: 
+    label: Sequelae details
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 20
+    region: Outcome___ Medical confirmation etc. # 161932887155501452
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 500
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: SEQUELAE_FREETEXT
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_8 ===============================
+  id: 96972718087958917
+  identification: 
+    name: P336_E_I_8
+    type: Popup LOV
+
+  label: 
+    label: Medical Confirmation by Healthcare Professional (E.I.8)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Outcome___ Medical confirmation etc. # 161932887155501452
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502 ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_8
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_9 ===============================
+  id: 96973138954958917
+  identification: 
+    name: P336_E_I_9
+    type: Popup LOV
+
+  label: 
+    label: Identification of the Country Where the Reaction / Event Occurred (E.I.9)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Outcome___ Medical confirmation etc. # 161932887155501452
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 2
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select territory || ' (' || ISO2CHAR|| ')' a, ISO2CHAR b from view_territories order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_9
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_1_2 =============================
+  id: 96977090682958919
+  identification: 
+    name: P336_E_I_1_2
+    type: Text Field
+
+  label: 
+    label: Reaction / Event as Reported (E.i.1.2)
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: Event verbatim and coding # 161932554749501449
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 250
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_1_2
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Reaction / Event as Reported by the Primary Source for Translation (E.i.1.2)
+
+- # ====== Page Item: P336_E_I_1_1A ============================
+  id: 96979154129958919
+  identification: 
+    name: P336_E_I_1_1A
+    type: Text Field
+
+  label: 
+    label: Reaction / Event as Reported (Native Lan.) (E.i.1.1a )
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 100
+    region: Event verbatim and coding # 161932554749501449
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 250
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_1_1A
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P336_E_I_1_1A', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE')) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Reaction / Event as Reported by the Primary Source in Native Language (E.i.1.1a )
+
+- # ====== Page Item: P336_E_I_1_1B ============================
+  id: 96980071299958920
+  identification: 
+    name: P336_E_I_1_1B
+    type: Popup LOV
+
+  label: 
+    label: Reaction / Event as Reported Language (E.i.1.1b)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 110
+    region: Event verbatim and coding # 161932554749501449
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 3
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: SELECT LANGUAGE|| ' (' || ISO2 || ')' a, iso2 b FROM VIEW_LANGUAGES order by upper(LANGUAGE) ASC
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_1_1B
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  default: 
+    type: Item
+    item: USER_LANGUAGE
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P336_E_I_1_1B', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE')) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_DATEPART1_E_I_4 =====================
+  id: 96987182554958922
+  identification: 
+    name: P336_DATEPART1_E_I_4
+    type: Number Field
+
+  label: 
+    label: DD
+    alignment: Left
+
+  settings: 
+    minimum-value: 0
+    maximum-value: 31
+    number-alignment: Center
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 10
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 2
+
+  validation: 
+    value-required: false
+    maximum-length: 2
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Date of Start of Reaction / Event
+
+- # ====== Page Item: P336_DATEPART2_E_I_4 =====================
+  id: 96987507484958922
+  identification: 
+    name: P336_DATEPART2_E_I_4
+    type: Number Field
+
+  label: 
+    label: MM
+    alignment: Left
+
+  settings: 
+    minimum-value: 0
+    maximum-value: 12
+    number-alignment: Center
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 20
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 2
+
+  validation: 
+    value-required: false
+    maximum-length: 3
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_DATEPART3_E_I_4 =====================
+  id: 96987953331958922
+  identification: 
+    name: P336_DATEPART3_E_I_4
+    type: Number Field
+
+  label: 
+    label: YYYY
+    alignment: Left
+
+  settings: 
+    minimum-value: 1900
+    maximum-value: 2030
+    number-alignment: Center
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 30
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 4
+
+  validation: 
+    value-required: false
+    maximum-length: 4
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_4 ===============================
+  id: 96988393537958922
+  identification: 
+    name: P336_E_I_4
+    type: Text Field
+
+  label: 
+    label: E.I.4
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+    column-css-classes: 
+    - apex_disabled
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-long-arrow-right
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 20
+
+  advanced: 
+    custom-attributes: 
+    - 'style="background-color:'
+    - '#eeeeee;"'
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_4
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P336_E_I_4', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE')) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_DATEPART1_E_I_5 =====================
+  id: 96988776341958923
+  identification: 
+    name: P336_DATEPART1_E_I_5
+    type: Number Field
+
+  label: 
+    label: DD
+    alignment: Left
+
+  settings: 
+    minimum-value: 0
+    maximum-value: 31
+    number-alignment: Center
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 50
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 7
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 2
+
+  validation: 
+    value-required: false
+    maximum-length: 2
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Date of End of Reaction / Event
+
+- # ====== Page Item: P336_DATEPART2_E_I_5 =====================
+  id: 96989108516958923
+  identification: 
+    name: P336_DATEPART2_E_I_5
+    type: Number Field
+
+  label: 
+    label: MM
+    alignment: Left
+
+  settings: 
+    minimum-value: 0
+    maximum-value: 12
+    number-alignment: Center
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 60
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 2
+
+  validation: 
+    value-required: false
+    maximum-length: 3
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_DATEPART3_E_I_5 =====================
+  id: 96989575674958923
+  identification: 
+    name: P336_DATEPART3_E_I_5
+    type: Number Field
+
+  label: 
+    label: YYYY
+    alignment: Left
+
+  settings: 
+    minimum-value: 1900
+    maximum-value: 2030
+    number-alignment: Center
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 70
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 4
+
+  validation: 
+    value-required: false
+    maximum-length: 4
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_5 ===============================
+  id: 96989909313958923
+  identification: 
+    name: P336_E_I_5
+    type: Text Field
+
+  label: 
+    label: E.I.5
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 80
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+    column-css-classes: 
+    - apex_disabled
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-long-arrow-right
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 20
+
+  advanced: 
+    custom-attributes: 
+    - 'style="background-color:'
+    - '#eeeeee;"'
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_5
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P336_E_I_5', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE')) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_6A ==============================
+  id: 96990323708958923
+  identification: 
+    name: P336_E_I_6A
+    type: Number Field
+
+  label: 
+    label: Duration of Reaction / Event (number) (E.I.6a)
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 90
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_6A
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_6B ==============================
+  id: 96990800404958923
+  identification: 
+    name: P336_E_I_6B
+    type: Popup LOV
+
+  label: 
+    label: Duration of Reaction / Event (unit) (E.I.6b)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 50
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 516 ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_6B
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_ONSET_LATENCY ===================
+  id: 96991173347958923
+  identification: 
+    name: P336_E_I_ONSET_LATENCY
+    type: Text Field
+
+  label: 
+    label: Onset latency
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 110
+    region: Timelines # 161932691724501450
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-lg
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 50
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_ONSET_LATENCY
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_2A ============================
+  id: 96993402858958924
+  identification: 
+    name: P336_E_I_3_2A
+    type: Popup LOV
+
+  label: 
+    label: Results in Death (E.I.3.2a)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 140
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_2A
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_2B ============================
+  id: 96993747761958924
+  identification: 
+    name: P336_E_I_3_2B
+    type: Popup LOV
+
+  label: 
+    label: Life Threatening (E.I.3.2b)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 150
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_2B
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_2C ============================
+  id: 96994134077958924
+  identification: 
+    name: P336_E_I_3_2C
+    type: Popup LOV
+
+  label: 
+    label: Caused / Prolonged Hospitalisation (E.I.3.2c)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 160
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_2C
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_2D ============================
+  id: 96994601012958925
+  identification: 
+    name: P336_E_I_3_2D
+    type: Popup LOV
+
+  label: 
+    label: Disabling / Incapacitating (E.I.3.2d)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 170
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_2D
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_2E ============================
+  id: 96994938502958925
+  identification: 
+    name: P336_E_I_3_2E
+    type: Popup LOV
+
+  label: 
+    label: Congenital Anomaly / Birth Defect (E.I.3.2e)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 180
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_2E
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_2F ============================
+  id: 96995330410958925
+  identification: 
+    name: P336_E_I_3_2F
+    type: Popup LOV
+
+  label: 
+    label: Other Medically Important Condition (E.I.3.2f)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 190
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_2F
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_SERIOUSNESSMILD =====================
+  id: 96995756207958925
+  identification: 
+    name: P336_SERIOUSNESSMILD
+    type: Popup LOV
+
+  label: 
+    label: Mild (Non-E2B)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 200
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: SERIOUSNESSMILD
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_SERIOUSNESSUNCOMFORTABLE ============
+  id: 96996140887958925
+  identification: 
+    name: P336_SERIOUSNESSUNCOMFORTABLE
+    type: Popup LOV
+
+  label: 
+    label: Uncomfortable (Non-E2B)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 210
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: SERIOUSNESSUNCOMFORTABLE
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_SERIOUSNESSAFFECTLIFESTYLE ==========
+  id: 96996546504958925
+  identification: 
+    name: P336_SERIOUSNESSAFFECTLIFESTYLE
+    type: Popup LOV
+
+  label: 
+    label: Affect lifestyle (Non-E2B)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 220
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select lv_charval2 a, lv_charval1 b from gom_lv where lv_refid = 502
+      union select lv_charval2, lv_charval1 from gom_lv where lv_refid = 501 and lv_charval1 in ('NI')
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: SERIOUSNESSAFFECTLIFESTYLE
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_3_1 =============================
+  id: 96996940232958925
+  identification: 
+    name: P336_E_I_3_1
+    type: Popup LOV
+
+  label: 
+    label: Term Highlighted by the Reporter (E.i.3.1)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 230
+    region: Seriousness # 161932414103501448
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select lv_charval1 a, lv_numval1 b from gom_lv where lv_refid = 518 ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_3_1
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_TREATMENT_POSSIBLE_FLAG =============
+  id: 97000652726958927
+  identification: 
+    name: P336_TREATMENT_POSSIBLE_FLAG
+    type: Checkbox
+
+  label: 
+    label: Treatment given
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 10
+    region: Treatment # 161932736289501451
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: TREATMENT_POSSIBLE_FLAG
+    data-type: NUMBER
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_TREATMENT_DESCRIPTION_TEXT ==========
+  id: 97001005295958927
+  identification: 
+    name: P336_TREATMENT_DESCRIPTION_TEXT
+    type: Textarea
+
+  label: 
+    label: Treatment Description Text
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 20
+    region: Treatment # 161932736289501451
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Hidden
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 2000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: TREATMENT_DESCRIPTION_TEXT
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P336_E_I_INTENSITY =======================
+  id: 97001496627958927
+  identification: 
+    name: P336_E_I_INTENSITY
+    type: Text Field
+
+  label: 
+    label: Intensity
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: Treatment # 161932736289501451
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 100
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    form-region: Events - Entry Form # 124983422061274640
+    column: E_I_INTENSITY
+    data-type: VARCHAR2
+    query-only: false
+    primary-key: false
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: AddEvent ====================================
+  id: 96964703677958914
+  identification: 
+    button-name: AddEvent
+    label: Create form
+
+  layout: 
+    sequence: 20
+    region: Events # 124983224309274638
+    slot: EDIT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-plus
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: DELETE ======================================
+  id: 96966805860958915
+  identification: 
+    button-name: DELETE
+    label: Delete
+
+  layout: 
+    sequence: 20
+    region: Events - Entry Form # 124983422061274640
+    slot: EDIT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--danger
+    icon: fa-minus
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL DELETE action
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 96967288784958915
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Events - Entry Form # 124983422061274640
+    slot: EDIT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--gapRight
+    icon: fa-check
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: Print =======================================
+  id: 97021112804966438
+  identification: 
+    button-name: Print
+    label: Print
+
+  layout: 
+    sequence: 30
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    icon: fa-print
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:49:&SESSION.::&DEBUG.::P49_MASTER_ID,P49_REVISION:&P336_MASTER_ID.,&P336_REVISION.'
+      page: 49 # Print document
+      values: 
+        p49_master_id: '&P336_MASTER_ID.'
+        p49_revision: '&P336_REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P336_WF_TYPE != 2'
+
+- # ====== Button: UploadFiles =================================
+  id: 97021538414966438
+  identification: 
+    button-name: UploadFiles
+    label: '&P334_ATTACHMENTCOUNT.'
+
+  layout: 
+    sequence: 60
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconRight
+    css-classes: 
+    - t-Button--simple
+    icon: fa-paperclip
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:113:&SESSION.::&DEBUG.:RP,113:P113_PATH,P113_MASTER_ID,P113_MASTER_REVISION,P113_CURRENT_REVISION:&S3_PROCESSREC_FOLDER./&P336_UNIQUEKEY_ENCODED./,&P336_MASTER_ID.,&P336_REVISION.,&P336_CURRENT_REVISION.'
+      page: 113 # Documents
+      clear-cache: RP,113
+      values: 
+        p113_path: '&S3_PROCESSREC_FOLDER./&P336_UNIQUEKEY_ENCODED./'
+        p113_master_id: '&P336_MASTER_ID.'
+        p113_master_revision: '&P336_REVISION.'
+        p113_current_revision: '&P336_CURRENT_REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P336_MASTER_ID is not null and :P336_BLOCK_ATTACHMENTS = 0'
+
+- # ====== Button: UploadFiles_blocked =========================
+  id: 97021919104966438
+  identification: 
+    button-name: UploadFiles_blocked
+    label: Privacy &P334_ATTACHMENTCOUNT.
+
+  layout: 
+    sequence: 70
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconRight
+    icon: fa-paperclip
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P336_MASTER_ID is not null and :P336_BLOCK_ATTACHMENTS > 0'
+
+- # ====== Button: SAVE ========================================
+  id: 97022327429966439
+  identification: 
+    button-name: SAVE
+    label: Save
+
+  layout: 
+    sequence: 80
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-check
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: not apex_page.IS_READ_ONLY
+
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 97022766728966439
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Lock
+
+  layout: 
+    sequence: 90
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--warning
+    - t-Button--simple
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:9:&SESSION.::&DEBUG.:RP,9:P9_MASTER_ID:&P336_MASTER_ID.'
+      page: 9 # Record access details
+      clear-cache: RP,9
+      values: 
+        p9_master_id: '&P336_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: apex_page.IS_READ_ONLY
+
+- # ====== Button: GoBack ======================================
+  id: 97023157573966439
+  identification: 
+    button-name: GoBack
+    label: Close
+
+  layout: 
+    sequence: 100
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-remove
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P336_RETURN_PAGE_MASTER_ID
+
+- # ====== Button: Close =======================================
+  id: 97023528171966439
+  identification: 
+    button-name: Close
+    label: Close
+
+  layout: 
+    sequence: 110
+    region: Close / Go back # 531455480312566362
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconRight
+    icon: fa-remove
+
+  behavior: 
+    action: Submit Page
+    execute-validations: false
+    show-processing: false
+    warn-on-unsaved-changes: Page Default
+
+- # ====== Button: Description =================================
+  id: 97024241222968060
+  identification: 
+    button-name: Description
+    label: Description of what happened
+
+  layout: 
+    sequence: 50
+    region: Forms # 381980548035597627
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-plus-square-o fa-2x
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:335:&SESSION.::&DEBUG.:335:P335_MASTER_ID,P335_REVISION,P335_ID:&P336_MASTER_ID.,&P336_REVISION.,&P336_MASTER_ID.'
+      page: 335 # EasyForm-Narrative
+      clear-cache: 335
+      values: 
+        p335_master_id: '&P336_MASTER_ID.'
+        p335_revision: '&P336_REVISION.'
+        p335_id: '&P336_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Introduction ================================
+  id: 97024675641968060
+  identification: 
+    button-name: Introduction
+    label: Getting started
+
+  layout: 
+    sequence: 10
+    region: Forms # 381980548035597627
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-info-circle-o fa-2x
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:334:&SESSION.::&DEBUG.:334:P334_MASTER_ID,P334_REVISION:&P336_MASTER_ID.,&P336_REVISION.'
+      page: 334 # EasyForm Start
+      clear-cache: 334
+      values: 
+        p334_master_id: '&P336_MASTER_ID.'
+        p334_revision: '&P336_REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Patient_form ================================
+  id: 97025050544968060
+  identification: 
+    button-name: Patient_form
+    label: Patient
+
+  layout: 
+    sequence: 20
+    region: Forms # 381980548035597627
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-user-heart fa-2x
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:333:&SESSION.::&DEBUG.:333:P333_MASTER_ID,P333_REVISION,P333_ID:&P336_MASTER_ID.,&P336_REVISION.,&P336_MASTER_ID.'
+      page: 333 # EasyForm-Patient
+      clear-cache: 333
+      values: 
+        p333_master_id: '&P336_MASTER_ID.'
+        p333_revision: '&P336_REVISION.'
+        p333_id: '&P336_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Describe_side_effects =======================
+  id: 97025420942968060
+  identification: 
+    button-name: Describe_side_effects
+    label: Describe side effects
+
+  layout: 
+    sequence: 30
+    region: Forms # 381980548035597627
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--primary
+    - t-Button--iconLeft
+    icon: fa-stethoscope fa-2x
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:336:&SESSION.::&DEBUG.:336:P336_MASTER_ID,P336_REVISION:&P336_MASTER_ID.,&P336_REVISION.'
+      page: 336 # EasyForm Events
+      clear-cache: 336
+      values: 
+        p336_master_id: '&P336_MASTER_ID.'
+        p336_revision: '&P336_REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Related_medicines ===========================
+  id: 97025863041968060
+  identification: 
+    button-name: Related_medicines
+    label: Related medicines
+
+  layout: 
+    sequence: 40
+    region: Forms # 381980548035597627
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: 'fa-medkit fa-2x '
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:337:&SESSION.::&DEBUG.:337:P337_MASTER_ID,P337_REVISION:&P336_MASTER_ID.,&P336_REVISION.'
+      page: 337 # EasyForm Products
+      clear-cache: 337
+      values: 
+        p337_master_id: '&P336_MASTER_ID.'
+        p337_revision: '&P336_REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Show treatment ======================
+  id: 95553806179107012
+  identification: 
+    name: Show treatment
+
+  execution: 
+    sequence: 120
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P336_TREATMENT_POSSIBLE_FLAG
+
+  client-side-condition: 
+    type: Item = Value
+    item: P336_TREATMENT_POSSIBLE_FLAG
+    value: 1
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 95553938774107013
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P336_TREATMENT_DESCRIPTION_TEXT
+
+    execution: 
+      sequence: 10
+      event: Show treatment # 95553806179107012
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 95554015122107014
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P336_TREATMENT_DESCRIPTION_TEXT
+
+    execution: 
+      sequence: 10
+      event: Show treatment # 95553806179107012
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: Check Access ========================
+  id: 97008458699958930
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:MASTER_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 97008986356958930
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 97008458699958930
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 97009414898958930
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 97008458699958930
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: setdateEI4 ==========================
+  id: 97009838027958930
+  identification: 
+    name: setdateEI4
+
+  execution: 
+    sequence: 80
+    event-scope: Dynamic
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P336_DATEPART1_E_I_4
+    - P336_DATEPART2_E_I_4
+    - P336_DATEPART3_E_I_4
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 97010372569958931
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: |
+        :P336_DATEPART3_E_I_4 
+        || case when length(to_char(:P336_DATEPART2_E_I_4)) = 1 then '0'||:P336_DATEPART2_E_I_4 else :P336_DATEPART2_E_I_4 end
+        || case when length(to_char(:P336_DATEPART1_E_I_4)) = 1 then '0'||:P336_DATEPART1_E_I_4 else :P336_DATEPART1_E_I_4 end
+      items-to-submit: 
+      - P336_DATEPART1_E_I_4
+      - P336_DATEPART2_E_I_4
+      - P336_DATEPART3_E_I_4
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P336_E_I_4
+
+    execution: 
+      sequence: 10
+      event: setdateEI4 # 97009838027958930
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: setdateEI5 ==========================
+  id: 97010784459958931
+  identification: 
+    name: setdateEI5
+
+  execution: 
+    sequence: 90
+    event-scope: Dynamic
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P336_DATEPART1_E_I_5
+    - P336_DATEPART2_E_I_5
+    - P336_DATEPART3_E_I_5
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 97011288986958931
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: |
+        :P336_DATEPART3_E_I_5 
+        || case when length(to_char(:P336_DATEPART2_E_I_5)) = 1 then '0'||:P336_DATEPART2_E_I_5 else :P336_DATEPART2_E_I_5 end
+        || case when length(to_char(:P336_DATEPART1_E_I_5)) = 1 then '0'||:P336_DATEPART1_E_I_5 else :P336_DATEPART1_E_I_5 end
+      items-to-submit: 
+      - P336_DATEPART1_E_I_5
+      - P336_DATEPART2_E_I_5
+      - P336_DATEPART3_E_I_5
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P336_E_I_5
+
+    execution: 
+      sequence: 10
+      event: setdateEI5 # 97010784459958931
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Goto_AssignedURL ====================
+  id: 97012551704958931
+  identification: 
+    name: Goto_AssignedURL
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 97013014985958931
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: redirectToAssignedUrl();
+
+    execution: 
+      sequence: 10
+      event: Goto_AssignedURL # 97012551704958931
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Set_AssignedURL =====================
+  id: 97013422203958931
+  identification: 
+    name: Set_AssignedURL
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: jQuery Selector
+    jquery-selector: .t-Tabs-link
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 97013907741958932
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        if(apex.page.isChanged()){
+        tabItemClicked(this);
+        }
+        
+        
+
+    affected-elements: 
+      selection-type: Triggering Element
+
+    execution: 
+      sequence: 10
+      event: Set_AssignedURL # 97013422203958931
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: Initialize form - Events ===================
+  id: 96970361184958916
+  identification: 
+    name: Initialize form - Events
+    type: Form - Initialization
+    execution-chain: None
+    form-region: Events - Entry Form # 124983422061274640
+
+  execution: 
+    sequence: 20
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process form - Events - Entry Form =========
+  id: 96970797127958916
+  identification: 
+    name: Process form - Events - Entry Form
+    type: Form - Automatic Row Processing (DML)
+    execution-chain: None
+    form-region: Events - Entry Form # 124983422061274640
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: GetIDFromMaster ============================
+  id: 97005621828958929
+  identification: 
+    name: GetIDFromMaster
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Set selected event
+      IF :P336_ID IS NOT null THEN
+          :EVENT_ID := :P336_ID;
+      ELSE
+          -- Auto-select first event
+          BEGIN
+              select min(ID) into :P336_ID from gom_e2br3_e where master_id = :MASTER_ID and revision = :REVISION;
+              :EVENT_ID := :P336_ID;
+          exception when others then :EVENT_ID := null;
+          END;
+      END IF;
+      
+      
+      
+      
+      
+      
+      
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: AddEvent ===================================
+  id: 97006048381958929
+  identification: 
+    name: AddEvent
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      insert into GOM_E2BR3_E (id, master_id, revision, seq_num, SORT_ORDER) values
+      (GOM_E2BR3_E_SEQ.NEXTVAL, :MASTER_ID, :REVISION, (select nvl(max(seq_num), 0) + 1 from gom_e2br3_e where master_id = :MASTER_ID and revision = :REVISION),
+      (select nvl(max(sort_order), 0) + 1 from gom_e2br3_E where master_id = :MASTER_ID and revision = :REVISION)
+      ) 
+      returning id into :P336_id;
+      
+      :P336_DATEPART1_E_I_4 := null;
+      :P336_DATEPART2_E_I_4 := null;
+      :P336_DATEPART3_E_I_4 := null;
+      :P336_DATEPART1_E_I_5 := null;
+      :P336_DATEPART2_E_I_5 := null;
+      :P336_DATEPART3_E_I_5 := null;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: AddEvent # 96964703677958914
+
+- # ====== Process: AfterDelete ================================
+  id: 97006440540958929
+  identification: 
+    name: AfterDelete
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: ':P336_ID := null;'
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: DELETE # 96966805860958915
+
+- # ====== Process: SetDates ===================================
+  id: 97008010358958930
+  identification: 
+    name: SetDates
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      if REGEXP_LIKE(V('P336_E_I_4'), '^[[:digit:]]+$') then
+          :P336_DATEPART1_E_I_4:= substr(:P336_E_I_4, 7,2);
+          :P336_DATEPART2_E_I_4:= substr(:P336_E_I_4, 5,2);
+          :P336_DATEPART3_E_I_4:= substr(:P336_E_I_4, 1,4);
+      else
+          :P336_DATEPART1_E_I_4:= null;
+          :P336_DATEPART2_E_I_4:= null;
+          :P336_DATEPART3_E_I_4:= null;
+      end if;
+      
+      if REGEXP_LIKE(V('P336_E_I_5'), '^[[:digit:]]+$') then
+          :P336_DATEPART1_E_I_5:= substr(:P336_E_I_5, 7,2);
+          :P336_DATEPART2_E_I_5:= substr(:P336_E_I_5, 5,2);
+          :P336_DATEPART3_E_I_5:= substr(:P336_E_I_5, 1,4);
+      else
+          :P336_DATEPART1_E_I_5:= null;
+          :P336_DATEPART2_E_I_5:= null;
+          :P336_DATEPART3_E_I_5:= null;
+      
+      end if;
+
+  execution: 
+    sequence: 80
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+

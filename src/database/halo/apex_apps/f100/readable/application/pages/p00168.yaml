@@ -1,0 +1,225 @@
+---
+# ====== Page: Re-Send Acknowledgement =======================
+id: 168
+identification: 
+  name: Re-Send Acknowledgement
+  alias: RE-SEND-ACKNOWLEDGEMENT
+  title: Re-Send Acknowledgement
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 200
+  height: 200
+  maximum-width: 200
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page enables the user to create a related (child) record for the current process record. The record type to created can be selected from a drop-down list. The user can enter basic information for the new record (e.g. Title) and further details can then be added (after creation).
+
+regions: 
+- # ====== Region: Resend Acknowledgement ======================
+  id: 238219270139339371
+  identification: 
+    name: Resend Acknowledgement
+    type: Static Content
+
+  source: 
+    html-code: The task step has been reset and will be re-run within a few minutes
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-box-arrow-in-ne
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+page-items: 
+- # ====== Page Item: P168_MASTER_ID ===========================
+  id: 124257300560443738
+  identification: 
+    name: P168_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Resend Acknowledgement # 238219270139339371
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P168_REVISION ============================
+  id: 124257639099443739
+  identification: 
+    name: P168_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Resend Acknowledgement # 238219270139339371
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Return ======================================
+  id: 124256879642443734
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 40
+    region: Resend Acknowledgement # 238219270139339371
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:&P168_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: 119
+      values: 
+        p119_master_id: '&P168_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: Resend Ack =================================
+  id: 124258437519443751
+  identification: 
+    name: Resend Ack
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare 
+      l_core_process number;
+      begin 
+      IF :P168_MASTER_ID IS NOT NULL AND :P168_REVISION IS NOT NULL THEN
+          select MASTER_COREPROCESS into l_core_process from gom_process_master where master_id = :P168_MASTER_ID and revision = :P168_REVISION;
+          if l_core_process = 1 then
+              GOM_GENERATE_POS_ACK_E2B_R3(p_master_id => :P168_MASTER_ID);
+          elsif l_core_process = 101 then
+              GOM_GENERATE_NEG_ACK_E2B_R3(p_instance_id => GOM_WF_LATEST_TASK_INST_ID(:P168_MASTER_ID));
+          end if;
+      END IF; 
+      end;
+      
+
+  execution: 
+    sequence: 10
+    point: Before Regions
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Acknowledgement resent successfully.
+
+  error: 
+    error-message: Acknowledgement resent Failed.
+

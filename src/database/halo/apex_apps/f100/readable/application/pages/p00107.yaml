@@ -1,0 +1,2289 @@
+---
+# ====== Page: Annex F.2.1 ===================================
+id: 107
+identification: 
+  name: Annex F.2.1
+  title: Annex F.2.1
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1200
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: &P107_TITLE. - &P107_TYPE. ==================
+  id: 118295461318368708
+  identification: 
+    name: '&P107_TITLE. - &P107_TYPE.'
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: Metrics =====================================
+  id: 155222504536975300
+  identification: 
+    name: Metrics
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT	GOM_PROCESS_CROSSREF."CROSSREF_ID",
+              GOM_PROCESS_CROSSREF."MASTER_ID",
+            	GOM_PROCESS_CROSSREF."MASTER_REVISION",
+              GOM_PROCESS_CROSSREF."CUSTOM_1",
+              GOM_PROCESS_CROSSREF."CUSTOM_2",
+              GOM_PROCESS_CROSSREF."CUSTOM_3",
+              GOM_PROCESS_CROSSREF."CUSTOM_4",
+              GOM_PROCESS_CROSSREF."CUSTOM_5"        
+      FROM GOM_PROCESS_CROSSREF
+      WHERE GOM_PROCESS_CROSSREF.MASTER_ID = :P107_CHILD_ID AND GOM_PROCESS_CROSSREF.MASTER_REVISION = :P107_CHILD_REVISION
+
+  layout: 
+    sequence: 10
+    parent-region: FORMS # 289146380628604387
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: |
+      <div style="min-height:350px">
+      <!-- this ensures that the drop-down / shuttle lists are shown completely and not cut off when few data are present in the interactive grid -->  
+    footer-text: </div>
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 155222661527975301
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Page
+      show-total-count: true
+
+    messages: 
+      when-no-data-found: Enter metric value and click the button to add
+
+    toolbar: 
+      show: false
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: false
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    help: 
+      help-text: Add individual organizations involved in the program including their responsibilities. You can only select territories, studies and roles which are assigned to the organization under Entities and Agreements
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 155375519585146195
+      identification: 
+        name: Primary Report
+        alias: 40427
+
+  columns: 
+  - # ====== Column: CUSTOM_2 ====================================
+    id: 125439479022437685
+    identification: 
+      column-name: CUSTOM_2
+      type: Text Field
+
+    heading: 
+      heading: Period
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 110
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: CUSTOM_2
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: CUSTOM_3 ====================================
+    id: 125439902282437689
+    identification: 
+      column-name: CUSTOM_3
+      type: Textarea
+
+    heading: 
+      heading: No. of ICSRs
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 120
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: CUSTOM_3
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: CUSTOM_4 ====================================
+    id: 125440039375437690
+    identification: 
+      column-name: CUSTOM_4
+      type: Textarea
+
+    heading: 
+      heading: No. of late submissions
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 130
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: CUSTOM_4
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: CUSTOM_5 ====================================
+    id: 125440059671437691
+    identification: 
+      column-name: CUSTOM_5
+      type: Textarea
+
+    heading: 
+      heading: No. of timely submissions
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 140
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: CUSTOM_5
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 155223898563975314
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+    server-side-condition: 
+      type: Expression
+      language: PL/SQL
+      pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P107_CHILD_ID, :P107_CHILD_REVISION, null, 2, NULL) = 0'
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 155223996080975315
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: true
+
+    layout: 
+      sequence: 10
+
+    server-side-condition: 
+      type: Never
+
+  - # ====== Column: CROSSREF_ID =================================
+    id: 158887426580268594
+    identification: 
+      column-name: CROSSREF_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 40
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: CROSSREF_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: true
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: MASTER_ID ===================================
+    id: 158887509317268595
+    identification: 
+      column-name: MASTER_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 50
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MASTER_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: MASTER_REVISION =============================
+    id: 158887614021268596
+    identification: 
+      column-name: MASTER_REVISION
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 60
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MASTER_REVISION
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: CUSTOM_1 ====================================
+    id: 159033382140990883
+    identification: 
+      column-name: CUSTOM_1
+      type: Popup LOV
+
+    heading: 
+      heading: Type
+      alignment: start
+
+    settings: 
+      display-as: Modal Dialog
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 100
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: CASE_SERIOUSNESS # 59546823317452610
+      display-extra-values: false
+      display-null-value: false
+
+    source: 
+      type: Database Column
+      database-column: CUSTOM_1
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+    help: 
+      help-text: Select the role of the party. If the party is limited in the Entities and Agreements configuration, you will only be able to select the subset of roles assigned to the party. Only roles which are marked as relevant for Data collection programs in the list maintenance will be available for selection.
+
+- # ====== Region: KPI data entry ==============================
+  id: 176116741587669288
+  identification: 
+    name: KPI data entry
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select  
+      custom_1 AS Type,
+      custom_2 AS Period,
+      custom_3 AS No_ICSRS,
+      custom_4 AS No_Late_Submissions,
+      custom_5 AS No_Timely_Submissions
+      from GOM_PROCESS_CROSSREF
+      
+
+  layout: 
+    sequence: 20
+    parent-region: FORMS # 289146380628604387
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 176117289293669291
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Add Row
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+      add-row-if-empty: true
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      show-null-values-as: '-'
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Scroll
+      show-total-count: true
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Actions Menu
+      - Save Button
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - PDF
+      - Excel
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 176117681432669294
+      identification: 
+        name: Primary Report
+        alias: 40428
+
+  columns: 
+  - # ====== Column: TYPE ========================================
+    id: 123458879591538627
+    identification: 
+      column-name: TYPE
+      type: Select List
+
+    heading: 
+      heading: Type
+      alignment: start
+
+    layout: 
+      sequence: 40
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Static Values
+      static-values: 'STATIC:Serious;Serious - 15 Days,Non-Serious;Non-Serious - 90 Days'
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: TYPE
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: PERIOD ======================================
+    id: 123459038698538628
+    identification: 
+      column-name: PERIOD
+      type: Select List
+
+    heading: 
+      heading: Period
+      alignment: start
+
+    layout: 
+      sequence: 50
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Static Values
+      static-values: 'STATIC:January 2020;01-2020,February 2020;02-2020,March 2020;03-2020'
+      display-extra-values: false
+      display-null-value: false
+
+    source: 
+      type: Database Column
+      database-column: PERIOD
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: NO_ICSRS ====================================
+    id: 123459129262538629
+    identification: 
+      column-name: NO_ICSRS
+      type: Textarea
+
+    heading: 
+      heading: No Icsrs
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 60
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: NO_ICSRS
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: NO_LATE_SUBMISSIONS =========================
+    id: 125438980675437680
+    identification: 
+      column-name: NO_LATE_SUBMISSIONS
+      type: Textarea
+
+    heading: 
+      heading: No Late Submissions
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 70
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: NO_LATE_SUBMISSIONS
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: NO_TIMELY_SUBMISSIONS =======================
+    id: 125439086781437681
+    identification: 
+      column-name: NO_TIMELY_SUBMISSIONS
+      type: Textarea
+
+    heading: 
+      heading: No Timely Submissions
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 80
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 255
+
+    source: 
+      type: Database Column
+      database-column: NO_TIMELY_SUBMISSIONS
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 125439198628437682
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 125439280079437683
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 10
+
+  - # ====== Column: APEX$LINK ===================================
+    id: 176117957052669296
+    identification: 
+      column-name: APEX$LINK
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 30
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: None
+
+    session-state: 
+      data-type: VARCHAR2
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Button_region ===============================
+  id: 283568604413855214
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: FORMS =======================================
+  id: 289146380628604387
+  identification: 
+    name: FORMS
+    type: Region Display Selector
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P107_CHILD_ID, :P107_CHILD_REVISION, null, 2, NULL) = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      mode: View Single Region
+      display-region-icons: false
+      include-'show-all': true
+      remember-selection: By Session
+
+page-items: 
+- # ====== Page Item: P107_TYPE ================================
+  id: 22515378300598851
+  identification: 
+    name: P107_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P107_TITLE. - &P107_TYPE.' # 118295461318368708
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P107_CHILD_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_TITLE ===============================
+  id: 22515717004598851
+  identification: 
+    name: P107_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: '&P107_TITLE. - &P107_TYPE.' # 118295461318368708
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P107_CHILD_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_METRICPERIOD ========================
+  id: 59529223073452589
+  identification: 
+    name: P107_METRICPERIOD
+    type: Text Field
+
+  label: 
+    label: Metric Period
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 20
+    region: Metrics # 155222504536975300
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P107_CHILD_CHAR255_1_HELP.'
+
+- # ====== Page Item: P107_METRICTYPE ==========================
+  id: 59530132571452590
+  identification: 
+    name: P107_METRICTYPE
+    type: Select List
+
+  label: 
+    label: Metric type
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Metrics # 155222504536975300
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CASE_SERIOUSNESS # 59546823317452610
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P107_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P107_NUMBERICSRS =========================
+  id: 59530981704452591
+  identification: 
+    name: P107_NUMBERICSRS
+    type: Number Field
+
+  label: 
+    label: Number of ICSRs
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 40
+    region: Metrics # 155222504536975300
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_NUMBERLATESUBMISSIONS ===============
+  id: 59531388320452591
+  identification: 
+    name: P107_NUMBERLATESUBMISSIONS
+    type: Number Field
+
+  label: 
+    label: Number of late submissions
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 50
+    region: Metrics # 155222504536975300
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_NUMBERTIMELYSUBMISSIONS =============
+  id: 59531748637452591
+  identification: 
+    name: P107_NUMBERTIMELYSUBMISSIONS
+    type: Number Field
+
+  label: 
+    label: Number of timely submissions
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 60
+    region: Metrics # 155222504536975300
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_CHILD_ID ============================
+  id: 59536963325452597
+  identification: 
+    name: P107_CHILD_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_CHILD_UNIQUE_ID =====================
+  id: 59537369663452597
+  identification: 
+    name: P107_CHILD_UNIQUE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_UNIQUE_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_CHILD_REVISION ======================
+  id: 59537754169452597
+  identification: 
+    name: P107_CHILD_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 100
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_CHILD_CURRENT_REVISION ==============
+  id: 59538179080452598
+  identification: 
+    name: P107_CHILD_CURRENT_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 110
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CURRENT_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_ACTION_ID ===========================
+  id: 59538623589452598
+  identification: 
+    name: P107_ACTION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 120
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P107_ACTION_ID
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_RETURN_PAGE =========================
+  id: 59539004507452598
+  identification: 
+    name: P107_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 130
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P107_PAGE_ID =============================
+  id: 59539361104452598
+  identification: 
+    name: P107_PAGE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 140
+    region: Metrics # 155222504536975300
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: PAGE_ID
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: '&APP_PAGE_ID.'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 59480073269452554
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Button_region # 283568604413855214
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P107_CHILD_ID, :P107_CHILD_REVISION, null, 2, NULL) = 0
+      AND :P107_CHILD_ID IS NOT NULL
+
+- # ====== Button: CREATE ======================================
+  id: 59480465905452555
+  identification: 
+    button-name: CREATE
+    label: Create form
+
+  layout: 
+    sequence: 20
+    region: Button_region # 283568604413855214
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P119_MASTER_ID, :P119_REVISION, null, 2, NULL) = 0
+      AND :P107_CHILD_ID IS NULL
+
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 59481326262452555
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Read Only
+
+  layout: 
+    sequence: 50
+    region: Button_region # 283568604413855214
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P107_CHILD_ID, :P107_CHILD_REVISION, null, 2, NULL) = 1
+      AND :P107_CHILD_ID IS NOT NULL
+
+- # ====== Button: CANCEL ======================================
+  id: 59481727404452555
+  identification: 
+    button-name: CANCEL
+    label: Return
+
+  layout: 
+    sequence: 60
+    region: Button_region # 283568604413855214
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: ' fa-box-arrow-in-west'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:&P107_CHILD_ID.'
+      page: 119 # View/edit record
+      clear-cache: 119
+      values: 
+        p119_master_id: '&P107_CHILD_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+- # ====== Button: Add =========================================
+  id: 59528766186452589
+  identification: 
+    button-name: Add
+    label: Add Metric data
+
+  layout: 
+    sequence: 70
+    region: Metrics # 155222504536975300
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Check Access ========================
+  id: 59542139879452604
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P107_CHILD_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 59542642436452605
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 59542139879452604
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 59543205799452606
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 59542139879452604
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Help ================================
+  id: 59543556358452606
+  identification: 
+    name: Help
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_DISABLED # 59481326262452555
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 59544068917452606
+    identification: 
+      action: Alert
+
+    settings: 
+      message: |
+        The record is in read-only state. This can be caused by several things:
+        
+        - The workflow task is configured to lock the record (either in the current step or on completion)
+        - Your subscribed role for the current process is marked as read-only
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Help # 59543556358452606
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AddCrossRef =========================
+  id: 59544498334452606
+  identification: 
+    name: AddCrossRef
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Add # 59528766186452589
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 59545021541452607
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        begin
+        
+          if :P107_METRICPERIOD is not null 
+           -- Enable the line below to limit users to their subscribed organizations
+           -- and GOM_CHECK_ACCESS_ON_ATTRIBUTES(p_orgentity_id => :P45_HANDLING_ORG_ADD ) > 0 
+           then
+            INSERT INTO GOM_PROCESS_CROSSREF
+            (MASTER_ID, MASTER_REVISION, CUSTOM_1, CROSSREF_ID, PAGE_ID, CUSTOM_2, CUSTOM_3, CUSTOM_4, CUSTOM_5)
+            VALUES
+            (:P107_CHILD_ID, :P107_CHILD_REVISION, :P107_METRICTYPE, GOM_PROCESS_CROSSREF_SEQ.NEXTVAL, V('APP_PAGE_ID'), :P107_METRICPERIOD, :P107_NUMBERICSRS, :P107_NUMBERLATESUBMISSIONS, :P107_NUMBERTIMELYSUBMISSIONS);
+          end if;
+        End;
+      items-to-submit: 
+      - P107_METRICTYPE
+      - P107_METRICPERIOD
+      - P107_NUMBERICSRS
+      - P107_NUMBERLATESUBMISSIONS
+      - P107_NUMBERTIMELYSUBMISSIONS
+
+    execution: 
+      sequence: 10
+      event: AddCrossRef # 59544498334452606
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 59545478775452607
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+
+    execution: 
+      sequence: 20
+      event: AddCrossRef # 59544498334452606
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 59546031614452607
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 30
+      event: AddCrossRef # 59544498334452606
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: KPI data entry - Save Interactive Grid Data 
+  id: 59532183856452591
+  identification: 
+    name: KPI data entry - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Metrics # 155222504536975300
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: AuditLog ===================================
+  id: 59539783294452601
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_PROCESS_CHILD_AUD_PROC();
+      End;
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Create new records =========================
+  id: 59540615216452603
+  identification: 
+    name: Create new records
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P107_CHILD_UNIQUE_ID is null then
+              select :P119_MASTER_ID, :P119_REVISION, :P119_CURRENT_REVISION, GOM_PROCESS_CHILD_UNIQUE_ID_SEQ.NEXTVAL
+                into :P107_CHILD_ID, :P107_CHILD_REVISION, :P107_CHILD_CURRENT_REVISION, :P107_CHILD_UNIQUE_ID
+                from sys.dual;
+              GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :P119_MASTER_ID, P_PAGE_ID => V('APP_PAGE_ID'), P_CHILD_UNIQUE_ID => :P107_CHILD_UNIQUE_ID);
+          end if;
+      end;
+
+  execution: 
+    sequence: 20
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: CheckMasterID ==============================
+  id: 59540975542452603
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Make sure that the ID actually exists in the child record.
+      -- If not then the ID sent to the page is overwritten with null, to force creation of a new PK
+      begin
+        select CHILD_UNIQUE_ID into :P107_CHILD_UNIQUE_ID
+        from GOM_PROCESS_CHILD where CHILD_ID = :P107_CHILD_ID AND CHILD_REVISION = :P107_CHILD_REVISION AND PAGE_ID = :APP_PAGE_ID;
+        exception when no_data_found then 
+           :P107_CHILD_ID := NULL;
+           :P107_CHILD_UNIQUE_ID := NULL;
+           :P107_CHILD_REVISION := NULL;
+           :P107_CHILD_CURRENT_REVISION := NULL;
+           
+      end;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Fetch Row from GOM_PROCESS_CHILD ===========
+  id: 59541407592452604
+  identification: 
+    name: Fetch Row from GOM_PROCESS_CHILD
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P107_CHILD_UNIQUE_ID
+
+  execution: 
+    sequence: 30
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process Row of GOM_CHILD ===================
+  id: 59541759466452604
+  identification: 
+    name: Process Row of GOM_CHILD
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P107_CHILD_UNIQUE_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is NOT contained in Value
+    value: DELETE
+
+branches: 
+- # ====== Branch: Go To Page 119 ==============================
+  id: 59546493048452608
+  identification: 
+    name: Go To Page 119
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP::&success_msg=#SUCCESS_MSG#'
+      page: 119 # View/edit record
+      clear-cache: RP
+
+  server-side-condition: 
+    type: Request is contained in Value
+    value: CANCEL,DELETE
+

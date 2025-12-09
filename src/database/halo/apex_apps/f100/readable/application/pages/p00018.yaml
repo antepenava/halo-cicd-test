@@ -1,0 +1,1272 @@
+---
+# ====== Page: Workflow tasks ================================
+id: 18
+identification: 
+  name: Workflow tasks
+  alias: WORKFLOW-TASKS
+  title: Workflow tasks
+  page-group: Application management # 32769459597564916675
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page contains an overview of workflow tasks for a specific workflow including core task features. The page includes link to modification of each task step and creation of new task steps.
+
+regions: 
+- # ====== Region: Report 1 ====================================
+  id: 33908215504338772852
+  identification: 
+    name: Report 1
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select t."WF_TASK_ID",
+      t."WF_ID",
+      t."WF_TASK_NAME",
+      t."WF_TASK_DESCRIPTION",
+      t."WF_TASK_ASSIGNMENT_1",
+      t."WF_TASK_ESCALATION",
+      t."WF_TASK_ALLOW_ATTACHMENTS",
+      t."WF_TASK_ALLOW_SENDBACK",
+      t."WF_TASK_ALLOW_ROUTETOCOMPLETE",
+      t."WF_TASK_DAYSALLOCATED",
+      t."WF_TASK_ESCALATEDAYS",
+      t."WF_TASK_CREATETIME",
+      GREATEST(
+          t."WF_TASK_LASTCHANGED", 
+          (SELECT MAX(a.LAST_MODIFIED_DATE) FROM GOM_WF_TASK_ACTIONS a WHERE a.WF_TASK_ID = t.WF_TASK_ID)) as WF_TASK_LASTCHANGED,
+      --t."WF_TASK_LASTCHANGED",
+      t."WF_TASK_SORTORDER",
+      t."WF_TASK_TYPE",
+      t."WF_TASK_BOT_FUNCTION",
+      t."WF_TASK_DISABLED",
+        CASE WHEN t.WF_TASK_TYPE = 0 THEN 'fa fa-user'
+                  WHEN t.WF_TASK_TYPE > 0 THEN 'fa fa-play'
+                  ELSE NULL
+             END css_style,
+        CASE WHEN t.WF_TASK_LOCK_PROC_REC = 1 THEN 'fa fa-lock'
+                  WHEN NVL(t.WF_TASK_LOCK_PROC_REC, 0) = 0 THEN 'fa fa-unlock-alt'
+                  ELSE NULL
+             END css_lock_style
+      
+      from "#OWNER#"."GOM_WF_TASKS" t
+      where t."WF_ID" = v('P17_WF_ID')
+      order by t."WF_TASK_SORTORDER" ASC
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 33908216102003772853
+    link: 
+      link-column: Link to Custom Target
+      target: 
+        url: 'f?p=&APP_ID.:19:&APP_SESSION.::::P19_WF_TASK_ID:#WF_TASK_ID#'
+        page: 19 # Create /edit workflow tasks
+        values: 
+          p19_wf_task_id: '#WF_TASK_ID#'
+
+      link-icon: <img src="#IMAGE_PREFIX#app_ui/img/icons/apex-edit-pencil.png" class="apex-edit-pencil" alt="Edit">
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No data found.
+      when-more-data-found: 'The maximum row count for this report is #MAX_ROW_COUNT# rows.  Please apply a filter to reduce the number of records in your query.'
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: false
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 33913503096312779689
+      identification: 
+        name: Primary Report
+        alias: 283643
+
+    columns: 
+    - # ====== Column: WF_TASK_DISABLED ============================
+      id: 33740440152858548
+      identification: 
+        column-name: WF_TASK_DISABLED
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YESNO # 80266104477477544
+
+      heading: 
+        heading: Disabled
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 186
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: WF_TASK_BOT_FUNCTION ========================
+      id: 33740795607858549
+      identification: 
+        column-name: WF_TASK_BOT_FUNCTION
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WF_BOT_FUNCTIONS # 81281981214807312
+
+      heading: 
+        heading: Automation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 166
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CSS_LOCK_STYLE ==============================
+      id: 33741255776858549
+      identification: 
+        column-name: CSS_LOCK_STYLE
+        type: Plain Text
+
+      heading: 
+        heading: Lock
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 176
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: <span aria-hidden="true" class="#CSS_LOCK_STYLE#"></span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_ALLOW_ATTACHMENTS ===================
+      id: 33741672369858550
+      identification: 
+        column-name: WF_TASK_ALLOW_ATTACHMENTS
+        type: Plain Text
+
+      heading: 
+        heading: Wf task allow attachments
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 26
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_ALLOW_SENDBACK ======================
+      id: 33742009871858550
+      identification: 
+        column-name: WF_TASK_ALLOW_SENDBACK
+        type: Plain Text
+
+      heading: 
+        heading: Wf task allow sendback
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 36
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_ALLOW_ROUTETOCOMPLETE ===============
+      id: 33742469660858550
+      identification: 
+        column-name: WF_TASK_ALLOW_ROUTETOCOMPLETE
+        type: Plain Text
+
+      heading: 
+        heading: Wf task allow routetocomplete
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 46
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_ID ==================================
+      id: 33742833622858550
+      identification: 
+        column-name: WF_TASK_ID
+        type: Plain Text
+
+      heading: 
+        heading: Task identifier
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_ID =======================================
+      id: 33743247010858550
+      identification: 
+        column-name: WF_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WORKFLOWS # 38915345931985607974
+
+      heading: 
+        heading: Workflow
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 2
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: WF_TASK_NAME ================================
+      id: 33743665074858550
+      identification: 
+        column-name: WF_TASK_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Task name
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 3
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_DESCRIPTION =========================
+      id: 33744090126858550
+      identification: 
+        column-name: WF_TASK_DESCRIPTION
+        type: Hidden
+
+      heading: 
+        heading: Wf Task Description
+
+      layout: 
+        sequence: 4
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_TASK_DAYSALLOCATED =======================
+      id: 33744465332858551
+      identification: 
+        column-name: WF_TASK_DAYSALLOCATED
+        type: Plain Text
+
+      heading: 
+        heading: Days allocated for task
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 11
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_ESCALATEDAYS ========================
+      id: 33744854523858551
+      identification: 
+        column-name: WF_TASK_ESCALATEDAYS
+        type: Plain Text
+
+      heading: 
+        heading: Days overdue before escalation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 12
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_CREATETIME ==========================
+      id: 33745259119858551
+      identification: 
+        column-name: WF_TASK_CREATETIME
+        type: Plain Text
+
+      heading: 
+        heading: Created date
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 15
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_LASTCHANGED =========================
+      id: 33745619648858551
+      identification: 
+        column-name: WF_TASK_LASTCHANGED
+        type: Plain Text
+
+      heading: 
+        heading: Last changed date
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 16
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_ASSIGNMENT_1 ========================
+      id: 33746020086858551
+      identification: 
+        column-name: WF_TASK_ASSIGNMENT_1
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: USERGROUPS # 36759186942762095940
+
+      heading: 
+        heading: Assigned usergroup name (role)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 56
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: WF_TASK_ESCALATION ==========================
+      id: 33746853776858552
+      identification: 
+        column-name: WF_TASK_ESCALATION
+        type: Plain Text
+
+      heading: 
+        heading: Wf task escalation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 76
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_SORTORDER ===========================
+      id: 33747250466858552
+      identification: 
+        column-name: WF_TASK_SORTORDER
+        type: Plain Text
+
+      heading: 
+        heading: Wf task sortorder
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 136
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_TYPE ================================
+      id: 33747669657858552
+      identification: 
+        column-name: WF_TASK_TYPE
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WF_TASK_TYPES # 41366966578947880041
+
+      heading: 
+        heading: Task type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 146
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: <span aria-hidden="true" class="#CSS_STYLE#"></span>#WF_TASK_TYPE#
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      advanced: 
+        static-id: WF_TASK_TYPES
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CSS_STYLE ===================================
+      id: 33748082642858552
+      identification: 
+        column-name: CSS_STYLE
+        type: Hidden
+
+      heading: 
+        heading: Css style
+
+      layout: 
+        sequence: 156
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+buttons: 
+- # ====== Button: Return ======================================
+  id: 11686611741300888
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 30
+    region: Report 1 # 33908215504338772852
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:17:&SESSION.::&DEBUG.:::'
+      page: 17 # Create / edit workflow
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: CREATE ======================================
+  id: 33748880560858555
+  identification: 
+    button-name: CREATE
+    label: Create new task
+
+  layout: 
+    sequence: 20
+    region: Report 1 # 33908215504338772852
+    slot: RIGHT_OF_IR_SEARCH_BAR
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-plus
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:19:&SESSION.::&DEBUG.:19'
+      page: 19 # Create /edit workflow tasks
+      clear-cache: 19
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P17_ENTITY_ID = :ENTITY_ID'
+
+- # ====== Button: AuditLog ====================================
+  id: 33749200930858556
+  identification: 
+    button-name: AuditLog
+    label: Audit Log
+
+  layout: 
+    sequence: 10
+    region: Report 1 # 33908215504338772852
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--padBottom
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:44:&SESSION.::&DEBUG.:RP,44:P44_PROCESS_RECORD_ID,P44_RETURN_PAGE:-44444,18'
+      page: 44 # Audit Log
+      clear-cache: RP,44
+      values: 
+        p44_process_record_id: '-44444'
+        p44_return_page: 18
+
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Edit Report - Dialog Closed =========
+  id: 33750098656858561
+  identification: 
+    name: Edit Report - Dialog Closed
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Dialog Closed
+    selection-type: Region
+    region: Report 1 # 33908215504338772852
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 33750688594858562
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Report 1 # 33908215504338772852
+
+    execution: 
+      sequence: 10
+      event: Edit Report - Dialog Closed # 33750098656858561
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Create Button - Dialog Closed =======
+  id: 33751061365858563
+  identification: 
+    name: Create Button - Dialog Closed
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Dialog Closed
+    selection-type: Button
+    button: CREATE # 33748880560858555
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 33751571110858563
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Report 1 # 33908215504338772852
+
+    execution: 
+      sequence: 10
+      event: Create Button - Dialog Closed # 33751061365858563
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: settasktypeicon =====================
+  id: 33751898745858563
+  identification: 
+    name: settasktypeicon
+
+  execution: 
+    sequence: 30
+    event-scope: Dynamic
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 33752456934858563
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: settasktypeicon # 33751898745858563
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: settasktypeicon_1 ===================
+  id: 33752810044858564
+  identification: 
+    name: settasktypeicon_1
+
+  execution: 
+    sequence: 40
+    event-scope: Dynamic
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: JavaScript Expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 33753300756858564
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: settasktypeicon_1 # 33752810044858564
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

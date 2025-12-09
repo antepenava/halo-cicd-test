@@ -1,0 +1,2758 @@
+---
+# ====== Page: Medical Event Term Collection Content Report ==
+id: 262
+identification: 
+  name: Medical Event Term Collection Content Report
+  alias: MEDICAL-EVENT-TERM-COLLECTION-CONTENT-REPORT
+  title: Medical Event Term Collection Content Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  width: 2400
+  height: 1600
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+css: 
+  inline: |
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+
+html-header: 
+  page-html-body-attribute: |
+    #records .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Report Details ==============================
+  id: 220814298850954176
+  identification: 
+    name: Report Details
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filters =====================================
+  id: 220814584803954179
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Term Collections Report =====================
+  id: 221785179743093468
+  identification: 
+    name: Term Collections Report
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+          gm.master_id                                                                                    AS "RECORD ID"
+          ,nvl((Select lv_charval1 from halo.gom_lv where lv_refid = 102840 and lv_numval1 = c.child_num_9), 'Not Entered')   
+                                                                                                          AS "TYPE"
+          ,C.child_char255_2                                                                              AS "NAME"
+          ,nvl((Select lv_charval1 from halo.gom_lv where lv_refid = 102874 and lv_numval1 = c.child_num_11), 'N/A')  AS "Scope Allowed"   
+          ,gm.master_title
+          ,gm.revision                                                                                    AS "REVISION"
+          ,gm.current_revision                                                                            AS "CURRENT VERSION"
+          ,gm.master_approved_revision
+          ,DECODE (gm.master_wf_id, 2586, 'No', 2590, 'Yes')                                              AS "RETIRED"
+          ,nvl((Select lv_charval1 from halo.gom_lv where lv_refid = 102841 and lv_numval1 = c.child_num_8), 'N/A')   
+                                                                                                          AS "STANDARD LABEL"
+          ,nvl((Select lv_charval1 from halo.gom_lv where lv_refid = 102845 and lv_numval1 = c.child_num_10), 'N/A')  
+                                                                                                          AS "PRODUCT CODE"
+      
+      --SQL to locate the date the query was last activated
+          ,(
+              SELECT 
+      --        TO_DATE(TRUNC(
+              MAX(wf_task_instance_completedtime)
+      --        ), 'DD-MON-YYYY') 
+              FROM halo.gom_wf_Task_instance 
+              WHERE wf_task_instance_wfcomplete = 1 AND wf_task_processrecordid = gm.master_id)           AS "LAST QUERY ACTIVATION DATE"
+      
+      -- Flattened PTs from MEDDRA_X_COLLECTIONS
+          ,m.MEDDRA_PT_NAME                                                                               AS "PREFERRED TERM"
+      	,m.MEDDRA_PT_CODE																				AS "PREFERRED TERM CODE"
+          ,nvl(DECODE(m.indiv_scope, 1,'Broad',2,'Narrow'),'N/A')
+                                                                                                          AS "TERM SCOPE"
+          ,nvl((select lv_charval1 from halo.gom_lv where lv_refid = 115434 and lv_numval1 = c.child_num_20), 'N/A')  AS "CATEGORY"  
+          ,nvl(m.orig_from_category, 'N/A')                                                               AS "TERM CATEGORY"
+          ,nvl((select to_char(lv_numval2, '99') from halo.gom_lv where lv_refid = 102876 and lv_numval1 = c.child_num_3), 'N/A')  AS "HIERARCHY LEVEL"
+          ,nvl(m.orig_from_lvl, 'N/A')                                                                    AS "SOURCE MEDDRA LEVEL"
+      	,nvl(m.orig_from_code, 'N/A')																	AS "SOURCE MEDDRA CODE"
+          ,nvl(
+              CASE 
+                  WHEN m.ORIG_FROM_LVL = 'PT' THEN MEDDRA_PT_NAME
+                  WHEN m.ORIG_FROM_LVL = 'LLT' THEN MEDDRA_LLT_NAME
+                  WHEN m.ORIG_FROM_LVL = 'HLT' THEN MEDDRA_HLT_NAME
+                  WHEN m.ORIG_FROM_LVL = 'HLGT' THEN MEDDRA_HLGT_NAME
+                  WHEN m.ORIG_FROM_LVL = 'SOC' THEN MEDDRA_SOC_NAME
+                  WHEN m.ORIG_FROM_LVL like '%MQ' THEN 
+                      (SELECT CHILD_CHAR255_2 
+                       FROM halo.gom_process_child gpc 
+                       inner join halo.gom_process_master gpm ON (gpm.master_id = gpc.child_id and gpm.revision = gpc.child_revision and gpm.current_revision = 1 and gpc.page_id = 291)
+                       WHERE gpc.child_id = m.orig_from_code AND c.page_id = 291)
+                  ELSE NULL
+              END, 
+              'N/A'
+          ) 																								AS "SOURCE MEDDRA TERM"
+          ,nvl(m.orig_from_weight, 'N/A')                                                                 AS "WEIGHT",
+          systimestamp AS "Timestamp"
+      
+      FROM
+          halo.gom_process_master gm
+          
+      JOIN halo.gom_process_child c ON gm.master_id = c.child_id AND gm.revision = c.child_revision AND c.page_id = 291
+      JOIN halo.meddra_x_collection m ON gm.master_id = m.collection_id AND gm.revision = m.collection_revision
+      
+      														  
+      													 
+      
+      WHERE
+      -- Include MQs in both active and retired WFs
+          (gm.master_wf_id = 2586 OR master_wf_id = 2590)
+          AND gm.master_approved_revision = 1
+          AND gm.master_deactivated = 0
+      
+      -- Removes excluded terms
+          AND (m.selection_type <> 'E' OR m.selection_type IS NULL)
+      
+      -- APEX page filters:
+      -- P262_QUERY_TYPE
+          AND 
+              (c.child_num_9 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_TYPE, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_TYPE, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_TYPE IS NULL )
+                      
+      -- P262_STANDARD_LABEL_NUM_3
+      --    AND (c.child_num_8 = :P262_STANDARD_LABEL_NUM_3 OR :P262_STANDARD_LABEL_NUM_3 IS NULL)
+      /*AND 
+             ( (c.child_num_20 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NUM_3_CATEGORY, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NUM_3_CATEGORY, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) and c.child_num_9<>102868)
+                      or
+                      (c.child_num_8 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NMQ, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NMQ, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) and c.child_num_9 = 102868)
+                      OR 
+                      ((:P262_STANDARD_LABEL_NMQ IS NULL and c.child_num_9=102868)
+                      and (:P262_STANDARD_LABEL_NUM_3_CATEGORY is NULL and c.child_num_9 <> 102868)
+                      ))*/
+      -----
+      AND 
+             ( (c.child_num_8 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NMQ, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NMQ, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_STANDARD_LABEL_NMQ IS NULL AND c.child_num_9 = 102868)
+                      OR
+                      (c.child_num_20 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NUM_3_CATEGORY, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_STANDARD_LABEL_NUM_3_CATEGORY, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_STANDARD_LABEL_NUM_3_CATEGORY IS NULL and c.child_num_9 <> 102868))
+      -----
+      --P262_PRODUCT_CODE_NUM_4
+      --    AND (c.child_num_10 = :P262_PRODUCT_CODE_NUM_4 OR :P262_PRODUCT_CODE_NUM_4 IS NULL)
+      AND 
+              (c.child_num_10 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_PRODUCT_CODE_NUM_4, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_PRODUCT_CODE_NUM_4, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_PRODUCT_CODE_NUM_4 IS NULL)
+      --P262_TERM_COLLECTION_NAME_NUM_5
+      --    AND (gm.master_id = :P262_TERM_COLLECTION_NAME_NUM_5 OR :P262_TERM_COLLECTION_NAME_NUM_5 IS NULL)
+      AND 
+              (gm.master_id IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_TERM_COLLECTION_NAME_NUM_5, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_TERM_COLLECTION_NAME_NUM_5, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_TERM_COLLECTION_NAME_NUM_5 IS NULL)
+      --P262_RETIRED_YN
+      --    AND (gm.master_wf_id = :P262_RETIRED_YN OR :P262_RETIRED_YN IS NULL)
+      AND 
+              (gm.master_wf_id IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_RETIRED_YN, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_RETIRED_YN, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_RETIRED_YN IS NULL)
+      --P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+          AND (SELECT CASE
+              WHEN :P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1 IS NULL THEN 1
+              WHEN (SELECT MAX(wf_task_instance_completedtime)
+                      FROM halo.gom_wf_Task_instance
+                      WHERE wf_task_instance_wfcomplete = 1 
+                      AND wf_task_processrecordid = gm.master_id) >= TO_TIMESTAMP(:P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1)
+                      THEN 1
+              ELSE 0 END tmp FROM dual) = 1 
+      
+      --P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+          AND (SELECT CASE
+              WHEN :P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2 IS NULL THEN 1
+              WHEN (SELECT MAX(wf_task_instance_completedtime)
+                      FROM halo.gom_wf_Task_instance
+                      WHERE wf_task_instance_wfcomplete = 1 
+                      AND wf_task_processrecordid = gm.master_id) < TO_TIMESTAMP(to_date(:P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2)+1)
+                      THEN 1
+              ELSE 0 END tmp FROM dual) = 1 
+           
+          and :P262_SHOW_FORM_DATA = 1
+    page-items-to-submit: 
+    - P262_TYPE
+    - P262_STANDARD_LABEL_NUM_3_CATEGORY
+    - P262_PRODUCT_CODE_NUM_4
+    - P262_TERM_COLLECTION_NAME_NUM_5
+    - P262_RETIRED_YN
+    - P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+    - P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+    - P262_PAGE_TITLE
+    - P262_SHOW_FORM_DATA
+    - P262_STANDARD_LABEL_NMQ
+
+  layout: 
+    sequence: 150
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: records
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 221785303665093469
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 221798928182244104
+      identification: 
+        name: Primary Report
+        alias: 1418358
+
+    columns: 
+    - # ====== Column: RECORD ID ===================================
+      id: 28882218266753689
+      identification: 
+        column-name: RECORD ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:#RECORD ID#,#REVISION#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#RECORD ID#'
+            p119_revision: '#REVISION#'
+
+        link-text: '#RECORD ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TYPE ========================================
+      id: 28882335487753690
+      identification: 
+        column-name: TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME ========================================
+      id: 28882423510753691
+      identification: 
+        column-name: NAME
+        type: Link
+
+      heading: 
+        heading: Name
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:#RECORD ID#,#REVISION#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#RECORD ID#'
+            p119_revision: '#REVISION#'
+
+        link-text: '#NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PREFERRED TERM ==============================
+      id: 28882664099753693
+      identification: 
+        column-name: PREFERRED TERM
+        type: Plain Text
+
+      heading: 
+        heading: Preferred Term
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PREFERRED TERM CODE =========================
+      id: 28882724368753694
+      identification: 
+        column-name: PREFERRED TERM CODE
+        type: Plain Text
+
+      heading: 
+        heading: Preferred Term Code
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE MEDDRA LEVEL =========================
+      id: 28882834509753695
+      identification: 
+        column-name: SOURCE MEDDRA LEVEL
+        type: Plain Text
+
+      heading: 
+        heading: Source Meddra Level
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE MEDDRA CODE ==========================
+      id: 28882997226753696
+      identification: 
+        column-name: SOURCE MEDDRA CODE
+        type: Plain Text
+
+      heading: 
+        heading: Source Meddra Code
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE MEDDRA TERM ==========================
+      id: 28883050639753697
+      identification: 
+        column-name: SOURCE MEDDRA TERM
+        type: Plain Text
+
+      heading: 
+        heading: Source Meddra Term
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM CATEGORY ===============================
+      id: 47480039292211912
+      identification: 
+        column-name: TERM CATEGORY
+        type: Plain Text
+
+      heading: 
+        heading: Term Category
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Timestamp ===================================
+      id: 47480179823211913
+      identification: 
+        column-name: Timestamp
+        type: Plain Text
+
+      heading: 
+        heading: Timestamp
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Scope Allowed ===============================
+      id: 64937393239839444
+      identification: 
+        column-name: Scope Allowed
+        type: Plain Text
+
+      heading: 
+        heading: Scope Allowed
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HIERARCHY LEVEL =============================
+      id: 69488101664573611
+      identification: 
+        column-name: HIERARCHY LEVEL
+        type: Plain Text
+
+      heading: 
+        heading: Hierarchy Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_TITLE ================================
+      id: 79970407629521553
+      identification: 
+        column-name: MASTER_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION ====================================
+      id: 79970865042521554
+      identification: 
+        column-name: REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CURRENT VERSION =============================
+      id: 79971270491521554
+      identification: 
+        column-name: CURRENT VERSION
+        type: Plain Text
+
+      heading: 
+        heading: Current Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_APPROVED_REVISION ====================
+      id: 79971672486521554
+      identification: 
+        column-name: MASTER_APPROVED_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Master Approved Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RETIRED =====================================
+      id: 79972089289521555
+      identification: 
+        column-name: RETIRED
+        type: Plain Text
+
+      heading: 
+        heading: Retired
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STANDARD LABEL ==============================
+      id: 79972432729521555
+      identification: 
+        column-name: STANDARD LABEL
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT CODE ================================
+      id: 79972898410521556
+      identification: 
+        column-name: PRODUCT CODE
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CATEGORY ====================================
+      id: 79973632759521556
+      identification: 
+        column-name: CATEGORY
+        type: Plain Text
+
+      heading: 
+        heading: Category
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WEIGHT ======================================
+      id: 79974502128521557
+      identification: 
+        column-name: WEIGHT
+        type: Plain Text
+
+      heading: 
+        heading: Weight
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST QUERY ACTIVATION DATE ==================
+      id: 79974892661521557
+      identification: 
+        column-name: LAST QUERY ACTIVATION DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Query Activation Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM SCOPE ==================================
+      id: 79986679594951088
+      identification: 
+        column-name: TERM SCOPE
+        type: Plain Text
+
+      heading: 
+        heading: Term Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Medical Event Term Collection Content Report
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P262_PAGE_TITLE. ===========================
+  id: 320613602358824683
+  identification: 
+    name: '&P262_PAGE_TITLE.'
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P262_SHOW_FORM_DATA ======================
+  id: 47478987213211901
+  identification: 
+    name: P262_SHOW_FORM_DATA
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Report Details # 220814298850954176
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_STANDARD_LABEL_NMQ ==================
+  id: 47479841556211910
+  identification: 
+    name: P262_STANDARD_LABEL_NMQ
+    type: Select2
+
+  label: 
+    label: Standard Label
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+    lazy-loading: ' '
+
+  layout: 
+    sequence: 40
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - custom-btn
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102841  order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_STANDARD_LABEL_NMQ', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_PAGE_TITLE ==========================
+  id: 54688247871031217
+  identification: 
+    name: P262_PAGE_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 120
+    region: '&P262_PAGE_TITLE.' # 320613602358824683
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select master_title ||
+      CASE WHEN nvl(:BLINDING, 0) = 0 THEN null ELSE ' - BLINDED' END title from gom_process_master where master_id = nvl(:MASTER_ID, :P119_MASTER_ID) and current_revision = 1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_TITLE ===============================
+  id: 79963902523521524
+  identification: 
+    name: P262_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Report Details # 220814298850954176
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Medical Event Term Collection Content Report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_VERSION =============================
+  id: 79964254870521527
+  identification: 
+    name: P262_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Report Details # 220814298850954176
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_MODULE ==============================
+  id: 79964690220521528
+  identification: 
+    name: P262_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Report Details # 220814298850954176
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Term Collections
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_DATE ================================
+  id: 79965051111521528
+  identification: 
+    name: P262_DATE
+    type: Display Only
+
+  label: 
+    label: Date
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Report Details # 220814298850954176
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: sysdate();
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_TYPE ================================
+  id: 79966144628521536
+  identification: 
+    name: P262_TYPE
+    type: Select2
+
+  label: 
+    label: Type
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+
+  layout: 
+    sequence: 10
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102840 and nvl(LV_NUMVAL6, 1) != 0 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: child_num_9
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_TYPE', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_TERM_COLLECTION_NAME_NUM_5 ==========
+  id: 79966563190521537
+  identification: 
+    name: P262_TERM_COLLECTION_NAME_NUM_5
+    type: Select2
+
+  label: 
+    label: Name
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+
+  layout: 
+    sequence: 20
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT 
+      DISTINCT
+          nvl(master_title, '{Not Entered}') || ' (' || master_id || ')' || case when gm.master_wf_id = 2590 then ' [RETIRED]' else ' [ACTIVE]'  end a, master_id b
+      from halo.gom_process_master gm
+      JOIN halo.gom_process_child c ON gm.master_id = c.child_id AND gm.revision = c.child_revision
+      AND c.page_id = 291
+      JOIN halo.meddra_x_collection m ON gm.master_id = m.collection_id AND gm.revision = m.collection_revision
+      WHERE
+          GM.master_wf_id IN (2590,2586)
+          AND gm.master_approved_revision = 1
+          and nvl(gm.master_deactivated,0) = 0
+      and  
+              (c.child_num_9 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P262_TYPE, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P262_TYPE, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P262_TYPE IS NULL)
+      ORDER BY
+          a
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P262_TYPE
+    items-to-submit: 
+    - P262_TYPE
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_TERM_COLLECTION_NAME_NUM_5', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_STANDARD_LABEL_NUM_3_CATEGORY =======
+  id: 79966947324521538
+  identification: 
+    name: P262_STANDARD_LABEL_NUM_3_CATEGORY
+    type: Select2
+
+  label: 
+    label: Category
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+    lazy-loading: ' '
+
+  layout: 
+    sequence: 30
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - custom-btn
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 115434 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_STANDARD_LABEL_NUM_3_CATEGORY', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_PRODUCT_CODE_NUM_4 ==================
+  id: 79967379778521539
+  identification: 
+    name: P262_PRODUCT_CODE_NUM_4
+    type: Select2
+
+  label: 
+    label: Product Code
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+    lazy-loading: ' '
+
+  layout: 
+    sequence: 70
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102845 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_PRODUCT_CODE_NUM_4', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_
+  id: 79967723223521539
+  identification: 
+    name: P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+    type: Date Picker
+
+  label: 
+    label: Last Query Activation Date From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 110
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2 
+  id: 79968132183521540
+  identification: 
+    name: P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+    type: Date Picker
+
+  label: 
+    label: Last Query Activation Date To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 120
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): SELECT TO_DATE(SYSDATE, 'DD-MON-YYYY') FROM DUAL
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P262_RETIRED_YN ==========================
+  id: 79968602383521540
+  identification: 
+    name: P262_RETIRED_YN
+    type: Popup LOV
+
+  label: 
+    label: Retired Y/N
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Filters # 220814584803954179
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: SELECT (CASE WHEN wf_id = 2586 THEN 'No' WHEN wf_id = 2590 THEN 'Yes' END) AS a,  wf_id AS b from gom_wf where (wf_id = 2586 OR wf_id = 2590)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P262_RETIRED_YN', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: ClearAll ====================================
+  id: 19979401977520588
+  identification: 
+    button-name: ClearAll
+    label: Clear
+
+  layout: 
+    sequence: 140
+    region: Filters # 220814584803954179
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--stretch
+    - t-Button--padTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: Return ======================================
+  id: 37615403658139112
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapBottom
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P119_MASTER_ID
+
+- # ====== Button: RETURN ======================================
+  id: 54684849648996081
+  identification: 
+    button-name: RETURN
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: Report Details # 220814298850954176
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:&MASTER_ID.,&REVISION.'
+      page: 119 # View/edit record
+      values: 
+        p119_master_id: '&MASTER_ID.'
+        p119_revision: '&REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  advanced: 
+    static-id: myButton
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P119_MASTER_ID
+
+- # ====== Button: Refresh =====================================
+  id: 79965788783521534
+  identification: 
+    button-name: Refresh
+    label: Refresh
+
+  layout: 
+    sequence: 130
+    region: Filters # 220814584803954179
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 10
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--stretch
+    - t-Button--padTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Clear_Fields ========================
+  id: 9530730315381399
+  identification: 
+    name: Clear_Fields
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: ClearAll # 19979401977520588
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 9530808204381400
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P262_TYPE
+      - P262_TERM_COLLECTION_NAME_NUM_5
+      - P262_STANDARD_LABEL_NUM_3_CATEGORY
+      - P262_PRODUCT_CODE_NUM_4
+      - P262_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+      - P262_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+      - P262_RETIRED_YN
+      - P262_STANDARD_LABEL_NMQ
+
+    execution: 
+      sequence: 10
+      event: Clear_Fields # 9530730315381399
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Close Dialog ========================
+  id: 37615525503139113
+  identification: 
+    name: Close Dialog
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Return # 37615403658139112
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 37615681164139114
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: Close Dialog # 37615525503139113
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: New =================================
+  id: 47478763692211899
+  identification: 
+    name: New
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 47478804057211900
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: Static Assignment
+      value: 0
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P262_SHOW_FORM_DATA
+
+    execution: 
+      sequence: 10
+      event: New # 47478763692211899
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: SHOW_DATA ===========================
+  id: 47479082387211902
+  identification: 
+    name: SHOW_DATA
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Refresh # 79965788783521534
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 47479190541211903
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: Static Assignment
+      value: 1
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P262_SHOW_FORM_DATA
+
+    execution: 
+      sequence: 10
+      event: SHOW_DATA # 47479082387211902
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Refresh =============================
+  id: 79976720350521578
+  identification: 
+    name: Refresh
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Refresh # 79965788783521534
+
+  actions: 
+  - # ====== Action: Refresh2 ====================================
+    id: 79977279692521583
+    identification: 
+      name: Refresh2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Term Collections Report # 221785179743093468
+
+    execution: 
+      sequence: 10
+      event: Refresh # 79976720350521578
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

@@ -1,0 +1,19 @@
+create or replace editionable trigger halodb.trg_psr_batch_submission_date before
+    insert on halodb.psr_batch
+    for each row
+begin
+    if :new.psr_batch_id is null then
+        :new.psr_batch_id := halo.seq_psr_batch_pk.nextval;
+    end if;
+
+    if :new.submission_date is null then
+        :new.submission_date := sysdate;
+    end if;
+
+end;
+/
+
+alter trigger halodb.trg_psr_batch_submission_date enable;
+
+
+-- sqlcl_snapshot {"hash":"bc120711fa35b2deffef6bdf8992b04fd63da63d","type":"TRIGGER","name":"TRG_PSR_BATCH_SUBMISSION_DATE","schemaName":"HALODB","sxml":""}

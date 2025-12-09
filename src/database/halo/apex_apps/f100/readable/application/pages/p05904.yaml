@@ -1,0 +1,2385 @@
+---
+# ====== Page: METC - Compare CRS Revisions Report ===========
+id: 5904
+identification: 
+  name: METC - Compare CRS Revisions Report
+  alias: METC-COMPARE-CRS-REVISIONS-REPORT
+  title: METC - Compare CRS Revisions Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    function enhanceVisuals() {
+        let cells = document.querySelectorAll('#records td.u-tL');
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].innerHTML.includes('Additional: ')){
+                cells[i].innerHTML = cells[i].innerHTML.replace('Additional: ', '<span style="color: green;">Additional: </span>');
+    
+                if (cells[i].innerHTML.includes('Missing: ')) {
+                    cells[i].innerHTML = cells[i].innerHTML.replace(' Missing: ', '<br><span style="color: red;">Missing: </span>');
+                }
+            } else if (cells[i].innerHTML.includes('Missing: ')) {
+                cells[i].innerHTML = cells[i].innerHTML.replace('Missing: ', '<span style="color: red;">Missing: </span>');
+            }
+    
+            if (cells[i].innerHTML.includes('Changed: ')){
+                cells[i].innerHTML = cells[i].innerHTML.replace('Changed: ', '<span style="color: darkorange;">Changed: </span>');
+            }
+        }
+    }
+    ;
+
+css: 
+  inline: |
+    #records .t-fht-thead{
+      overflow: auto !important;
+    }
+
+html-header: 
+  page-html-body-attribute: |
+    #records .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Report Details ==============================
+  id: 304158844745454968
+  identification: 
+    name: Report Details
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: METC - Compare CRS Revisions Report =========
+  id: 305129725637594260
+  identification: 
+    name: METC - Compare CRS Revisions Report
+    title: '&P5900_REPORT_GENERATION_INFO.'
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      with /*+ MATERIALIZE */ src as (
+      select 
+          crs.master_id record_id,
+          crs.source_system_ref crs_id,
+          crs.revision crs_revision, 
+          crs.master_title therapy_name, /*crs_name*/
+      
+          topic_details.master_id safety_topic_id,
+          topic_details.safety_topic_name,
+          topic_details.revision safety_topic_revision,
+          topic_details.RK_DSPP,
+          topic_details.RK_PSUR,
+          topic_details.RK_RMP,
+          topic_details.RK_IB,
+          topic_details.RK_CDS,
+          topic_details.RK_UMC,
+          topic_details.RK_SMPC,
+          topic_details.RK_USPI,
+          topic_details.RK_DSUR,
+          topic_details.RK_MI, 
+          topic_details.RK_OS, 
+          topic_details.RK_JPPI, 
+          topic_details.RK_OTHER1,  
+          topic_details.RK_OTHER2,
+      
+          topic_details.user_soc soc,
+          topic_details.domain_name domain_name,
+      
+          event.master_title term_collection,
+          event.source_system_ref term_collection_code, 
+          tlxc_ev.term_level as query_type,
+          tlxc_ev.scope as crs_scope,
+          tm.revision mq_version,
+          to_char(term_child.child_num_6) as meddra_version,
+      
+          crscomment crs_comment,
+          additional_instructions,
+      
+          event_l.reason reason,
+      
+      
+          decode(topic_details.adr_confirmed, 1, 'Confirmed', null) adr_status,
+          topic_details.gender sex_applicability,
+          topic_details.age_group age_applicability,
+          topic_details.age_min age_applicability_lower_limit,
+          topic_details.age_max age_applicability_upper_limit,
+          topic_details.age_unit age_applicability_unit
+      
+      from gom_process_master crs 
+      
+          -- topics
+          join gom_process_master_linked_records topic_l
+      
+              join gom_process_master topic                    
+              on topic.master_id = topic_l.linked_master_id
+              and topic.revision = topic_l.linked_revision /*
+              and topic.current_revision = 1*/
+              and topic.master_wf_id = 2583
+      
+              -- Details
+              join gom_safety_topic topic_details
+              on topic_details.master_id = topic_l.linked_master_id
+              and topic_details.revision = topic_l.linked_revision
+      
+              -- Events in topic    
+              left join gom_process_master_linked_records event_l
+                  join gom_process_master event             
+      
+                       -- Terms in collection
+                      left join gom_process_master tm 
+                          -- Details
+                          join GOM_PROCESS_CHILD term_child
+                              on term_child.CHILD_ID = tm.master_id
+                              and term_child.CHILD_REVISION = tm.revision 
+                              and term_child.PAGE_ID = 291
+      
+                      on to_char(tm.master_id) = event.source_system_ref 
+                      and tm.master_deactivated = 0 
+                      and tm.master_coreprocess = 20
+                      and tm.current_revision = 1
+                      and tm.master_wf_id = 2586
+      
+                      left join term_level_x_collection tlxc_ev
+                      on tlxc_ev.collection_id = event.master_id
+                      and tlxc_ev.collection_revision = event.revision
+      
+                  on event.master_id = event_l.linked_master_id
+                  and event.revision = event_l.linked_revision
+                  and event.master_coreprocess = 20                
+                  and event.master_wf_id in (2593, 2592)/*
+                  and event.current_revision = 1*/
+      
+              on event_l.master_id = topic_l.linked_master_id
+              and event_l.revision = topic_l.linked_revision
+              and event_l.reason in ('ADVERSE_EVENT', 'MEDICAL_HISTORY')
+      
+      
+          on topic_l.master_id = crs.master_id
+          and topic_l.revision = crs.revision
+          and topic_l.reason = 'SAFETYTOPIC'
+      
+      where /*crs.current_revision = 1
+      and*/ crs.master_deactivated = 0
+      and crs.master_wf_id = 2581
+      and crs.master_id = :P5904_MASTER_ID
+      and crs.revision = (select max(revision) 
+                            from gom_process_master 
+                           where master_id = crs.master_id 
+                             and master_wf_id = crs.master_wf_id 
+                             and trunc(master_createtime) = trunc(crs.master_createtime))
+      )
+      select RECORD_ID
+           , CRS_ID
+           , CRS_REVISION
+           , THERAPY_NAME /*CRS_NAME*/
+           , SAFETY_TOPIC_NAME
+           , SAFETY_TOPIC_REVISION
+           , RISK_PURPOSE
+           , SOC
+           , DOMAIN_NAME
+           , TERM_COLLECTION
+           , QUERY_TYPE
+           , TERM_REVISION
+           , CRS_SCOPE
+           , CRS_COMMENT
+           , ADDITIONAL_INSTRUCTIONS
+           , ASSIGNED_PROJECT_CODE
+           , REASON
+           , ADR_STATUS
+           , SEX_APPLICABILITY
+           , AGE_APPLICABILITY
+           , AGE_APPLICABILITY_LOWER_LIMIT
+           , AGE_APPLICABILITY_UPPER_LIMIT
+           , AGE_APPLICABILITY_UNIT
+           , MEDDRA_VERSION
+      from (
+              select RECORD_ID
+              , CRS_ID
+              , CRS_REVISION
+              , THERAPY_NAME /*CRS_NAME*/
+              , SAFETY_TOPIC_NAME
+              , SAFETY_TOPIC_REVISION
+      		, CASE 
+      		   WHEN additional_risk_purpose is not null AND missing_risk_purpose is null THEN 'Additional: ' || REPLACE(additional_risk_purpose, 'Additional: ', '')
+      		   WHEN additional_risk_purpose is null AND missing_risk_purpose is not null THEN 'Missing: ' || REPLACE(missing_risk_purpose, 'Missing: ', '')
+      		   WHEN additional_risk_purpose is not null AND missing_risk_purpose is not null 
+      		   THEN CASE WHEN LENGTH('Additional: ' || REPLACE(additional_risk_purpose, 'Additional: ', '')) + 1 + LENGTH('Missing: ' || REPLACE(missing_risk_purpose, 'Missing: ', '')) < 4000 
+      					 THEN 'Additional: ' || REPLACE(additional_risk_purpose, 'Additional: ', '') ||' '|| 'Missing: ' || REPLACE(missing_risk_purpose, 'Missing: ', '')
+      					 WHEN additional_risk_purpose LIKE '%... CSV is too long to render it further%' 
+      					 THEN 'Additional: ' || REPLACE(additional_risk_purpose, 'Additional: ', '')
+      					 ELSE SUBSTR('Additional: ' || additional_risk_purpose ||' Missing: ' || missing_risk_purpose, 1, 4000 - LENGTH('... CSV is too long to render it further')) ||'... CSV is too long to render it further'
+      				END
+      		  END as RISK_PURPOSE
+              , SOC
+              , DOMAIN_NAME
+      		, CASE 
+      		   WHEN additional_term_collection is not null AND missing_term_collection is null THEN 'Additional: ' || REPLACE(additional_term_collection, 'Additional: ', '')
+      		   WHEN additional_term_collection is null AND missing_term_collection is not null THEN 'Missing: ' || REPLACE(missing_term_collection, 'Missing: ', '')
+      		   WHEN additional_term_collection is not null AND missing_term_collection is not null 
+      		   THEN CASE WHEN LENGTH('Additional: ' || REPLACE(additional_term_collection, 'Additional: ', '')) + 1 + LENGTH('Missing: ' || REPLACE(missing_term_collection, 'Missing: ', '')) < 4000 
+      					 THEN 'Additional: ' || REPLACE(additional_term_collection, 'Additional: ', '') ||' '|| 'Missing: ' || REPLACE(missing_term_collection, 'Missing: ', '')
+      					 WHEN additional_term_collection LIKE '%... CSV is too long to render it further%' 
+      					 THEN 'Additional: ' || REPLACE(additional_term_collection, 'Additional: ', '')
+      					 ELSE SUBSTR('Additional: ' || additional_term_collection ||' Missing: ' || missing_term_collection, 1, 4000 - LENGTH('... CSV is too long to render it further')) ||'... CSV is too long to render it further'
+      				END
+      		  END as TERM_COLLECTION
+              , QUERY_TYPE
+      		, CASE 
+      		   WHEN additional_term_revision is not null AND missing_term_revision is null THEN 'Additional: ' || REPLACE(additional_term_revision, 'Additional: ', '')
+      		   WHEN additional_term_revision is null AND missing_term_revision is not null THEN 'Missing: ' || REPLACE(missing_term_revision, 'Missing: ', '')
+      		   WHEN additional_term_revision is not null AND missing_term_revision is not null 
+      		   THEN CASE WHEN LENGTH('Additional: ' || REPLACE(additional_term_revision, 'Additional: ', '')) + 1 + LENGTH('Missing: ' || REPLACE(missing_term_revision, 'Missing: ', '')) < 4000 
+      					 THEN 'Additional: ' || REPLACE(additional_term_revision, 'Additional: ', '') ||' '|| 'Missing: ' || REPLACE(missing_term_revision, 'Missing: ', '')
+      					 WHEN additional_term_revision LIKE '%... CSV is too long to render it further%' 
+      					 THEN 'Additional: ' || REPLACE(additional_term_revision, 'Additional: ', '')
+      					 ELSE SUBSTR('Additional: ' || additional_term_revision ||' Missing: ' || missing_term_revision, 1, 4000 - LENGTH('... CSV is too long to render it further')) ||'... CSV is too long to render it further'
+      				END
+      		  END as TERM_REVISION
+              , CRS_SCOPE
+              , CRS_COMMENT
+              , ADDITIONAL_INSTRUCTIONS
+      		, CASE 
+      		   WHEN additional_assigned_project_code is not null AND missing_assigned_project_code is null THEN 'Additional: ' || REPLACE(additional_assigned_project_code, 'Additional: ', '')
+      		   WHEN additional_assigned_project_code is null AND missing_assigned_project_code is not null THEN 'Missing: ' || REPLACE(missing_assigned_project_code, 'Missing: ', '')
+      		   WHEN additional_assigned_project_code is not null AND missing_assigned_project_code is not null 
+      		   THEN CASE WHEN LENGTH('Additional: ' || REPLACE(additional_assigned_project_code, 'Additional: ', '')) + 1 + LENGTH('Missing: ' || REPLACE(missing_assigned_project_code, 'Missing: ', '')) < 4000 
+      					 THEN 'Additional: ' || REPLACE(additional_assigned_project_code, 'Additional: ', '') ||' '|| 'Missing: ' || REPLACE(missing_assigned_project_code, 'Missing: ', '')
+      					 WHEN additional_assigned_project_code LIKE '%... CSV is too long to render it further%' 
+      					 THEN 'Additional: ' || REPLACE(additional_assigned_project_code, 'Additional: ', '')
+      					 ELSE SUBSTR('Additional: ' || additional_assigned_project_code ||' Missing: ' || missing_assigned_project_code, 1, 4000 - LENGTH('... CSV is too long to render it further')) ||'... CSV is too long to render it further'
+      				END
+      		  END as ASSIGNED_PROJECT_CODE
+      		, CASE 
+      		   WHEN additional_reason is not null AND missing_reason is null THEN 'Additional: ' || REPLACE(additional_reason, 'Additional: ', '')
+      		   WHEN additional_reason is null AND missing_reason is not null THEN 'Missing: ' || REPLACE(missing_reason, 'Missing: ', '')
+      		   WHEN additional_reason is not null AND missing_reason is not null 
+      		   THEN CASE WHEN LENGTH('Additional: ' || REPLACE(additional_reason, 'Additional: ', '')) + 1 + LENGTH('Missing: ' || REPLACE(missing_reason, 'Missing: ', '')) < 4000 
+      					 THEN 'Additional: ' || REPLACE(additional_reason, 'Additional: ', '') ||' '|| 'Missing: ' || REPLACE(missing_reason, 'Missing: ', '')
+      					 WHEN additional_reason LIKE '%... CSV is too long to render it further%' 
+      					 THEN 'Additional: ' || REPLACE(additional_reason, 'Additional: ', '')
+      					 ELSE SUBSTR('Additional: ' || additional_reason ||' Missing: ' || missing_reason, 1, 4000 - LENGTH('... CSV is too long to render it further')) ||'... CSV is too long to render it further'
+      				END
+      		  END as REASON
+              , ADR_STATUS
+              , SEX_APPLICABILITY
+              , AGE_APPLICABILITY
+              , AGE_APPLICABILITY_LOWER_LIMIT
+              , AGE_APPLICABILITY_UPPER_LIMIT
+              , AGE_APPLICABILITY_UNIT
+              , MEDDRA_VERSION
+              , 0 as sort_order
+              from ( select rev.RECORD_ID
+                          , rev.CRS_ID
+                          , rev.CRS_REVISION
+                          , rev.THERAPY_NAME /*CRS_NAME*/
+                          --, rev.CRS_VERSION_START
+                          --, CRS_VERSION_END
+                          , rev.SAFETY_TOPIC_NAME
+                          , rev.safety_topic_revision
+                          , trim (trailing ',' from 
+                            CASE WHEN rev.RK_PSUR = 1 AND n_rev.RK_PSUR = 0 THEN 'PSUR, ' END ||
+                            CASE WHEN rev.RK_RMP = 1 AND n_rev.RK_RMP = 0 THEN 'RMP, ' END ||
+                            CASE WHEN rev.RK_IB = 1 AND n_rev.RK_IB = 0 THEN 'IB, ' END ||
+                            CASE WHEN rev.RK_CDS = 1 AND n_rev.RK_CDS = 0 THEN 'CDS, ' END ||
+                            CASE WHEN rev.RK_UMC = 1 AND n_rev.RK_UMC = 0 THEN 'UMC, ' END ||
+                            CASE WHEN rev.RK_SMPC = 1 AND n_rev.RK_SMPC = 0 THEN 'SMPC, ' END ||
+                            CASE WHEN rev.RK_USPI = 1 AND n_rev.RK_USPI = 0 THEN 'USPI, ' END ||
+                            CASE WHEN rev.RK_DSUR = 1 AND n_rev.RK_DSUR = 0 THEN 'DSUR, ' END ||
+                            CASE WHEN rev.RK_MI = 1 AND n_rev.RK_MI = 0 THEN 'MI, ' END ||
+                            CASE WHEN rev.RK_OS = 1 AND n_rev.RK_OS = 0 THEN 'OS, ' END ||
+                            CASE WHEN rev.RK_JPPI = 1 AND n_rev.RK_JPPI = 0 THEN 'JPPI, ' END ||
+                            CASE WHEN rev.RK_OTHER1 = 1 AND n_rev.RK_OTHER1 = 0 THEN 'OTHER1, ' END ||
+                            CASE WHEN rev.RK_OTHER2 = 1 AND n_rev.RK_OTHER2 = 0 THEN 'OTHER2' END)
+                              as additional_risk_purpose
+                          , trim (trailing ',' from 
+                            CASE WHEN n_rev.RK_PSUR = 1 AND rev.RK_PSUR = 0 THEN 'PSUR, ' END ||
+                            CASE WHEN n_rev.RK_RMP = 1 AND rev.RK_RMP = 0 THEN 'RMP, ' END ||
+                            CASE WHEN n_rev.RK_IB = 1 AND rev.RK_IB = 0 THEN 'IB, ' END ||
+                            CASE WHEN n_rev.RK_CDS = 1 AND rev.RK_CDS = 0 THEN 'CDS, ' END ||
+                            CASE WHEN n_rev.RK_UMC = 1 AND rev.RK_UMC = 0 THEN 'UMC, ' END ||
+                            CASE WHEN n_rev.RK_SMPC = 1 AND rev.RK_SMPC = 0 THEN 'SMPC, ' END ||
+                            CASE WHEN n_rev.RK_USPI = 1 AND rev.RK_USPI = 0 THEN 'USPI, ' END ||
+                            CASE WHEN n_rev.RK_DSUR = 1 AND rev.RK_DSUR = 0 THEN 'DSUR, ' END ||
+                            CASE WHEN n_rev.RK_MI = 1 AND rev.RK_MI = 0 THEN 'MI, ' END ||
+                            CASE WHEN n_rev.RK_OS = 1 AND rev.RK_OS = 0 THEN 'OS, ' END ||
+                            CASE WHEN n_rev.RK_JPPI = 1 AND rev.RK_JPPI = 0 THEN 'JPPI, ' END ||
+                            CASE WHEN n_rev.RK_OTHER1 = 1 AND rev.RK_OTHER1 = 0 THEN 'OTHER1, ' END ||
+                            CASE WHEN n_rev.RK_OTHER2 = 1 AND rev.RK_OTHER2 = 0 THEN 'OTHER2' END)
+                              as missing_risk_purpose
+                          , CASE
+                              WHEN NVL(rev.SOC, 'NULL') != NVL(n_rev.SOC, 'NULL')
+                              THEN CASE WHEN rev.SOC is null THEN 'Missing: ' || n_rev.SOC
+                                        WHEN n_rev.SOC is null THEN 'Additional: ' || n_rev.SOC
+                                        ELSE 'Changed: ' || rev.SOC
+                                   END
+                            END as SOC
+                          , CASE
+                              WHEN NVL(rev.DOMAIN_NAME, 'NULL') != NVL(n_rev.DOMAIN_NAME, 'NULL')
+                              THEN CASE WHEN rev.DOMAIN_NAME is null THEN 'Missing: ' || rev.DOMAIN_NAME
+                                        WHEN n_rev.DOMAIN_NAME is null THEN 'Additional: ' || rev.DOMAIN_NAME
+                                        ELSE 'Changed: ' || rev.DOMAIN_NAME
+                                   END
+                            END as DOMAIN_NAME
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherAdditional: ' WITHOUT COUNT)
+                               from (select rev.TERM_COLLECTION || ' (' || rev.TERM_COLLECTION_CODE ||')' val from dual 
+                                     minus 
+                                     select n_rev.TERM_COLLECTION || ' (' || n_rev.TERM_COLLECTION_CODE ||')' val from dual
+                                     minus
+                                     select ' ()' from dual))
+                            as additional_term_collection
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherMissing: ' WITHOUT COUNT)
+                               from (select n_rev.TERM_COLLECTION || ' (' || n_rev.TERM_COLLECTION_CODE ||')' val from dual
+                                     minus 
+                                     select rev.TERM_COLLECTION || ' (' || rev.TERM_COLLECTION_CODE ||')' val from dual
+                                     minus
+                                     select ' ()' from dual))
+                            as missing_term_collection
+                          , rev.QUERY_TYPE
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherAdditional: ' WITHOUT COUNT)
+                               from (select rev.MQ_VERSION val from dual minus select n_rev.MQ_VERSION val from dual))
+                            as additional_term_revision
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherMissing: ' WITHOUT COUNT)
+                               from (select n_rev.MQ_VERSION val from dual minus select rev.MQ_VERSION val from dual))
+                            as missing_term_revision
+                          , rev.CRS_SCOPE
+                          , CASE
+                              WHEN NVL(rev.CRS_COMMENT, 'NULL') != NVL(n_rev.CRS_COMMENT, 'NULL')
+                              THEN CASE WHEN rev.CRS_COMMENT is null THEN 'Missing: ' || n_rev.CRS_COMMENT
+                                        WHEN n_rev.CRS_COMMENT is null THEN 'Additional: ' || rev.CRS_COMMENT
+                                        ELSE 'Changed: ' || rev.CRS_COMMENT
+                                   END
+                            END as CRS_COMMENT
+                          , CASE
+                              WHEN NVL(rev.ADDITIONAL_INSTRUCTIONS, 'NULL') != NVL(n_rev.ADDITIONAL_INSTRUCTIONS, 'NULL')
+                              THEN CASE WHEN rev.ADDITIONAL_INSTRUCTIONS is null THEN 'Missing: ' || n_rev.ADDITIONAL_INSTRUCTIONS
+                                        WHEN n_rev.ADDITIONAL_INSTRUCTIONS is null THEN 'Additional: ' || rev.ADDITIONAL_INSTRUCTIONS
+                                        ELSE 'Changed: ' || rev.ADDITIONAL_INSTRUCTIONS
+                                   END
+                            END as ADDITIONAL_INSTRUCTIONS
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherAdditional: ' WITHOUT COUNT)
+                               from (select prod_code val from gom_linked_products prod where prod.linked_master_id = rev.safety_topic_id and prod.linked_revision = rev.safety_topic_revision
+                                     minus 
+                                     select prod_code val from gom_linked_products prod where prod.linked_master_id = n_rev.safety_topic_id and prod.linked_revision = n_rev.safety_topic_revision))
+                            as additional_assigned_project_code
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherMissing: ' WITHOUT COUNT)
+                               from (select prod_code val from gom_linked_products prod where prod.linked_master_id = n_rev.safety_topic_id and prod.linked_revision = n_rev.safety_topic_revision
+                                     minus 
+                                     select prod_code val from gom_linked_products prod where prod.linked_master_id = rev.safety_topic_id and prod.linked_revision = rev.safety_topic_revision))
+                            as missing_assigned_project_code
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherAdditional: ' WITHOUT COUNT)
+                               from (select rev.REASON val from dual minus select n_rev.REASON val from dual))
+                            as additional_reason
+                          , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherMissing: ' WITHOUT COUNT)
+                               from (select n_rev.REASON val from dual minus select rev.REASON val from dual))
+                            as missing_reason
+                          , CASE
+                              WHEN NVL(rev.ADR_STATUS, 'NULL') != NVL(n_rev.ADR_STATUS, 'NULL')
+                              THEN CASE WHEN rev.ADR_STATUS is null THEN 'Missing: ' || n_rev.ADR_STATUS
+                                        WHEN n_rev.ADR_STATUS is null THEN 'Additional: ' || rev.ADR_STATUS
+                                        ELSE 'Changed: ' || rev.ADR_STATUS
+                                   END
+                            END as ADR_STATUS
+                          , CASE
+                              WHEN NVL(rev.SEX_APPLICABILITY, 'NULL') != NVL(n_rev.SEX_APPLICABILITY, 'NULL')
+                              THEN CASE WHEN rev.SEX_APPLICABILITY is null THEN 'Missing: ' || n_rev.SEX_APPLICABILITY
+                                        WHEN n_rev.SEX_APPLICABILITY is null THEN 'Additional: ' || rev.SEX_APPLICABILITY
+                                        ELSE 'Changed: ' || rev.SEX_APPLICABILITY
+                                   END
+                            END as SEX_APPLICABILITY
+                          , CASE
+                              WHEN NVL(rev.AGE_APPLICABILITY, 'NULL') != NVL(n_rev.AGE_APPLICABILITY, 'NULL')
+                              THEN CASE WHEN rev.ADR_STATUS is null THEN 'Missing: ' || n_rev.ADR_STATUS
+                                        WHEN n_rev.ADR_STATUS is null THEN 'Additional: ' || rev.ADR_STATUS
+                                        ELSE 'Changed: ' || rev.ADR_STATUS
+                                   END
+                            END as AGE_APPLICABILITY
+                          , CASE
+                              WHEN NVL(rev.AGE_APPLICABILITY_LOWER_LIMIT, 0) != NVL(n_rev.AGE_APPLICABILITY_LOWER_LIMIT, 0)
+                              THEN CASE WHEN rev.AGE_APPLICABILITY_LOWER_LIMIT is null THEN 'Missing: ' || n_rev.AGE_APPLICABILITY_LOWER_LIMIT
+                                        WHEN n_rev.AGE_APPLICABILITY_LOWER_LIMIT is null THEN 'Additional: ' || rev.AGE_APPLICABILITY_LOWER_LIMIT
+                                        ELSE 'Changed: ' || rev.AGE_APPLICABILITY_LOWER_LIMIT
+                                   END
+                            END as AGE_APPLICABILITY_LOWER_LIMIT
+                          , CASE
+                              WHEN NVL(rev.AGE_APPLICABILITY_UPPER_LIMIT, 0) != NVL(n_rev.AGE_APPLICABILITY_UPPER_LIMIT, 0)
+                              THEN CASE WHEN rev.AGE_APPLICABILITY_UPPER_LIMIT is null THEN 'Missing: ' || n_rev.AGE_APPLICABILITY_UPPER_LIMIT
+                                        WHEN n_rev.AGE_APPLICABILITY_UPPER_LIMIT is null THEN 'Additional: ' || rev.AGE_APPLICABILITY_UPPER_LIMIT
+                                        ELSE 'Changed: ' || rev.AGE_APPLICABILITY_UPPER_LIMIT
+                                   END
+                            END as AGE_APPLICABILITY_UPPER_LIMIT
+                          , CASE
+                              WHEN NVL(rev.AGE_APPLICABILITY_UNIT, 'NULL') != NVL(n_rev.AGE_APPLICABILITY_UNIT, 'NULL')
+                              THEN CASE WHEN rev.AGE_APPLICABILITY_UNIT is null THEN 'Missing: ' || n_rev.AGE_APPLICABILITY_UNIT
+                                        WHEN n_rev.AGE_APPLICABILITY_UNIT is null THEN 'Additional: ' || rev.AGE_APPLICABILITY_UNIT
+                                        ELSE 'Changed: ' || rev.AGE_APPLICABILITY_UNIT
+                                   END
+                            END as AGE_APPLICABILITY_UNIT
+                          , CASE
+                              WHEN NVL(rev.MEDDRA_VERSION, 'NULL') != NVL(n_rev.MEDDRA_VERSION, 'NULL')
+                              THEN CASE WHEN rev.MEDDRA_VERSION is null THEN 'Missing: ' || n_rev.MEDDRA_VERSION
+                                        WHEN n_rev.MEDDRA_VERSION is null THEN 'Additional: ' || rev.MEDDRA_VERSION
+                                        ELSE 'Changed: ' || rev.MEDDRA_VERSION
+                                   END
+                            END as MEDDRA_VERSION
+                      from src rev
+                      join src n_rev on n_rev.safety_topic_id = rev.safety_topic_id
+                      where rev.crs_revision != :P5904_REVISION
+                      and n_rev.crs_revision = :P5904_REVISION
+              )
+              union all
+              select distinct 
+                     RECORD_ID
+                   , CRS_ID
+                   , CRS_REVISION
+                   , THERAPY_NAME /*CRS_NAME*/
+                   , CASE 
+      			   WHEN additional_safety_topic is not null AND missing_safety_topic is null THEN 'Additional: ' || REPLACE(additional_safety_topic, 'Additional: ', '')
+                     WHEN additional_safety_topic is null AND missing_safety_topic is not null THEN 'Missing: ' || REPLACE(missing_safety_topic, 'Missing: ', '')
+      			   WHEN additional_safety_topic is not null AND missing_safety_topic is not null 
+      			   THEN CASE WHEN LENGTH('Additional: ' || REPLACE(additional_safety_topic, 'Additional: ', '')) + 1 + LENGTH('Missing: ' || REPLACE(missing_safety_topic, 'Missing: ', '')) < 4000 
+      						 THEN 'Additional: ' || REPLACE(additional_safety_topic, 'Additional: ', '') ||' '|| 'Missing: ' || REPLACE(missing_safety_topic, 'Missing: ', '')
+      						 WHEN additional_safety_topic LIKE '%... CSV is too long to render it further%' 
+      						 THEN 'Additional: ' || REPLACE(additional_safety_topic, 'Additional: ', '')
+      						 ELSE SUBSTR('Additional: ' || additional_safety_topic ||' Missing: ' || missing_safety_topic, 1, 4000 - LENGTH('... CSV is too long to render it further')) ||'... CSV is too long to render it further'
+      					END
+                     END
+                       as SAFETY_TOPIC_NAME
+                   , null SAFETY_TOPIC_REVISION
+                   , null RISK_PURPOSE
+                   , null SOC
+                   , null DOMAIN_NAME
+                   , null TERM_COLLECTION
+                   , null QUERY_TYPE
+                   , null TERM_REVISION
+                   , null CRS_SCOPE
+                   , null CRS_COMMENT
+                   , null ADDITIONAL_INSTRUCTIONS
+                   , null ASSIGNED_PROJECT_CODE
+                   , null REASON
+                   , null ADR_STATUS
+                   , null SEX_APPLICABILITY
+                   , null AGE_APPLICABILITY
+                   , null AGE_APPLICABILITY_LOWER_LIMIT
+                   , null AGE_APPLICABILITY_UPPER_LIMIT
+                   , null AGE_APPLICABILITY_UNIT
+                   , null MEDDRA_VERSION
+                   , 1 as sort_order
+              from (  select crs.master_id RECORD_ID
+                           , crs.source_system_ref CRS_ID
+                           , crs.revision CRS_REVISION
+                           , crs.master_title THERAPY_NAME
+                           , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherAdditional: ' WITHOUT COUNT)
+                                from (select topic_details.safety_topic_name val
+                                        from gom_safety_topic topic_details
+                                        join gom_process_master_linked_records topic_l_sq
+                                             on topic_details.master_id = topic_l_sq.linked_master_id
+                                             and topic_details.revision = topic_l_sq.linked_revision
+                                       where topic_l_sq.master_id = :P5904_MASTER_ID
+                                         and topic_l_sq.revision = topic_l.revision
+                                      minus
+                                      select topic_details.safety_topic_name val
+                                        from gom_safety_topic topic_details
+                                        join gom_process_master_linked_records topic_l_sq
+                                             on topic_details.master_id = topic_l_sq.linked_master_id
+                                             and topic_details.revision = topic_l_sq.linked_revision
+                                        join gom_process_master crs_sq
+                                             on topic_l_sq.master_id = crs_sq.master_id
+                                             and topic_l_sq.revision = crs_sq.revision
+                                             and topic_l_sq.reason = 'SAFETYTOPIC'
+                                       where crs_sq.master_id = :P5904_MASTER_ID
+                                         and crs_sq.revision = :P5904_REVISION))
+                             as additional_safety_topic
+                           , (select LISTAGG(val, ', ' ON OVERFLOW TRUNCATE ' ... CSV is too long to render it furtherMissing: ' WITHOUT COUNT)
+                                from (select topic_details.safety_topic_name val
+                                        from gom_safety_topic topic_details
+                                        join gom_process_master_linked_records topic_l_sq
+                                             on topic_details.master_id = topic_l_sq.linked_master_id
+                                             and topic_details.revision = topic_l_sq.linked_revision
+                                        join gom_process_master crs_sq
+                                             on topic_l_sq.master_id = crs_sq.master_id
+                                             and topic_l_sq.revision = crs_sq.revision
+                                             and topic_l_sq.reason = 'SAFETYTOPIC'
+                                       where crs_sq.master_id = :P5904_MASTER_ID
+                                         and crs_sq.revision = :P5904_REVISION
+                                      minus
+                                      select topic_details.safety_topic_name val
+                                        from gom_safety_topic topic_details
+                                        join gom_process_master_linked_records topic_l_sq
+                                             on topic_details.master_id = topic_l_sq.linked_master_id
+                                             and topic_details.revision = topic_l_sq.linked_revision
+                                       where topic_l_sq.master_id = :P5904_MASTER_ID
+                                         and topic_l_sq.revision = topic_l.revision))
+                             as missing_safety_topic
+                        from gom_process_master crs 
+                        join gom_process_master_linked_records topic_l
+                             on topic_l.master_id = crs.master_id
+                             and topic_l.revision = crs.revision
+                             and topic_l.reason = 'SAFETYTOPIC'
+                        join gom_safety_topic topic_details
+                             on topic_details.master_id = topic_l.linked_master_id
+                             and topic_details.revision = topic_l.linked_revision
+                       where crs.master_id = :P5904_MASTER_ID
+                         and crs.revision != :P5904_REVISION
+              )
+              where additional_safety_topic is not null or missing_safety_topic is not null
+      )
+      order by CRS_REVISION desc, sort_order desc;
+    page-items-to-submit: 
+    - P5904_MASTER_ID
+    - P5904_REVISION
+    - P5904_REPORT_GENERATION_INFO
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: records
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 305129849559594261
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: false
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: '&P5904_REPORT_GENERATION_INFO.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 305143474076744896
+      identification: 
+        name: Primary Report
+        alias: 1418358
+
+    columns: 
+    - # ====== Column: AGE_APPLICABILITY_LOWER_LIMIT ===============
+      id: 58119453871246994
+      identification: 
+        column-name: AGE_APPLICABILITY_LOWER_LIMIT
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability Lower Limit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY_UPPER_LIMIT ===============
+      id: 58119504906246995
+      identification: 
+        column-name: AGE_APPLICABILITY_UPPER_LIMIT
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability Upper Limit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SAFETY_TOPIC_NAME ===========================
+      id: 58120573503247005
+      identification: 
+        column-name: SAFETY_TOPIC_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Safety Topic Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SAFETY_TOPIC_REVISION =======================
+      id: 58120614130247006
+      identification: 
+        column-name: SAFETY_TOPIC_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Safety Topic Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RISK_PURPOSE ================================
+      id: 58120750170247007
+      identification: 
+        column-name: RISK_PURPOSE
+        type: Plain Text
+
+      heading: 
+        heading: Risk Purpose
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ASSIGNED_PROJECT_CODE =======================
+      id: 58120872726247008
+      identification: 
+        column-name: ASSIGNED_PROJECT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Assigned Project Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: QUERY_TYPE ==================================
+      id: 58120976657247009
+      identification: 
+        column-name: QUERY_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type/MQ Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_SCOPE ===================================
+      id: 58121060901247010
+      identification: 
+        column-name: CRS_SCOPE
+        type: Plain Text
+
+      heading: 
+        heading: CRS Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_REVISION ===============================
+      id: 58121141186247011
+      identification: 
+        column-name: TERM_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Term Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MEDDRA_VERSION ==============================
+      id: 58121796923247017
+      identification: 
+        column-name: MEDDRA_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: MedDRA Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORD_ID ===================================
+      id: 87244791870321865
+      identification: 
+        column-name: RECORD_ID
+        type: Plain Text
+
+      heading: 
+        heading: Record ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_ID ======================================
+      id: 87244921549321866
+      identification: 
+        column-name: CRS_ID
+        type: Link
+
+      heading: 
+        heading: CRS ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:#RECORD_ID#'
+          page: 119 # View/edit record
+          clear-cache: 119
+          values: 
+            p119_master_id: '#RECORD_ID#'
+
+        link-text: '#CRS_ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: THERAPY_NAME ================================
+      id: 87245397276321871
+      identification: 
+        column-name: THERAPY_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Therapy Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC =========================================
+      id: 87245910480321876
+      identification: 
+        column-name: SOC
+        type: Plain Text
+
+      heading: 
+        heading: SOC
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DOMAIN_NAME =================================
+      id: 87246014919321877
+      identification: 
+        column-name: DOMAIN_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Domain Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERM_COLLECTION =============================
+      id: 87246084289321878
+      identification: 
+        column-name: TERM_COLLECTION
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection/Medical Concept
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_COMMENT =================================
+      id: 87246743506321885
+      identification: 
+        column-name: CRS_COMMENT
+        type: Plain Text
+
+      heading: 
+        heading: CRS Comment
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ADDITIONAL_INSTRUCTIONS =====================
+      id: 87246878081321886
+      identification: 
+        column-name: ADDITIONAL_INSTRUCTIONS
+        type: Plain Text
+
+      heading: 
+        heading: Additional Instructions
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REASON ======================================
+      id: 87247162825321889
+      identification: 
+        column-name: REASON
+        type: Plain Text
+
+      heading: 
+        heading: Reason
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ADR_STATUS ==================================
+      id: 87247245078321890
+      identification: 
+        column-name: ADR_STATUS
+        type: Plain Text
+
+      heading: 
+        heading: ADR Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEX_APPLICABILITY ===========================
+      id: 87247338673321891
+      identification: 
+        column-name: SEX_APPLICABILITY
+        type: Plain Text
+
+      heading: 
+        heading: Sex Applicability
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY ===========================
+      id: 87247460869321892
+      identification: 
+        column-name: AGE_APPLICABILITY
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGE_APPLICABILITY_UNIT ======================
+      id: 87247747444321895
+      identification: 
+        column-name: AGE_APPLICABILITY_UNIT
+        type: Plain Text
+
+      heading: 
+        heading: Age Applicability Unit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRS_REVISION ================================
+      id: 105876565753443258
+      identification: 
+        column-name: CRS_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: CRS Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: METC - Compare CRS Revisions Report
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P5904_PAGE_TITLE. ==========================
+  id: 403958148253325475
+  identification: 
+    name: '&P5904_PAGE_TITLE.'
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5904_MASTER_ID ==========================
+  id: 58119084012246990
+  identification: 
+    name: P5904_MASTER_ID
+    type: Display Only
+
+  label: 
+    label: CRS ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Report Details # 304158844745454968
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      SELECT 'Report generated at '|| TO_CHAR(HALO.GOM_GET_MVIEW_REFRESH_TIME ('VW_GOM_CRS_REPORT_MATERIALIZED'), 'DD-MON-YYYY HH24:MI')
+      FROM dual;
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_REVISION ===========================
+  id: 58119188923246991
+  identification: 
+    name: P5904_REVISION
+    type: Select List
+
+  label: 
+    label: CRS Revision
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Report Details # 304158844745454968
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select crs.revision dv, crs.revision rv
+      from gom_process_master crs
+      where crs.master_id = :P5904_MASTER_ID
+      and crs.revision = (select max(revision) 
+                            from gom_process_master 
+                           where master_id = crs.master_id 
+                             and master_wf_id = crs.master_wf_id 
+                             and trunc(master_createtime) = trunc(crs.master_createtime))
+      order by 1 desc
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_REPORT_GENERATION_INFO =============
+  id: 58121231994247012
+  identification: 
+    name: P5904_REPORT_GENERATION_INFO
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 130
+    region: '&P5904_PAGE_TITLE.' # 403958148253325475
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): select 'Report generated at ' || CURRENT_TIMESTAMP from dual
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_REPORT_TITLE =======================
+  id: 59926604290340785
+  identification: 
+    name: P5904_REPORT_TITLE
+    type: Display Only
+
+  label: 
+    label: Report Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Report Details # 304158844745454968
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: METC - Compare CRS Revisions Report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_VERSION ============================
+  id: 59926918844341871
+  identification: 
+    name: P5904_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Report Details # 304158844745454968
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_PAGE_TITLE =========================
+  id: 138038426903532063
+  identification: 
+    name: P5904_PAGE_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 120
+    region: '&P5904_PAGE_TITLE.' # 403958148253325475
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select master_title ||
+      CASE WHEN nvl(:BLINDING, 0) = 0 THEN null ELSE ' - BLINDED' END title from gom_process_master where master_id = nvl(:MASTER_ID, :P119_MASTER_ID) and current_revision = 1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_TITLE ==============================
+  id: 163309764212022352
+  identification: 
+    name: P5904_TITLE
+    type: Display Only
+
+  label: 
+    label: CRS Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 50
+    region: Report Details # 304158844745454968
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5904_MODULE =============================
+  id: 163310551909022356
+  identification: 
+    name: P5904_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Report Details # 304158844745454968
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Term Collections
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: RETURN ======================================
+  id: 58096335111246196
+  identification: 
+    button-name: RETURN
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: '&P5904_PAGE_TITLE.' # 403958148253325475
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:&MASTER_ID.,&REVISION.'
+      page: 119 # View/edit record
+      values: 
+        p119_master_id: '&MASTER_ID.'
+        p119_revision: '&REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P119_MASTER_ID
+
+- # ====== Button: Clear =======================================
+  id: 58111618748246231
+  identification: 
+    button-name: Clear
+    label: Clear
+
+  layout: 
+    sequence: 40
+    region: Report Details # 304158844745454968
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--gapTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Clear filters =======================
+  id: 58116932375246255
+  identification: 
+    name: Clear filters
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Clear # 58111618748246231
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 58117989359246256
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        delete from APEX_240100.WWV_FLOW_WORKSHEET_RPTS
+        where flow_id = :APP_ID 
+        and page_id = :APP_PAGE_ID
+        and session_id is not null
+        and session_id = :APP_SESSION;
+
+    execution: 
+      sequence: 20
+      event: Clear filters # 58116932375246255
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 58118418561246257
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: document.querySelector("#records_control_panel")?.remove();
+
+    execution: 
+      sequence: 30
+      event: Clear filters # 58116932375246255
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 58122674852247026
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: METC - Compare CRS Revisions Report # 305129725637594260
+
+    execution: 
+      sequence: 40
+      event: Clear filters # 58116932375246255
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: afterRegionRefresh ==================
+  id: 58121569968247015
+  identification: 
+    name: afterRegionRefresh
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: METC - Compare CRS Revisions Report # 305129725637594260
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 58121671344247016
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: enhanceVisuals();
+
+    execution: 
+      sequence: 10
+      event: afterRegionRefresh # 58121569968247015
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onChange - P5904_REVISION ===========
+  id: 58122455996247024
+  identification: 
+    name: onChange - P5904_REVISION
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5904_REVISION
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 58122516528247025
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: METC - Compare CRS Revisions Report # 305129725637594260
+
+    execution: 
+      sequence: 10
+      event: onChange - P5904_REVISION # 58122455996247024
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+computations: 
+- # ====== Computation: P5904_TITLE ============================
+  id: 58121344176247013
+  identification: 
+    item-name: P5904_TITLE
+
+  execution: 
+    sequence: 10
+    point: Before Header
+
+  computation: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = :MASTER_ID and revision = :REVISION; '
+
+- # ====== Computation: P5904_REPORT_GENERATION_INFO ===========
+  id: 58121457581247014
+  identification: 
+    item-name: P5904_REPORT_GENERATION_INFO
+
+  execution: 
+    sequence: 20
+    point: Before Header
+
+  computation: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select 'Report generated at ' || CURRENT_TIMESTAMP
+      from dual;
+

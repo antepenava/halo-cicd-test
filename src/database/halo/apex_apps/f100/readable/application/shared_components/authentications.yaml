@@ -1,0 +1,550 @@
+---
+- # ====== Authentication: AZURE SAML ==========================
+  id: 19998377935978089
+  identification: 
+    name: AZURE SAML
+
+  subscription: 
+    version-number: 1
+
+  settings: 
+    type: SAML Sign-In [Deprecated]
+    convert-username-to-upper-case: true
+
+  session-not-valid: 
+    redirect-to: Login Page
+
+  login-processing: 
+    switch-in-session: false
+
+  real-application-security: 
+    ras-mode: Disabled
+
+- # ====== Authentication: AZURE ===============================
+  id: 35323149066611453
+  identification: 
+    name: AZURE
+
+  subscription: 
+    version-number: 33749974081
+
+  settings: 
+    type: Social Sign-In
+    credential-store: 8961022725151113
+    authentication-provider: Generic OAuth2 Provider
+    authorization-endpoint-url: 'https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize'
+    token-endpoint-url: 'https://login.microsoftonline.com/organizations/oauth2/v2.0/token'
+    user-info-endpoint-url: 'https://jb5id11ar8-vpce-07e844b37d45a4598.execute-api.eu-west-1.amazonaws.com/prod/v1.0/me'
+    token-authentication-method: Basic Authentication and Client ID in Body
+    scope: GroupMember.Read.All,User.Read
+    username: userPrincipalName
+    convert-username-to-upper-case: false
+    verify-attributes: true
+
+  source: 
+    pl/sql-code: |
+      PROCEDURE "GOM_POST_AUTHENTICATION"
+      
+      --
+      --------------------------------------------------
+      -- Purpose:            This function is called after authentication (Azure authentication) and provides the logic that authenticates the user in HALO (i.e. the user must be created in HALO in addition to having valid Azure credentials)
+      --                     If user is not successfully authenticated, the user session is cancelled.
+      -- Input/Output:       N/A
+      -- Changes:            1.0, 2019-11-24 Created (PSP)
+      --                     2.0, 2020-04-05 PSP: Updated to exclude soft-deleted users 
+      ------------------------------------------------ 
+      IS
+       V_USER_NAME VARCHAR2(255);
+       V_USER_EMAIL VARCHAR2(255);
+       V_CHECK_ACCOUNT NUMBER;
+       V_ROLES_JSON CLOB;
+       V_ROLES VARCHAR2(4000);
+       
+      BEGIN
+      halo_ctx.set_halo_user_ctx;
+        GOM_SET_SESSION_TZ();
+      
+        V_USER_NAME := upper(apex_json.get_varchar2('userPrincipalName'));
+        
+        --gom_Write_log('User principal: ' || v_user_name);
+        
+        -- Enable if users are registerd with initials rather than email as username in HALO
+        if GOM_GET_COMMON_PROFILE_VALUE(parameter => 'Application configuration', key => 'Login credentials', flip => 0) = 'INITIALS' then
+            V_USER_NAME := substr(V_USER_NAME, 1, instr(V_USER_NAME, '@') - 1);
+        end if;
+      
+        --  Enable to log user details retrive from single sign on provider
+        --  apex_json.initialize_clob_output;
+        --  apex_json.write(apex_json.g_values);
+        --  apex_json.initialize_clob_output;
+        --  apex_debug.info('GOM_POST_AUTHENTICATION: Azure login: ' || nvl(apex_json.get_clob_output,''));
+        --  apex_json.free_output;
+        
+       
+        SELECT COUNT(1) INTO V_CHECK_ACCOUNT 
+        FROM GOM_USERS WHERE 
+        UPPER(USER_LOGIN_ID) = V_USER_NAME 
+        AND NVL(USER_LOCKED, 0) <> 1
+        AND NVL(DELETED, 0) = 0
+        AND USER_TYPE = 1;
+      
+        IF NVL(V_CHECK_ACCOUNT, 0) = 0 THEN -- User account is not present in HALO > Logout again
+          BEGIN
+           APEX_AUTHENTICATION.LOGOUT ( 
+           p_session_id => v('APP_SESSION'),
+           p_app_id => V('APP_ID'));  
+           EXCEPTION WHEN OTHERS THEN NULL;
+          END;
+          
+        ELSE
+       
+       
+          -- Synchronize roles with AD
+          
+          v_roles_json := apex_web_service.make_rest_request (  
+                   
+                   p_url                  => GOM_GET_COMMON_PROFILE_VALUE(parameter => 'SSO', key => 'User info URL', flip => 0),  
+                   p_http_method          => 'GET',  
+                   p_transfer_timeout     => 20,
+                   p_credential_static_id => 'AZURE' );  
+                   
+           begin
+           
+              SELECT  listagg(js.displayName, ', ') into V_ROLES from json_table(v_roles_json FORMAT JSON, '$'
+               columns ( 
+                 nested path '$."value"[*]'
+              COLUMNS ( displayName VARCHAR2(2000)  PATH '$."displayName"'  DEFAULT 'Error getting group' ON ERROR )
+              )
+              ) as js;
+           
+           
+           apex_Debug.info('INFO: AZURE post authentication - roles: ' || v_roles);
+        
+           if v_roles_json is not null AND V_USER_NAME IS NOT NULL then
+           
+             -- Add groups not already present for the user if the group is marked for syncronization
+             INSERT INTO gom_users_in_groups (USERS_IN_GROUPS_ID, USERS_IN_GROUPS_USER_ID, USERS_IN_GROUPS_USERGROUP_ID, USERS_IN_GROUPS_CREATETIME, USERS_IN_GROUPS_LASTCHANGED, USERS_IN_GROUPS_TERRITORY, USERS_IN_GROUPS_READONLY)
+              SELECT GOM_USERGROUPS_SEQ.NEXTVAL,  V_USER_NAME, USERGROUP_ID, current_timestamp, current_timestamp, NULL, 0
+              FROM GOM_USERGROUPS WHERE SYNC_WITH_SSO = 1 
+              AND USERGROUP_ID IN (
+                  SELECT USERGROUP_ID FROM GOM_USERGROUPS WHERE NVL(SYNC_WITH_SSO, 0) = 1 
+                  AND SYNC_WITH_SSO = 1 
+                  AND SYNC_WITH_SSO_GROUP_NAME IN (
+                  SELECT  js.displayName from json_table(v_roles_json FORMAT JSON, '$'
+                   columns ( 
+                     nested path '$."value"[*]'
+                  COLUMNS ( displayName VARCHAR2(2000)  PATH '$."displayName"'  DEFAULT 'Error getting group' ON ERROR)
+                          )
+                         ) as js
+                  )
+              )
+              AND USERGROUP_ID NOT IN (SELECT USERS_IN_GROUPS_USERGROUP_ID FROM GOM_USERS_IN_GROUPS WHERE USERS_IN_GROUPS_USER_ID = V_USER_NAME);
+              
+              -- Remove groups no longer present in AD and marked for synchronization
+              DELETE FROM GOM_USERS_IN_GROUPS WHERE USERS_IN_GROUPS_USER_ID = V_USER_NAME
+              AND USERS_IN_GROUPS_USERGROUP_ID IN (SELECT USERGROUP_ID FROM GOM_USERGROUPS WHERE SYNC_WITH_SSO = 1)
+              AND USERS_IN_GROUPS_USERGROUP_ID NOT IN (
+                  SELECT USERGROUP_ID FROM GOM_USERGROUPS WHERE NVL(SYNC_WITH_SSO, 0) = 1 
+                  AND SYNC_WITH_SSO_GROUP_NAME IN (
+                  SELECT  js.displayName from json_table(v_roles_json FORMAT JSON, '$'
+                   columns ( 
+                     nested path '$."value"[*]'
+                  COLUMNS ( displayName VARCHAR2(2000)  PATH '$."displayName"'  DEFAULT 'Error getting group' ON ERROR)
+                          )
+                         ) as js
+                  )
+              );
+                 
+           end if;
+           
+           exception when others then apex_debug.error('GOM_POST_AUTHENTICATION ERROR: Azure post authentication: Failed to synchronize AD groups for ' || v_user_name);
+           end;
+           
+           --------------------------------
+           -- Create token for Azure Onedrive (temp. folder) access
+           --------------------------------
+           if GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID') is not null then
+               GOM_AZURE_LOGIN (p_client => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID')), p_secret => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Secret')), p_user_login_id => V_USER_NAME);
+           end if;
+       
+          -- Make sure user name is stored in upper-case
+          APEX_CUSTOM_AUTH.SET_USER(v_user_name);  
+          
+        END IF;
+        
+        EXCEPTION WHEN OTHERS THEN 
+           apex_debug.error('ERROR: GOM_POST_AUTHENTICATION: ' || SQLERRM);
+           APEX_AUTHENTICATION.LOGOUT ( 
+           p_session_id => v('APP_SESSION'),
+           p_app_id => V('APP_ID'));   
+           
+      END;
+      
+
+  session-not-valid: 
+    redirect-to: Login Page
+
+  login-processing: 
+    post-authentication-procedure-name: GOM_POST_AUTHENTICATION
+    switch-in-session: true
+
+  real-application-security: 
+    ras-mode: Disabled
+
+- # ====== Authentication: HALO_LIGHT_AUTHENTICATION ===========
+  id: 62962266889874922
+  identification: 
+    name: HALO_LIGHT_AUTHENTICATION
+
+  subscription: 
+    version-number: 1
+
+  settings: 
+    type: Custom
+    sentry-function-name: GOM_SENTRY_LIGHT_USER_AUTH
+    authentication-function-name: LIGHT_USER_AUTHENTICATION
+    post-logout-procedure-name: LIGHT_USER_POST_LOGOUT
+    enable-legacy-authentication-attributes: false
+
+  source: 
+    pl/sql-code: |
+      function GOM_SENTRY_LIGHT_USER_AUTH
+      return boolean
+      is   
+         l_valid_login NUMBER;
+      begin
+      
+          GOM_SET_SESSION_TZ();
+      
+      
+          if :VALID_BURN_LINk = 1 then 
+          
+            If :BURN_LINK_USER is not null and APEX_CUSTOM_AUTH.GET_USER = 'nobody' 
+            THEN
+              APEX_CUSTOM_AUTH.SET_USER(upper(:BURN_LINK_USER));
+       halo_ctx.set_halo_user_ctx;       
+                --------------------------------
+                -- Create token for Azure Onedrive (temp. folder) access
+                --------------------------------
+                if GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID') is not null then
+                    GOM_AZURE_LOGIN (p_client => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID')), p_secret => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Secret')), p_user_login_id => v('APP_USER'));
+                end if;
+      
+            end if; 
+         
+            return true;
+         end if;
+         
+         return false;
+         
+      end;
+      
+      
+      function checksession 
+          return boolean is
+        begin
+        
+        -- Not used - login is checked on page 141
+        return true;
+        
+      end;
+      
+      
+      function LIGHT_USER_AUTHENTICATION (
+          p_username in varchar2,
+          p_password in varchar2 )
+          return boolean is
+        begin
+        
+        -- Not used - login is checked on page 141
+        return true;
+        
+      end;
+      
+      procedure LIGHT_USER_POST_LOGOUT
+      is
+      begin
+          NULL; -- Burn links are marked as used at login (on Page 141) - once the user logs out the normal logout function clears session state and the user cannot log back in using the same link.
+      end;
+      
+      
+
+  session-not-valid: 
+    verify-function-name: checksession
+    redirect-to: URL
+    invalid-session-url: 
+      url: 'f?p=&APP_ID.:141:&SESSION'
+      page: 141 # One-time Access Login page (burn links)
+
+  login-processing: 
+    post-authentication-procedure-name: GOM_LIGHT_USER_POST_AUTH
+    switch-in-session: true
+
+  real-application-security: 
+    ras-mode: Disabled
+
+- # ====== Authentication: AZURE_TEST ==========================
+  id: 74264442578747712
+  identification: 
+    name: AZURE_TEST
+
+  subscription: 
+    version-number: 1
+
+  settings: 
+    type: Social Sign-In
+    credential-store: 8961022725151113
+    authentication-provider: Generic OAuth2 Provider
+    authorization-endpoint-url: 'https://login.microsoftonline.com/77ce801c-525e-4578-9da0-c5dfc0abd5b4/oauth2/v2.0/authorize'
+    token-endpoint-url: 'https://login.microsoftonline.com/77ce801c-525e-4578-9da0-c5dfc0abd5b4/oauth2/v2.0/token'
+    user-info-endpoint-url: 'https://graph.microsoft.com/v1.0/me'
+    token-authentication-method: Basic Authentication and Client ID in Body
+    scope: GroupMember.Read.All,User.Read
+    username: userPrincipalName
+    convert-username-to-upper-case: false
+    verify-attributes: true
+
+  source: 
+    pl/sql-code: |
+      PROCEDURE "GOM_POST_AUTHENTICATION"
+      
+      --
+      --------------------------------------------------
+      -- Purpose:            This function is called after authentication (Azure authentication) and provides the logic that authenticates the user in HALO (i.e. the user must be created in HALO in addition to having valid Azure credentials)
+      --                     If user is not successfully authenticated, the user session is cancelled.
+      -- Input/Output:       N/A
+      -- Changes:            1.0, 2019-11-24 Created (PSP)
+      --                     2.0, 2020-04-05 PSP: Updated to exclude soft-deleted users 
+      ------------------------------------------------ 
+      IS
+       V_USER_NAME VARCHAR2(255);
+       V_USER_EMAIL VARCHAR2(255);
+       V_CHECK_ACCOUNT NUMBER;
+       V_ROLES_JSON CLOB;
+       V_ROLES VARCHAR2(4000);
+       
+      BEGIN
+      halo_ctx.set_halo_user_ctx;
+        GOM_SET_SESSION_TZ();
+      
+        V_USER_NAME := upper(apex_json.get_varchar2('userPrincipalName'));
+        
+        gom_Write_log('User principal: ' || v_user_name);
+        
+        -- Enable if users are registerd with initials rather than email as username in HALO
+        if GOM_GET_COMMON_PROFILE_VALUE(parameter => 'Application configuration', key => 'Login credentials', flip => 0) = 'INITIALS' then
+            V_USER_NAME := substr(V_USER_NAME, 1, instr(V_USER_NAME, '@') - 1);
+        end if;
+      
+        --  Enable to log user details retrive from single sign on provider
+        --  apex_json.initialize_clob_output;
+        --  apex_json.write(apex_json.g_values);
+        --  apex_json.initialize_clob_output;
+        --  apex_debug.info('GOM_POST_AUTHENTICATION: Azure login: ' || nvl(apex_json.get_clob_output,''));
+        --  apex_json.free_output;
+        
+       
+        SELECT COUNT(1) INTO V_CHECK_ACCOUNT 
+        FROM GOM_USERS WHERE 
+        UPPER(USER_LOGIN_ID) = V_USER_NAME 
+        AND NVL(USER_LOCKED, 0) <> 1
+        AND NVL(DELETED, 0) = 0
+        AND USER_TYPE = 1;
+      
+        IF NVL(V_CHECK_ACCOUNT, 0) = 0 THEN -- User account is not present in HALO > Logout again
+          BEGIN
+           APEX_AUTHENTICATION.LOGOUT ( 
+           p_session_id => v('APP_SESSION'),
+           p_app_id => V('APP_ID'));  
+           EXCEPTION WHEN OTHERS THEN NULL;
+          END;
+          
+        ELSE
+       
+       
+          -- Synchronize roles with AD
+          
+          v_roles_json := apex_web_service.make_rest_request (  
+                   
+                   p_url                  => GOM_GET_COMMON_PROFILE_VALUE(parameter => 'SSO', key => 'User info URL', flip => 0),  
+                   p_http_method          => 'GET',  
+                   p_transfer_timeout     => 20,
+                   p_credential_static_id => 'AZURE' );  
+                   
+           begin
+           
+              SELECT  listagg(js.displayName, ', ') into V_ROLES from json_table(v_roles_json FORMAT JSON, '$'
+               columns ( 
+                 nested path '$."value"[*]'
+              COLUMNS ( displayName VARCHAR2(2000)  PATH '$."displayName"'  DEFAULT 'Error getting group' ON ERROR )
+              )
+              ) as js;
+           
+           
+           apex_Debug.info('INFO: AZURE post authentication - roles: ' || v_roles);
+        
+           if v_roles_json is not null AND V_USER_NAME IS NOT NULL then
+           
+             -- Add groups not already present for the user if the group is marked for syncronization
+             INSERT INTO gom_users_in_groups (USERS_IN_GROUPS_ID, USERS_IN_GROUPS_USER_ID, USERS_IN_GROUPS_USERGROUP_ID, USERS_IN_GROUPS_CREATETIME, USERS_IN_GROUPS_LASTCHANGED, USERS_IN_GROUPS_TERRITORY, USERS_IN_GROUPS_READONLY)
+              SELECT GOM_USERGROUPS_SEQ.NEXTVAL,  V_USER_NAME, USERGROUP_ID, current_timestamp, current_timestamp, NULL, 0
+              FROM GOM_USERGROUPS WHERE SYNC_WITH_SSO = 1 
+              AND USERGROUP_ID IN (
+                  SELECT USERGROUP_ID FROM GOM_USERGROUPS WHERE NVL(SYNC_WITH_SSO, 0) = 1 
+                  AND SYNC_WITH_SSO = 1 
+                  AND SYNC_WITH_SSO_GROUP_NAME IN (
+                  SELECT  js.displayName from json_table(v_roles_json FORMAT JSON, '$'
+                   columns ( 
+                     nested path '$."value"[*]'
+                  COLUMNS ( displayName VARCHAR2(2000)  PATH '$."displayName"'  DEFAULT 'Error getting group' ON ERROR)
+                          )
+                         ) as js
+                  )
+              )
+              AND USERGROUP_ID NOT IN (SELECT USERS_IN_GROUPS_USERGROUP_ID FROM GOM_USERS_IN_GROUPS WHERE USERS_IN_GROUPS_USER_ID = V_USER_NAME);
+              
+              -- Remove groups no longer present in AD and marked for synchronization
+              DELETE FROM GOM_USERS_IN_GROUPS WHERE USERS_IN_GROUPS_USER_ID = V_USER_NAME
+              AND USERS_IN_GROUPS_USERGROUP_ID IN (SELECT USERGROUP_ID FROM GOM_USERGROUPS WHERE SYNC_WITH_SSO = 1)
+              AND USERS_IN_GROUPS_USERGROUP_ID NOT IN (
+                  SELECT USERGROUP_ID FROM GOM_USERGROUPS WHERE NVL(SYNC_WITH_SSO, 0) = 1 
+                  AND SYNC_WITH_SSO_GROUP_NAME IN (
+                  SELECT  js.displayName from json_table(v_roles_json FORMAT JSON, '$'
+                   columns ( 
+                     nested path '$."value"[*]'
+                  COLUMNS ( displayName VARCHAR2(2000)  PATH '$."displayName"'  DEFAULT 'Error getting group' ON ERROR)
+                          )
+                         ) as js
+                  )
+              );
+                 
+           end if;
+           
+           exception when others then apex_debug.error('GOM_POST_AUTHENTICATION ERROR: Azure post authentication: Failed to synchronize AD groups for ' || v_user_name);
+           end;
+           
+           --------------------------------
+           -- Create token for Azure Onedrive (temp. folder) access
+           --------------------------------
+           if GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID') is not null then
+               GOM_AZURE_LOGIN (p_client => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID')), p_secret => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Secret')), p_user_login_id => V_USER_NAME);
+           end if;
+       
+          -- Make sure user name is stored in upper-case
+          APEX_CUSTOM_AUTH.SET_USER(v_user_name);  
+          
+        END IF;
+        
+        EXCEPTION WHEN OTHERS THEN 
+           apex_debug.error('ERROR: GOM_POST_AUTHENTICATION: ' || SQLERRM);
+           APEX_AUTHENTICATION.LOGOUT ( 
+           p_session_id => v('APP_SESSION'),
+           p_app_id => V('APP_ID'));   
+           
+      END;
+      
+
+  session-not-valid: 
+    redirect-to: Login Page
+
+  login-processing: 
+    post-authentication-procedure-name: GOM_POST_AUTHENTICATION
+    switch-in-session: true
+
+  real-application-security: 
+    ras-mode: Disabled
+
+- # ====== Authentication: Application Express Authentication ==
+  id: 32652702612295826437
+  identification: 
+    name: Application Express Authentication
+
+  subscription: 
+    version-number: 1
+
+  settings: 
+    type: Oracle APEX Accounts
+
+  source: 
+    pl/sql-code: |
+      PROCEDURE "GOM_POST_AUTHENTICATION_DEFAULT" 
+      IS
+       V_USER_NAME VARCHAR2(255);
+       V_CHECK_ACCOUNT NUMBER;
+      BEGIN
+      halo_ctx.set_halo_user_ctx;
+        GOM_SET_SESSION_TZ();
+      
+        V_USER_NAME := V('APP_USER');
+        SELECT COUNT(1) INTO V_CHECK_ACCOUNT 
+        FROM GOM_USERS WHERE 
+        UPPER(USER_LOGIN_ID) = V_USER_NAME 
+        AND NVL(USER_LOCKED, 0) <> 1
+        and nvl(DELETED, 0) = 0 
+        AND USER_TYPE = 1;
+          
+        IF NVL(V_CHECK_ACCOUNT, 0) = 0 THEN -- User account is not present in HALO > Logout again
+           GOM_WRITE_LOG('INFO: Invalid login attempt by ' || V('APP_USER'));
+           
+           BEGIN
+              APEX_AUTHENTICATION.LOGOUT ( 
+              p_session_id => v('APP_SESSION'),
+              p_app_id => V('APP_ID'));  
+              EXCEPTION WHEN OTHERS THEN 
+                  NULL; -- User not logged in
+           END;   
+           
+        ELSE
+                --------------------------------
+                -- Create token for Azure Onedrive (temp. folder) access
+                --------------------------------
+                if GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID') is not null then
+                    GOM_AZURE_LOGIN (p_client => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID')), p_secret => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Secret')), p_user_login_id => v('APP_USER'));
+                end if;
+        END IF;
+        
+        EXCEPTION WHEN OTHERS THEN 
+           GOM_WRITE_LOG('INFO: Invalid login attempt by ' || V('APP_USER') || sqlerrm);
+           APEX_AUTHENTICATION.LOGOUT ( 
+           p_session_id => v('APP_SESSION'),
+           p_app_id => V('APP_ID'));   
+           
+      END;
+      
+
+  session-not-valid: 
+    redirect-to: Login Page
+
+  login-processing: 
+    post-authentication-procedure-name: GOM_POST_AUTHENTICATION_DEFAULT
+    switch-in-session: false
+
+  real-application-security: 
+    ras-mode: Disabled
+
+- # ====== Authentication: LDAP Authentication =================
+  id: 36614254980182440924
+  identification: 
+    name: LDAP Authentication
+
+  subscription: 
+    version-number: 1
+
+  settings: 
+    type: LDAP Directory
+    host: sts.windows.net
+    port: 389
+    use-ssl: No SSL
+    distinguished-name-(dn)-string: 'cn=%LDAP_USER%,l=amer,dc=insife,dc=com '
+    use-exact-distinguished-name-(dn): true
+    username-escaping: Standard
+
+  session-not-valid: 
+    redirect-to: Login Page
+
+  login-processing: 
+    switch-in-session: false
+
+  real-application-security: 
+    ras-mode: Disabled
+

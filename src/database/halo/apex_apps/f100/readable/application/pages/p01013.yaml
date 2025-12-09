@@ -1,0 +1,2704 @@
+---
+# ====== Page: ICSR CASE CENTRIC REPORT ======================
+id: 1013
+identification: 
+  name: ICSR CASE CENTRIC REPORT
+  alias: ICSR-CASE-CENTRIC-REPORT
+  title: ICSR CASE CENTRIC REPORT
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1600
+  height: 1000
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Tabular report ==============================
+  id: 196431261038271059
+  identification: 
+    name: Tabular report
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: REPORT ======================================
+  id: 197245729972662255
+  identification: 
+    name: REPORT
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+          master_id,
+          (
+              SELECT
+                  master_title
+              FROM
+                  gom_process_master
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS title,
+      
+       -- CASE level 
+          (
+              SELECT
+                  c_1_1
+              FROM
+                  gom_e2br3_c
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS case_number,
+      
+          (
+              SELECT
+                  lv_charval1
+              FROM
+                  gom_lv
+              WHERE
+                      lv_refid = 500
+                  AND to_char(lv_numval1) = (
+                      SELECT
+                          ( gom_e2br3_c.c_1_3 )
+                      FROM
+                          gom_e2br3_c
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          )   AS case_type, 
+      
+          CASE
+              WHEN VALIDATE_CONVERSION(rpad(substr((
+                  SELECT
+                      c_1_4
+                  FROM
+                      gom_e2br3_c
+                  WHERE
+                          master_id = gm.master_id
+                      AND revision = gm.revision
+              ), 1, 8),
+                                            8,
+                                            '01') AS DATE,
+                              'YYYYMMDD') = 1 THEN
+                  (
+                      SELECT
+                          to_char(TO_DATE(rpad(gom_e2br3_c.c_1_4, 8, '0101'),
+                      'YYYYMMDD'))
+                      FROM
+                          gom_e2br3_c
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+              ELSE
+                  (
+                      SELECT
+                          c_1_4
+                      FROM
+                          gom_e2br3_c
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          END "INITIAL_RECEIPT_DATE",
+      
+      --(SELECT TO_DATE(rpad(GOM_E2BR3_C.C_1_4, 8,'0101'), 'YYYYMMDD') from GOM_E2BR3_C where master_id = gm.MASTER_ID and revision = gm.REVISION)  as INITIAL_RECEIPT_DATE,
+      
+          CASE
+              WHEN VALIDATE_CONVERSION(rpad(substr((
+                  SELECT
+                      c_1_5
+                  FROM
+                      gom_e2br3_c
+                  WHERE
+                          master_id = gm.master_id
+                      AND revision = gm.revision
+              ), 1, 8),
+                                            8,
+                                            '01') AS DATE,
+                              'YYYYMMDD') = 1 THEN
+                  (
+                      SELECT
+                          to_char(TO_DATE(rpad(gom_e2br3_c.c_1_5, 8, '0101'),
+                      'YYYYMMDD'))
+                      FROM
+                          gom_e2br3_c
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+              ELSE
+                  (
+                      SELECT
+                          c_1_5
+                      FROM
+                          gom_e2br3_c
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          END "LAST_RECEIPT_DATE",
+      
+      --(SELECT TO_DATE(rpad(GOM_E2BR3_C.C_1_5, 8,'0101'), 'YYYYMMDD') from GOM_E2BR3_C where master_id = gm.MASTER_ID and revision = gm.REVISION) as LAST_RECEIPT_DATE,
+          CASE
+              WHEN (
+                  SELECT
+                      LISTAGG(master_id)
+                  FROM
+                      gom_e2br3_e
+                  WHERE
+                          gom_e2br3_e.master_id = gm.master_id
+                      AND gom_e2br3_e.revision = gm.revision
+                      AND ( gom_e2br3_e.e_i_3_2a = 'true'
+                            OR gom_e2br3_e.e_i_3_2b = 'true'
+                            OR gom_e2br3_e.e_i_3_2c = 'true'
+                            OR gom_e2br3_e.e_i_3_2d = 'true'
+                            OR gom_e2br3_e.e_i_3_2e = 'true'
+                            OR gom_e2br3_e.e_i_3_2f = 'true' )
+              ) IS NOT NULL THEN
+                  'Serious'
+              ELSE
+                  'Non-Serious'
+          END AS case_seriousness, 
+      
+      --(select listagg((SELECT PT_NAME from MEDDRA_PREF_TERM PT WHERE PT_CODE = (SELECT PT_CODE FROM MEDDRA_LOW_LEVEL_TERM LLT WHERE LLT.LLT_CODE = GOM_E2BR3_E.E_I_2_1B AND LLT.MEDDRA_VERSION = NVL(GOM_E2BR3_E.E_I_2_1A, GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION) AND LLT.LANGUAGE_CODE='EN' and rownum=1)), '; ' on overflow truncate) from GOM_E2BR3_E where GOM_E2BR3_E.MASTER_ID = gm.MASTER_ID and GOM_E2BR3_E.REVISION = gm.REVISION AND (GOM_E2BR3_E.E_I_3_2C = 'true' OR GOM_E2BR3_E.E_I_3_2D = 'true' OR GOM_E2BR3_E.E_I_3_2E = 'true' OR GOM_E2BR3_E.E_I_3_2F = 'true'))  AS "Serious events (PT)", 
+      
+      -- STUDY level 
+          (
+              SELECT
+                  lv_charval1
+              FROM
+                  gom_lv
+              WHERE
+                      lv_refid = 506
+                  AND to_char(lv_numval1) = (
+                      SELECT
+                          c_5_4
+                      FROM
+                          gom_e2br3_c
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          )   AS study_type,
+      
+          (
+              SELECT
+                  c_5_3
+              FROM
+                  gom_e2br3_c
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS study_id,
+          (
+              SELECT
+                  LISTAGG(c_5_1_r_1, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  gom_e2br3_c_5_1_r
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS study_numbers,
+      
+      -- PATIENT level 
+          (
+              SELECT
+                  d_2_2a
+              FROM
+                  gom_e2br3_d
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS patient_age,
+          (
+              SELECT
+                  lv_charval2
+              FROM
+                  gom_lv
+              WHERE
+                      lv_refid = 508
+                  AND lv_charval1 = (
+                      SELECT
+                          d_2_2b
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          )   AS patient_age_unit,
+          (
+              SELECT
+                  lv_charval1
+              FROM
+                  gom_lv
+              WHERE
+                      lv_refid = 511
+                  AND to_char(lv_numval1) = (
+                      SELECT
+                          d_5
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          )   AS patient_sex,
+          (
+              SELECT
+                  d_1_1_4
+              FROM
+                  gom_e2br3_d
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS patient_subject_no,
+      
+          CASE
+              WHEN VALIDATE_CONVERSION(rpad(substr((
+                  SELECT
+                      d_2_1
+                  FROM
+                      gom_e2br3_d
+                  WHERE
+                          master_id = gm.master_id
+                      AND revision = gm.revision
+              ), 1, 8),
+                                            8,
+                                            '01') AS DATE,
+                              'YYYYMMDD') = 1 THEN
+                  (
+                      SELECT
+                          to_char(TO_DATE(rpad(gom_e2br3_d.d_2_1, 8, '0101'),
+                      'YYYYMMDD'))
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+              ELSE
+                  (
+                      SELECT
+                          d_2_1
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          END "PATIENT_DOB",
+      
+      --(select D_2_1 from GOM_E2BR3_D where master_id = gm.master_id and revision = gm.revision) as PATIENT_DOB,
+          (
+              SELECT
+                  lv_charval1
+              FROM
+                  gom_lv
+              WHERE
+                      lv_refid = 510
+                  AND to_char(lv_numval1) = (
+                      SELECT
+                          d_2_3
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          )   AS patient_age_group,
+      
+      -- (select PREGNANT from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_PREGNANCY,
+      -- CA needed to utilize to_number function.
+          (
+              SELECT
+                  LISTAGG(((
+                      SELECT
+                          llt_name
+                      FROM
+                          meddra_low_level_term llt
+                      WHERE
+                              llt.llt_code = gom_e2br3_d_7_1_r.d_7_1_r_1b
+                          AND llt.meddra_version = to_number(nvl(gom_e2br3_d_7_1_r.d_7_1_r_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                          AND llt.language_code = 'EN'
+                          AND ROWNUM = 1
+                  )),
+                          '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  gom_e2br3_d_7_1_r
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS "PATIENT_MEDICAL_HISTORY (LLT)",
+      
+          CASE
+              WHEN VALIDATE_CONVERSION(rpad(substr((
+                  SELECT
+                      d_9_1
+                  FROM
+                      gom_e2br3_d
+                  WHERE
+                          master_id = gm.master_id
+                      AND revision = gm.revision
+              ), 1, 8),
+                                            8,
+                                            '01') AS DATE,
+                              'YYYYMMDD') = 1 THEN
+                  (
+                      SELECT
+                          to_char(TO_DATE(rpad(gom_e2br3_d.d_9_1, 8, '0101'),
+                      'YYYYMMDD'))
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+              ELSE
+                  (
+                      SELECT
+                          d_9_1
+                      FROM
+                          gom_e2br3_d
+                      WHERE
+                              master_id = gm.master_id
+                          AND revision = gm.revision
+                  )
+          END "PATIENT_DATE_OF_DEATH",
+      
+      --(SELECT TO_DATE(rpad(GOM_E2BR3_D.D_9_1, 8,'0101'), 'YYYYMMDD') from GOM_E2BR3_D where master_id = gm.MASTER_ID and revision = gm.REVISION)  as PATIENT_DATE_OF_DEATH,
+        -- CA  needed to utilze to_number
+          (
+              SELECT
+                  LISTAGG(((
+                      SELECT
+                          llt_name
+                      FROM
+                          meddra_low_level_term llt
+                      WHERE
+                              llt.llt_code = gom_e2br3_d_9_2_r.d_9_2_r_1b
+                          AND llt.meddra_version =   to_number(nvl(gom_e2br3_d_9_2_r.d_9_2_r_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                          AND llt.language_code = 'EN'
+                          AND ROWNUM = 1
+                  )),
+                          '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  gom_e2br3_d_9_2_r
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS "PATIENT_DEATH_CAUSE_REPORTED (LLT)",
+      
+        -- CA  needed to utilze to_number
+          (
+              SELECT
+                  LISTAGG(((
+                      SELECT
+                          llt_name
+                      FROM
+                          meddra_low_level_term llt
+                      WHERE
+                              llt.llt_code = gom_e2br3_d_9_4_r.d_9_4_r_1b
+                          AND llt.meddra_version =    to_number(nvl(gom_e2br3_d_9_4_r.d_9_4_r_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                          AND llt.language_code = 'EN'
+                          AND ROWNUM = 1
+                  )),
+                          '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  gom_e2br3_d_9_4_r
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS "PATIENT_DEATH_CAUSE_DETERMINED (LLT)",
+      
+      --(SELECT LLT_NAME FROM MEDDRA_LOW_LEVEL_TERM LLT WHERE LLT.LLT_CODE = GOM_E2BR3_E.E_I_2_1B AND LLT.MEDDRA_VERSION = NVL(GOM_E2BR3_E.E_I_2_1A, GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION) AND LLT.LANGUAGE_CODE='EN' and rownum=1)
+      
+      --    (select MEDICAL_HISTORY from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_MEDICAL_HISTORY,
+      --    (select MEDICAL_HISTORY_HLT from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_MEDICAL_HISTORY_HLT,
+      --    (select MEDICAL_HISTORY_HLGT  from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_MEDICAL_HISTORY_HLGT,
+      --    (select DATE_OF_DEATH from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_DATE_OF_DEATH,
+      --    (select DEATH_CAUSE_REPORTED_LLT from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_DEATH_CAUSE_REPORTED_LLT,
+      --    (select DEATH_CAUSE_DETERMINED_LLT from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as PATIENT_DEATH_CAUSE_DETERMINED_LLT,
+      
+      --(select CLASSIFICATIONS from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as CASE_CLASSIFICATIONS,
+      
+      -- G.K. Products level
+          (
+              SELECT
+                  LISTAGG((
+                      CASE
+                          WHEN g.g_k_2_5 = 'Yes' THEN
+                              'Blinded'
+                          ELSE
+                              g.g_k_2_2
+                      END
+                  ), '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  view_gom_e2br3_g_k g
+              WHERE
+                      g.master_id = gm.master_id
+                  AND g.revision = gm.revision
+          )   AS "Products_as_reported", 
+      --(select distinct listagg ((gp.MASTER_TITLE || ' (' || g.G_K_1 || ')'), '; ' on overflow truncate) from GOM_PROCESS_MASTER gp, VIEW_GOM_E2BR3_G_K G WHERE gp.MASTER_ID = G.PRODUCT_ID and G.MASTER_ID = gm.MASTER_ID and G.REVISION = gm.REVISION)  AS "Products_as_coded",
+      (SELECT LISTAGG(PN, '; ' ON OVERFLOW TRUNCATE) FROM
+              (SELECT
+                      CASE
+                          WHEN VG.g_k_2_5 = 'Yes' THEN
+                              'Blinded'
+                          ELSE
+                             GMP.master_title
+                      END
+                      || ' ('
+                      || VG.g_k_1
+                      || ')' PN
+                  FROM
+                      gom_process_master GMP,
+                      view_gom_e2br3_g_k VG
+                  WHERE
+                          GMP.master_id = VG.product_id
+                      AND GMP.revision = GOM_CURRENT_PREC_REVISION (VG.master_id)
+                      AND VG.master_id = gm.master_id
+                      AND VG.revision = gm.revision
+                      )
+          )   AS "Products_as_coded",
+      
+          (
+              SELECT
+                  LISTAGG((g.g_k_2_5), '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  view_gom_e2br3_g_k g
+              WHERE
+                      g.master_id = gm.master_id
+                  AND g.revision = gm.revision
+          )   AS "Blinded?", 
+      --(select G_K_4_R_TREATMENT_DATES from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as DRUG_TREATMENT_DATES,
+      --(select G_K_4_R_TREATMENT_DURATION from VIEW_PAGE_1002_DSUR_LINE_LISTING_NO_FILTER where master_id = gm.master_id and rownum = 1) as DRUG_TREATMENT_DURATION,
+      --(SELECT LV_CHARVAL1 FROM GOM_LV WHERE LV_REFID = 515 AND to_char(LV_NUMVAL1) = (select G_K_8 from GOM_E2BR3_G_K where master_id = gm.master_id and rownum = 1)) as DRUG_ACTION_TAKEN,
+      
+      -- E. Events
+          (
+              SELECT
+                  LISTAGG(distinct pt_name, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                       gom_e2br3_e
+                  JOIN meddra_full pt ON pt.llt_code = gom_e2br3_e.e_i_2_1b
+                                         AND pt.soc_code = nvl(gom_e2br3_e.e_i_2_1b_soc_code,pt.soc_code)
+                                         AND pt.meddra_version =  to_number(nvl(gom_e2br3_e.e_i_2_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                                         AND pt.language_code = 'EN'
+              WHERE
+                      gom_e2br3_e.master_id = gm.master_id
+                  AND gom_e2br3_e.revision = gm.revision
+                  AND ( gom_e2br3_e.e_i_3_2a = 'true'
+                        OR gom_e2br3_e.e_i_3_2b = 'true' )
+          )   AS "Fatal-Life Threatening events (PT)",
+      
+          (
+              SELECT
+                  LISTAGG(distinct pt_name, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                       gom_e2br3_e
+                  JOIN meddra_full pt ON pt.llt_code = gom_e2br3_e.e_i_2_1b
+                                         AND pt.soc_code = nvl(gom_e2br3_e.e_i_2_1b_soc_code, pt.soc_code)
+                                         AND pt.meddra_version =  to_number(nvl(gom_e2br3_e.e_i_2_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' )
+                                         AND pt.language_code = 'EN'
+              WHERE
+                      gom_e2br3_e.master_id = gm.master_id
+                  AND gom_e2br3_e.revision = gm.revision
+                  AND ( gom_e2br3_e.e_i_3_2c = 'true'
+                        OR gom_e2br3_e.e_i_3_2d = 'true'
+                        OR gom_e2br3_e.e_i_3_2e = 'true'
+                        OR gom_e2br3_e.e_i_3_2f = 'true' )
+          )   AS "Serious events (PT)",
+          (
+              SELECT
+                  LISTAGG(distinct pt_name, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                       gom_e2br3_e
+                  JOIN meddra_full pt ON pt.llt_code = gom_e2br3_e.e_i_2_1b
+                                         AND pt.soc_code = nvl(gom_e2br3_e.e_i_2_1b_soc_code,pt.soc_code)
+                                         AND pt.meddra_version = to_number(nvl(gom_e2br3_e.e_i_2_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' )
+                                         AND pt.language_code = 'EN'
+              WHERE
+                      gom_e2br3_e.master_id = gm.master_id
+                  AND gom_e2br3_e.revision = gm.revision
+                  AND ( nvl(gom_e2br3_e.e_i_3_2a, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2b, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2c, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2d, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2e, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2f, 'NI') != 'true' )
+          )   AS "Non-serious events (PT)",
+          (
+              SELECT
+                  LISTAGG(distinct llt_name, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                       gom_e2br3_e
+                  JOIN meddra_full pt ON pt.llt_code = gom_e2br3_e.e_i_2_1b
+                                         AND pt.soc_code = nvl(gom_e2br3_e.e_i_2_1b_soc_code,pt.soc_code)
+                                         AND pt.meddra_version =    to_number(nvl(gom_e2br3_e.e_i_2_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                                         AND pt.language_code = 'EN'
+              WHERE
+                      gom_e2br3_e.master_id = gm.master_id
+                  AND gom_e2br3_e.revision = gm.revision
+                  AND ( gom_e2br3_e.e_i_3_2a = 'true'
+                        OR gom_e2br3_e.e_i_3_2b = 'true' )
+          )   AS "Fatal-Life Threatening events (LLT)",
+          (
+              SELECT
+                  LISTAGG(distinct llt_name, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                       gom_e2br3_e
+                  JOIN meddra_full pt ON pt.llt_code = gom_e2br3_e.e_i_2_1b
+                                         AND pt.soc_code = nvl(gom_e2br3_e.e_i_2_1b_soc_code,pt.soc_code)
+                                         AND pt.meddra_version = to_number(nvl(gom_e2br3_e.e_i_2_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                                         AND pt.language_code = 'EN'
+              WHERE
+                      gom_e2br3_e.master_id = gm.master_id
+                  AND gom_e2br3_e.revision = gm.revision
+                  AND ( gom_e2br3_e.e_i_3_2c = 'true'
+                        OR gom_e2br3_e.e_i_3_2d = 'true'
+                        OR gom_e2br3_e.e_i_3_2e = 'true'
+                        OR gom_e2br3_e.e_i_3_2f = 'true' )
+          )   AS "Serious events (LLT)",
+          (
+              SELECT
+                  LISTAGG(llt_name, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                       gom_e2br3_e
+                  JOIN meddra_full pt ON pt.llt_code = gom_e2br3_e.e_i_2_1b
+                                         AND pt.soc_code = gom_e2br3_e.e_i_2_1b_soc_code
+                                         AND pt.meddra_version = to_number(nvl(gom_e2br3_e.e_i_2_1a, global_config.get_meddra_current_version),  '999D99', 'NLS_NUMERIC_CHARACTERS = ''.,''' ) 
+                                         AND pt.language_code = 'EN'
+              WHERE
+                      gom_e2br3_e.master_id = gm.master_id
+                  AND gom_e2br3_e.revision = gm.revision
+                  AND ( nvl(gom_e2br3_e.e_i_3_2a, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2b, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2c, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2d, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2e, 'NI') != 'true'
+                        AND nvl(gom_e2br3_e.e_i_3_2f, 'NI') != 'true' )
+          )   AS "Non-serious events (LLT)", 
+      
+      --Submissions
+      --(select listagg ((gs.MASTER_TITLE || ' (' || gs.MASTER_DUEDATE || ') ' || '>' || (select o.master_title from gom_process_master o where o.master_ID = gs.MASTER_ORGENTITY_DEST_ID AND o.revision = gs.revision and rownum = 1)), '; ' on overflow truncate) from GOM_PROCESS_MASTER gs WHERE gs.MASTER_PARENT_ID = gm.MASTER_ID)  AS "Case submissions",
+      
+      --RECORD level
+       --  CASE WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED != 1 THEN 'COMPLETED'  WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED = 1 THEN 'NULLIFIED'  ELSE (SELECT (WF_TASK_NAME) FROM GOM_WF_TASKS WHERE WF_TASK_ID = (SELECT (WF_TASK_INSTANCE_TASKID) FROM GOM_WF_TASK_INSTANCE WHERE nvl(WF_TASK_INSTANCE_COMPLETED,0) != 1 AND WF_TASK_PROCESSRECORDID = gm.master_id)) END  AS "CURRENT_TASK",
+       --    (select WF_RECORDPREFIX from GOM_WF where gm.MASTER_WF_ID = GOM_WF.WF_ID) as PREFIX,
+      
+      --(select listagg (KEYWORD, '; ' on overflow truncate) from GOM_PROCESS_MASTER_X_KEYWORDS where GOM_PROCESS_MASTER_X_KEYWORDS.MASTER_ID = gm.MASTER_ID and (GOM_PROCESS_MASTER_X_KEYWORDS.CONTEXT ='TAG' OR GOM_PROCESS_MASTER_X_KEYWORDS.CONTEXT ='CASE_CLASSIFICATIONS' ))  AS "Case contains SUSAR", 
+      
+          CASE
+              WHEN ( (
+                  SELECT
+                      LISTAGG(keyword, '; ' ON OVERFLOW TRUNCATE)
+                  FROM
+                      gom_process_master_x_keywords
+                  WHERE
+                          gom_process_master_x_keywords.master_id = gm.master_id
+                      AND ( gom_process_master_x_keywords.context = 'TAG'
+                            OR gom_process_master_x_keywords.context = 'CLASSIFICATION' )
+                      AND gom_process_master_x_keywords.keyword = 'SUSAR'
+              ) ) IS NOT NULL THEN
+                  'Yes'
+              ELSE
+                  'No'
+          END AS "Case contains SUSAR",
+          (
+              SELECT
+                  keyword
+              FROM
+                  gom_process_master_x_keywords
+              WHERE
+                      gom_process_master_x_keywords.master_id = gm.master_id
+                  AND ( gom_process_master_x_keywords.context = 'PREGNANT' )
+          )   AS "Patient Pregnant",
+          (
+              SELECT
+                  LISTAGG(keyword, '; ' ON OVERFLOW TRUNCATE)
+              FROM
+                  gom_process_master_x_keywords
+              WHERE
+                      gom_process_master_x_keywords.master_id = gm.master_id
+                  AND ( gom_process_master_x_keywords.context = 'TAG'
+                        OR gom_process_master_x_keywords.context = 'CLASSIFICATION' )
+          )   AS "Keywords (Tags, Case Classifications)",
+          (
+              SELECT
+                  h_4
+              FROM
+                  gom_e2br3_h
+              WHERE
+                      master_id = gm.master_id
+                  and revision = gm.revision            
+          )   AS case_company_comment,
+          (
+              SELECT
+                  dbms_lob.substr(h_1, 3900)
+              FROM
+                  gom_e2br3_h
+              WHERE
+                      master_id = gm.master_id
+                  and revision = gm.revision
+          )   AS case_narrative,
+          (
+              SELECT
+                  master_createtime
+              FROM
+                  gom_process_master
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = 1
+          )   AS "Case Creation Time",
+          (
+              SELECT
+                  master_lastchanged
+              FROM
+                  gom_process_master
+              WHERE
+                      master_id = gm.master_id
+                  AND revision = gm.revision
+          )   AS "Case Last Modified Time",
+      	(select CHILD_CHAR255_1 from gom_process_child gc
+      	where gm.master_id = gc.child_id and gm.revision = gc.child_revision) as "EVENT_ADJUDICATION_RESULT",
+      	(select CHILD_CHAR255_2 from gom_process_child gc
+      	where gm.master_id = gc.child_id and gm.revision = gc.child_revision) as "RING_AND_MESSMER_GRADE"	
+      
+      FROM
+           gom_process_master gm
+      WHERE
+              gm.master_coreprocess = 1
+          AND gm.current_revision = 1
+      	AND gm.master_product_id is NULL  -- is case record
+         AND exists (select 'X' from func_report_list_criteria_aggr(v('P119_MASTER_ID'),0) gmf where gmf.master_id = gm.master_id and gmf.revision = gm.revision)  
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: Report number 1013
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 197245786580662255
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+
+    messages: 
+      when-no-data-found: No data found.
+      when-more-data-found: 'The maximum row count for this report is #MAX_ROW_COUNT# rows.  Please apply a filter to reduce the number of records in your query.'
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: false
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      filename: '&P1013_TITLE. (&P1013_DATE.)'
+      supplemental-text: |
+        Report: <B>&P1013_TITLE.</B> - Report version: &P1013_VERSION. -  
+        HALOPV module: &P1013_MODULE. - Extraction date: &P1013_DATE. 
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 99411723785455446
+      identification: 
+        name: Primary Report
+        alias: 979789
+
+    columns: 
+    - # ====== Column: TITLE =======================================
+      id: 24759310950890303
+      identification: 
+        column-name: TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE_TYPE ===================================
+      id: 24759493818890304
+      identification: 
+        column-name: CASE_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Case Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INITIAL_RECEIPT_DATE ========================
+      id: 24759565914890305
+      identification: 
+        column-name: INITIAL_RECEIPT_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Initial Receipt Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_RECEIPT_DATE ===========================
+      id: 24759625162890306
+      identification: 
+        column-name: LAST_RECEIPT_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Receipt Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STUDY_NUMBERS ===============================
+      id: 24759741829890307
+      identification: 
+        column-name: STUDY_NUMBERS
+        type: Plain Text
+
+      heading: 
+        heading: Study Numbers
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_AGE =================================
+      id: 24759826783890308
+      identification: 
+        column-name: PATIENT_AGE
+        type: Plain Text
+
+      heading: 
+        heading: Patient Age
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1270
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_AGE_UNIT ============================
+      id: 24759937884890309
+      identification: 
+        column-name: PATIENT_AGE_UNIT
+        type: Plain Text
+
+      heading: 
+        heading: Patient Age Unit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_MEDICAL_HISTORY (LLT) ===============
+      id: 24760055667890310
+      identification: 
+        column-name: PATIENT_MEDICAL_HISTORY (LLT)
+        type: Plain Text
+
+      heading: 
+        heading: Patient Medical History (llt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_DEATH_CAUSE_REPORTED (LLT) ==========
+      id: 24760192599890311
+      identification: 
+        column-name: PATIENT_DEATH_CAUSE_REPORTED (LLT)
+        type: Plain Text
+
+      heading: 
+        heading: Patient Death Cause Reported (llt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_DEATH_CAUSE_DETERMINED (LLT) ========
+      id: 24760293039890312
+      identification: 
+        column-name: PATIENT_DEATH_CAUSE_DETERMINED (LLT)
+        type: Plain Text
+
+      heading: 
+        heading: Patient Death Cause Determined (llt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Products_as_coded ===========================
+      id: 24760321537890313
+      identification: 
+        column-name: Products_as_coded
+        type: Plain Text
+
+      heading: 
+        heading: Products As Coded
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case contains SUSAR =========================
+      id: 24760484765890314
+      identification: 
+        column-name: Case contains SUSAR
+        type: Plain Text
+
+      heading: 
+        heading: Case Contains Susar
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Patient Pregnant ============================
+      id: 24760507604890315
+      identification: 
+        column-name: Patient Pregnant
+        type: Plain Text
+
+      heading: 
+        heading: Patient Pregnant
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Keywords (Tags, Case Classifications) =======
+      id: 24760629520890316
+      identification: 
+        column-name: Keywords (Tags, Case Classifications)
+        type: Plain Text
+
+      heading: 
+        heading: Keywords (tags, Case Classifications)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE_COMPANY_COMMENT ========================
+      id: 24760731483890317
+      identification: 
+        column-name: CASE_COMPANY_COMMENT
+        type: Plain Text
+
+      heading: 
+        heading: Case Company Comment
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Creation Time ==========================
+      id: 24760842559890318
+      identification: 
+        column-name: Case Creation Time
+        type: Plain Text
+
+      heading: 
+        heading: Case Creation Time
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1370
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Last Modified Time =====================
+      id: 24760986949890319
+      identification: 
+        column-name: Case Last Modified Time
+        type: Plain Text
+
+      heading: 
+        heading: Case Last Modified Time
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1380
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE_NARRATIVE ==============================
+      id: 42356234183667191
+      identification: 
+        column-name: CASE_NARRATIVE
+        type: Rich Text
+
+      heading: 
+        heading: Case Narrative
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1390
+        column-alignment: start
+
+      settings: 
+        format: Markdown
+
+      source: 
+        primary-key: false
+
+      enable-users-to: 
+        hide: true
+        filter: true
+        highlight: true
+
+    - # ====== Column: EVENT_ADJUDICATION_RESULT ===================
+      id: 47246288977370995
+      identification: 
+        column-name: EVENT_ADJUDICATION_RESULT
+        type: Plain Text
+
+      heading: 
+        heading: Event Adjudication Result
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1400
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RING_AND_MESSMER_GRADE ======================
+      id: 47246368795370996
+      identification: 
+        column-name: RING_AND_MESSMER_GRADE
+        type: Plain Text
+
+      heading: 
+        heading: Ring And Messmer Grade
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ID ===================================
+      id: 99332527432005910
+      identification: 
+        column-name: MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 510
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE_NUMBER =================================
+      id: 99377453462105697
+      identification: 
+        column-name: CASE_NUMBER
+        type: Plain Text
+
+      heading: 
+        heading: Case Number
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 880
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE_SERIOUSNESS ============================
+      id: 100492792271222427
+      identification: 
+        column-name: CASE_SERIOUSNESS
+        type: Plain Text
+
+      heading: 
+        heading: Case Seriousness
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 900
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STUDY_TYPE ==================================
+      id: 100492827689222428
+      identification: 
+        column-name: STUDY_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Study Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 910
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STUDY_ID ====================================
+      id: 100493002389222429
+      identification: 
+        column-name: STUDY_ID
+        type: Plain Text
+
+      heading: 
+        heading: Study Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 920
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_SEX =================================
+      id: 100493359853222433
+      identification: 
+        column-name: PATIENT_SEX
+        type: Plain Text
+
+      heading: 
+        heading: Patient Sex
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 960
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_SUBJECT_NO ==========================
+      id: 100493427682222434
+      identification: 
+        column-name: PATIENT_SUBJECT_NO
+        type: Plain Text
+
+      heading: 
+        heading: Patient Subject No
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 970
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_DOB =================================
+      id: 100493576260222435
+      identification: 
+        column-name: PATIENT_DOB
+        type: Plain Text
+
+      heading: 
+        heading: Patient Dob
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 980
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_AGE_GROUP ===========================
+      id: 100493698482222436
+      identification: 
+        column-name: PATIENT_AGE_GROUP
+        type: Plain Text
+
+      heading: 
+        heading: Patient Age Group
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 990
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PATIENT_DATE_OF_DEATH =======================
+      id: 101745710684096491
+      identification: 
+        column-name: PATIENT_DATE_OF_DEATH
+        type: Plain Text
+
+      heading: 
+        heading: Patient Date Of Death
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1040
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Products_as_reported ========================
+      id: 101746378765096497
+      identification: 
+        column-name: Products_as_reported
+        type: Plain Text
+
+      heading: 
+        heading: Products As Reported
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Blinded? ====================================
+      id: 101746585765096499
+      identification: 
+        column-name: Blinded?
+        type: Plain Text
+
+      heading: 
+        heading: Blinded?
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Fatal-Life Threatening events (PT) ==========
+      id: 101746942759096503
+      identification: 
+        column-name: Fatal-Life Threatening events (PT)
+        type: Plain Text
+
+      heading: 
+        heading: Fatal-life Threatening Events (pt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Serious events (PT) =========================
+      id: 101747075742096504
+      identification: 
+        column-name: Serious events (PT)
+        type: Plain Text
+
+      heading: 
+        heading: Serious Events (pt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Non-serious events (PT) =====================
+      id: 101747198685096505
+      identification: 
+        column-name: Non-serious events (PT)
+        type: Plain Text
+
+      heading: 
+        heading: Non-serious Events (pt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Fatal-Life Threatening events (LLT) =========
+      id: 101747217326096506
+      identification: 
+        column-name: Fatal-Life Threatening events (LLT)
+        type: Plain Text
+
+      heading: 
+        heading: Fatal-life Threatening Events (llt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Serious events (LLT) ========================
+      id: 101747318968096507
+      identification: 
+        column-name: Serious events (LLT)
+        type: Plain Text
+
+      heading: 
+        heading: Serious Events (llt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Non-serious events (LLT) ====================
+      id: 101747425713096508
+      identification: 
+        column-name: Non-serious events (LLT)
+        type: Plain Text
+
+      heading: 
+        heading: Non-serious Events (llt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: REPORT
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P1013_TITLE ==============================
+  id: 99352970553022347
+  identification: 
+    name: P1013_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Tabular report # 196431261038271059
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: ICSR CASE CENTRIC REPORT
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1013_VERSION ============================
+  id: 99353356447022348
+  identification: 
+    name: P1013_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Tabular report # 196431261038271059
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.1
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1013_MODULE =============================
+  id: 99353782160022348
+  identification: 
+    name: P1013_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Tabular report # 196431261038271059
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: ICSRs
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1013_DATE ===============================
+  id: 99354133626022348
+  identification: 
+    name: P1013_DATE
+    type: Display Only
+
+  label: 
+    label: Date
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Tabular report # 196431261038271059
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: sysdate();
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Close =======================================
+  id: 43051668696987517
+  identification: 
+    button-name: Close
+    label: Close
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-remove
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Close ===============================
+  id: 43051715339987518
+  identification: 
+    name: Close
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Close # 43051668696987517
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 43051855787987519
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: Close # 43051715339987518
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

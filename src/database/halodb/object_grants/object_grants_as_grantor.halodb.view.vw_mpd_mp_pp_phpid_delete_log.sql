@@ -1,0 +1,14 @@
+grant delete on halodb.vw_mpd_mp_pp_phpid_delete_log to halo;
+
+grant insert on halodb.vw_mpd_mp_pp_phpid_delete_log to halo;
+
+grant select on halodb.vw_mpd_mp_pp_phpid_delete_log to halo with grant option;
+
+grant select on halodb.vw_mpd_mp_pp_phpid_delete_log to interface_datamart with grant option;
+
+grant update on halodb.vw_mpd_mp_pp_phpid_delete_log to halo;
+
+
+
+
+-- sqlcl_snapshot {"hash":"c539462d7aa70b346b8f244ef8b86aab5a1bfcbd","type":"OBJECT_GRANT","name":"object_grants_as_grantor.HALODB.VIEW.VW_MPD_MP_PP_PHPID_DELETE_LOG","schemaName":"HALODB","sxml":""}

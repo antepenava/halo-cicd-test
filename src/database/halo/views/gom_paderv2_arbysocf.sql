@@ -1,0 +1,83 @@
+create or replace force editionable view halo.gom_paderv2_arbysocf (
+    json
+) as
+    select
+            json_object(
+                'SOC' value soc,
+                        'PT' value pt,
+                        'SD' value sd,
+                        'SF' value sf,
+                        'NSD' value nsd,
+                        'NSF' value nsf,
+                        'TOT' value tot,
+                        'RN' value decode(rn, 1, 1, null)
+            )
+        json
+    from
+        (
+            select
+                decode(
+                    grouping(gpb.soc),
+                    0,
+                    to_char(gpb.soc),
+                    'GRAND TOTAL'
+                )                           soc,
+                decode(
+                    grouping(gpb.pt),
+                    0,
+                    to_char(gpb.pt),
+                    decode(
+                        grouping(gpb.soc),
+                        0,
+                        'SUBTOTAL',
+                        chr(10)
+                    )
+                )                           pt,
+                count(distinct
+                    case
+                        when gpb.serious_icsr = 'Yes'
+                             and gpb.dom_foreign = 'Domestic' then
+                            gpb.icsr_id
+                    end
+                )                           sd,
+                count(distinct
+                    case
+                        when gpb.serious_icsr = 'Yes'
+                             and gpb.dom_foreign = 'Foreign' then
+                            gpb.icsr_id
+                    end
+                )                           sf,
+                count(distinct
+                    case
+                        when gpb.serious_icsr = 'No'
+                             and gpb.dom_foreign = 'Domestic' then
+                            gpb.icsr_id
+                    end
+                )                           nsd,
+                count(distinct
+                    case
+                        when gpb.serious_icsr = 'No'
+                             and gpb.dom_foreign = 'Foreign' then
+                            gpb.icsr_id
+                    end
+                )                           nsf,
+                count(distinct gpb.icsr_id) tot,
+                row_number()
+                over(partition by gpb.soc
+                     order by
+                         gpb.soc
+                )                           rn
+            from
+                gom_pader_base_view gpb
+            where
+                    gpb.is_mf = 'No'
+                and gpb.most_susp = 'Yes'
+                and gpb.pt is not null
+                and gpb.initials is null
+            group by
+                rollup(gpb.soc,
+                       gpb.pt)
+        );
+
+
+-- sqlcl_snapshot {"hash":"f97d12f640bb786dec081f7db94bbd86bfb59045","type":"VIEW","name":"GOM_PADERV2_ARBYSOCF","schemaName":"HALO","sxml":""}

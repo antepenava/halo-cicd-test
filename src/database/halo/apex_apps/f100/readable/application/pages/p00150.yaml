@@ -1,0 +1,304 @@
+---
+# ====== Page: Organizational KPI Dashboard (30 days) ========
+id: 150
+identification: 
+  name: Organizational KPI Dashboard (30 days)
+  title: Organizational KPI Dashboard (30 days)
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page shows workflow tasks that are completed within the past 30 days. The number shown for each process/country shows the percentage of tasks that are completed as expected (e.g. not completed late and with no route-back).
+
+regions: 
+- # ====== Region: Heatmap (Past 30 days - Percentage of complet
+  id: 136286015562762771
+  identification: 
+    name: Heatmap (Past 30 days - Percentage of completed tasks on-time an without route-back)
+    type: PL/SQL Dynamic Content [Legacy]
+
+  source: 
+    pl/sql-code: |
+      declare
+         html CLOB;
+         html_size NUMBER;
+         current_pos NUMBER;
+         next_pos NUMBER;
+         html_delim varchar2(10):= '</td>';
+      begin
+        html := GOM_GENERATE_KPI_HEATMAP_TASKS_ORG();
+        html_size := length(html);
+        current_pos := 1;
+        next_pos := instr(html, html_delim, current_pos);
+        while next_pos > 0 and current_pos > 0 and current_pos < next_pos
+         loop
+          next_pos := next_pos + length(html_delim);
+          sys.htp.p(substr(html, current_pos, next_pos - current_pos + length(html_delim)));
+          current_pos := next_pos;
+          next_pos := instr(html, html_delim, current_pos);
+        end loop;  
+      end;
+      
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P150_CHECKACCESS
+    value: TRUE
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+- # ====== Region: About the dashboard =========================
+  id: 137203423142844971
+  identification: 
+    name: About the dashboard
+    type: Static Content
+
+  source: 
+    html-code: |
+      To uptimize system performance, the country KPI dashboard is refreshed with new data every 15 minutes. New data may therefore not be immediately visible.
+      
+      The dashboard will only show numbers for your subscribed territories and processes (Global Admin will be able to see all data).
+      
+      Dashboard KPIs can be defined on both workflow- and Task level - if task level KPIs are not configured, workflow level KPIs will be used.
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: BreadCrumbs =================================
+  id: 69415912387190659008
+  identification: 
+    name: BreadCrumbs
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+page-items: 
+- # ====== Page Item: P150_CHECKACCESS =========================
+  id: 28159099372100474
+  identification: 
+    name: P150_CHECKACCESS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Heatmap (Past 30 days - Percentage of completed tasks on-time an without route-back) # 136286015562762771
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+dynamic-actions: 
+- # ====== Dynamic Action: CheckAccess =========================
+  id: 28164902892230885
+  identification: 
+    name: CheckAccess
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item != Value
+    item: P150_CHECKACCESS
+    value: TRUE
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 28165281717230889
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Please make sure that you have access to the dashboard (if you have access, the link you have used might need to be configured with an access token - please contact you system admin for more details)
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: CheckAccess # 28164902892230885
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Colorcode ===========================
+  id: 63870143222251662
+  identification: 
+    name: Colorcode
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 63870625756251662
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: Colorcode # 63870143222251662
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

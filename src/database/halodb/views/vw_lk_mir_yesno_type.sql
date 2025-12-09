@@ -1,0 +1,19 @@
+create or replace force editionable view halodb.vw_lk_mir_yesno_type (
+    yesno_type_id,
+    yesno_type_code,
+    yesno_type_name,
+    last_modified
+) as
+    select
+        lk.lv_numval1                            as yesno_type_id,
+        lk.lv_charval2                           as yesno_type_code,
+        lk.lv_charval1                           as yesno_type_name,
+        nvl(lk.lv_lastchanged, lk.lv_createtime) as last_modified
+    from
+        halodb.gom_lv lk
+    where
+            lk.lv_refid = 179
+        and lk.entity_id = 1;
+
+
+-- sqlcl_snapshot {"hash":"765ee41aa621c69931ee6e0f7dec519eab730426","type":"VIEW","name":"VW_LK_MIR_YESNO_TYPE","schemaName":"HALODB","sxml":""}

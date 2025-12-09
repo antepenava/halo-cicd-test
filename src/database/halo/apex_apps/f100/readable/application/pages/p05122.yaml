@@ -1,0 +1,2937 @@
+---
+# ====== Page: Data collection program details ===============
+id: 5122
+identification: 
+  name: Data collection program details
+  alias: DATA-COLLECTION-PROGRAM-DETAILS
+  title: Data collection program details
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1200
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+
+read-only: 
+  type: Expression
+  language: PL/SQL
+  pl/sql-expression: |
+    GOM_PROCESS_LOCK_STATE(:P5122_CHILD_ID, :P5122_CHILD_REVISION, null, 2, NULL) = 1
+    AND :P5122_CHILD_ID IS NOT NULL
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: Products ====================================
+  id: 98972042285309389
+  identification: 
+    name: Products
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Data Collection Program Details # 427036070364081535
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Territories =================================
+  id: 165869273589698271
+  identification: 
+    name: Territories
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Data Collection Program Details # 427036070364081535
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: nvl(GOM_GET_COMMON_PROFILE_VALUE('Display fields','Data collection programs > Territories'), 'Show')  <> 'Hide'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Migrated Data ===============================
+  id: 226983734155692783
+  identification: 
+    name: Migrated Data
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Data Collection Program Details # 427036070364081535
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: Data migrated during the Go-Live of HALOPV. Do not use for records created in HALO
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Countries ===================================
+  id: 276166687682962278
+  identification: 
+    name: Countries
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select Gxt_territory_id, rowid, Gxt_id
+      from GOM_PROCESS_MASTER_X_TERRITORY
+      where Gxt_MASTER_ID = :P5122_CHILD_ID
+      and GXT_REVISION = :P5122_CHILD_REVISION
+
+  layout: 
+    sequence: 10
+    parent-region: Territories # 165869273589698271
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 276167085474962282
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 276186510859129232
+      identification: 
+        name: Primary Report
+        alias: 984324
+
+    columns: 
+    - # ====== Column: GXT_ID ======================================
+      id: 99864119000944548
+      identification: 
+        column-name: GXT_ID
+        type: Hidden
+
+      heading: 
+        heading: Gxt Id
+
+      layout: 
+        sequence: 20
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: GXT_TERRITORY_ID ============================
+      id: 99864572059944549
+      identification: 
+        column-name: GXT_TERRITORY_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: TERRITORIES # 36757946854939215512
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: ROWID =======================================
+      id: 99864938915944550
+      identification: 
+        column-name: ROWID
+        type: Link
+
+      heading: 
+        heading: Remove
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: "javascript:$s('P5122_TERRITORY_TO_DELETE',#GXT_ID#);"
+        link-text: <span class="fa fa-trash"></span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: false
+        highlight: false
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Metadata ====================================
+  id: 303421348325656816
+  identification: 
+    name: Metadata
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Data Collection Program Details # 427036070364081535
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 421458294149332362
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Data Collection Program Details =============
+  id: 427036070364081535
+  identification: 
+    name: Data Collection Program Details
+    type: Region Display Selector
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P5122_CHILD_ID, :P5122_CHILD_REVISION, null, 2, NULL) = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      mode: View Single Region
+      display-region-icons: false
+      include-'show-all': true
+      remember-selection: By Session
+
+page-items: 
+- # ====== Page Item: P5122_LOCAL_ODCS_IDENTIFIER ==============
+  id: 91602114762773622
+  identification: 
+    name: P5122_LOCAL_ODCS_IDENTIFIER
+    type: Text Field
+
+  label: 
+    label: Local ODCS Identifier
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 10
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_7
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: If available, enter a local ODCS Number provided by Commercial
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_ODCS_OWNER =========================
+  id: 91603006301773622
+  identification: 
+    name: P5122_ODCS_OWNER
+    type: Text Field
+
+  label: 
+    label: ODCS Owner
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 100
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Name of the ODCS Owner
+    help-text: The ODCS owner is the person who is responsible for the conduct of the program. The ODCS owner is the responsible contact person for the ODCS program and the person who will be able to provide the additional information and answer questions about the ODCS and the relevant processes (eg, for audits and inspections). For example, the Medical Director responsible for a PSP or a ComDev employee with responsibility for an MRP.
+
+- # ====== Page Item: P5122_ODCS_OWNER_EMAIL ===================
+  id: 91603944996773623
+  identification: 
+    name: P5122_ODCS_OWNER_EMAIL
+    type: Text Field
+
+  label: 
+    label: ODCS Owner Email
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 110
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_3
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Email Address of the ODCS Owner
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_NUMBER_OF_PARTICIPANTS =============
+  id: 91604872120773623
+  identification: 
+    name: P5122_NUMBER_OF_PARTICIPANTS
+    type: Number Field
+
+  label: 
+    label: Number of Participants
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 120
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_MECHANISM_OF_DATA_COLLECTION =======
+  id: 91605752104773624
+  identification: 
+    name: P5122_MECHANISM_OF_DATA_COLLECTION
+    type: Select List
+
+  label: 
+    label: Mechanism of Data Collection
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 140
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MECHANISM_OF_DATA_COLLECTION # 86733135046426010
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_MECHANISM_OF_DATA_COLLECTION_OTHER =
+  id: 91606640847773624
+  identification: 
+    name: P5122_MECHANISM_OF_DATA_COLLECTION_OTHER
+    type: Text Field
+
+  label: 
+    label: Other Mechanism of Data Collection
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 150
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 5
+    new-column: true
+    column-span: 5
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_4
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_RESPONDENT_TYPES ===================
+  id: 91607566537773624
+  identification: 
+    name: P5122_RESPONDENT_TYPES
+    type: Popup LOV
+
+  label: 
+    label: Respondent Types
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 130
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: RESPONDENT_TYPES # 86685597760029483
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_5
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: ' '
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_PVA_NUMBER =========================
+  id: 91608761042773625
+  identification: 
+    name: P5122_PVA_NUMBER
+    type: Text Field
+
+  label: 
+    label: Migrated PVA Number
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 10
+    region: Migrated Data # 226983734155692783
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_6
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_MIGRATED_PRODUCTS ==================
+  id: 91609652033773625
+  identification: 
+    name: P5122_MIGRATED_PRODUCTS
+    type: Text Field
+
+  label: 
+    label: Migrated Products
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 20
+    region: Migrated Data # 226983734155692783
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_MIGRATED_SERVICE_PROVIDERS =========
+  id: 91610553665773625
+  identification: 
+    name: P5122_MIGRATED_SERVICE_PROVIDERS
+    type: Text Field
+
+  label: 
+    label: Migrated Products
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: Migrated Data # 226983734155692783
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_1_HELP.'
+
+- # ====== Page Item: P5122_CHILD_ID ===========================
+  id: 91611724133773626
+  identification: 
+    name: P5122_CHILD_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_CHILD_UNIQUE_ID ====================
+  id: 91612144934773626
+  identification: 
+    name: P5122_CHILD_UNIQUE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_UNIQUE_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_CHILD_SEQUENCE_NO ==================
+  id: 91612551055773626
+  identification: 
+    name: P5122_CHILD_SEQUENCE_NO
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_SEQUENCE_NO
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_CHILD_REVISION =====================
+  id: 91612995726773626
+  identification: 
+    name: P5122_CHILD_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_CHILD_CURRENT_REVISION =============
+  id: 91613342319773626
+  identification: 
+    name: P5122_CHILD_CURRENT_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CURRENT_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_ACTION_ID ==========================
+  id: 91613717499773626
+  identification: 
+    name: P5122_ACTION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P5122_ACTION_ID
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_RETURN_PAGE ========================
+  id: 91614127102773627
+  identification: 
+    name: P5122_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_RETURN_PAGE_MASTER_ID ==============
+  id: 91614510367773627
+  identification: 
+    name: P5122_RETURN_PAGE_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_RETURN_PAGE_ITEM_ID ================
+  id: 91614946967773627
+  identification: 
+    name: P5122_RETURN_PAGE_ITEM_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Metadata # 303421348325656816
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_TYPE ===============================
+  id: 91615375732773627
+  identification: 
+    name: P5122_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Button_region # 421458294149332362
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P5122_CHILD_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_TITLE ==============================
+  id: 91615768408773627
+  identification: 
+    name: P5122_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Button_region # 421458294149332362
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P5122_CHILD_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_STATUS =============================
+  id: 99841478196628237
+  identification: 
+    name: P5122_STATUS
+    type: Popup LOV
+
+  label: 
+    label: Status
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SITESPROGRAMS STATUS # 82720036998632291
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_3
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Status') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_3_HELP.'
+
+- # ====== Page Item: P5122_OBJECTIVE ==========================
+  id: 99842248886629441
+  identification: 
+    name: P5122_OBJECTIVE
+    type: Textarea
+
+  label: 
+    label: Program objective
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 30
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+    height: 3
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Program objective') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_CHAR4000_1_HELP.'
+
+- # ====== Page Item: P5122_SP_HANDLING_ORGENTITY_TYPE =========
+  id: 99843098243631320
+  identification: 
+    name: P5122_SP_HANDLING_ORGENTITY_TYPE
+    type: Select List
+
+  label: 
+    label: Activity owned by
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: PROGRAMME_OWNER_TYPE # 35704937130608894
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_8
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Activity owned by') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_8_HELP.'
+
+- # ====== Page Item: P5122_SP_HANDLING_ORGENTITY ==============
+  id: 99843826026632856
+  identification: 
+    name: P5122_SP_HANDLING_ORGENTITY
+    type: Popup LOV
+
+  label: 
+    label: Responsible organizational unit
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: PROGRAM_OWNER_P5122 # 102481397945254982
+    display-extra-values: false
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P5122_SP_HANDLING_ORGENTITY_TYPE
+    items-to-submit: 
+    - P5122_SP_HANDLING_ORGENTITY_TYPE
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_7
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Responsible organisational unit') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_NUM_7_HELP.'
+
+- # ====== Page Item: P5122_SP_DEPARTMENT ======================
+  id: 99844609274634783
+  identification: 
+    name: P5122_SP_DEPARTMENT
+    type: Text Field
+
+  label: 
+    label: Department name
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 90
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_20
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Department name') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_CHAR255_20_HELP.'
+
+- # ====== Page Item: P5122_SP_STARTDATE =======================
+  id: 99845443589637138
+  identification: 
+    name: P5122_SP_STARTDATE
+    type: Date Picker
+
+  label: 
+    label: Start date (initiated)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 40
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_DATE_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Start date (initiated)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: dd-Mon-yyyy (i.e. 12-Jan-2019)
+    help-text: '&P5122_CHILD_DATE_1_HELP.'
+
+- # ====== Page Item: P5122_SP_ENDDATE_EXPECTED ================
+  id: 99846238005638850
+  identification: 
+    name: P5122_SP_ENDDATE_EXPECTED
+    type: Date Picker
+
+  label: 
+    label: End date (expected)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 50
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_DATE_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'End date (expected)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_DATE_2_HELP.'
+
+- # ====== Page Item: P5122_SP_ENDDATE_ACTUAL ==================
+  id: 99847025301640437
+  identification: 
+    name: P5122_SP_ENDDATE_ACTUAL
+    type: Date Picker
+
+  label: 
+    label: End date (actual)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 60
+    region: Data Collection Program Details # 427036070364081535
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_DATE_3
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'End date (actual)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_DATE_3_HELP.'
+
+- # ====== Page Item: P5122_PRODUCT_FAMILIES ===================
+  id: 99847860537642020
+  identification: 
+    name: P5122_PRODUCT_FAMILIES
+    type: Popup LOV
+
+  label: 
+    label: Product group(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 10
+    region: Products # 98972042285309389
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_PRODUCT_FAMILIES # 32528123791391364
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Product group(s)') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_CHAR4000_2_HELP.'
+
+- # ====== Page Item: P5122_PRODUCTS ===========================
+  id: 99848652476643261
+  identification: 
+    name: P5122_PRODUCTS
+    type: Popup LOV
+
+  label: 
+    label: Product
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Products # 98972042285309389
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT PRODUCT || ' (' || FAMILY || ')' a, PRODUCT_ID b FROM VIEW_SUBSCRIBED_PRODUCTS_WITH_FAMILY_FILTER
+      WHERE 
+      FAMILY_ID IN (select regexp_substr(v('P5122_PRODUCT_FAMILIES'),'[^:]+', 1, level) from dual connect by regexp_substr(v('P5122_PRODUCT_FAMILIES'), '[^:]+', 1, level) is not null )
+       OR v('P5122_PRODUCT_FAMILIES') is null
+       ORDER BY PRODUCT ASC
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P5122_PRODUCT_FAMILIES
+    items-to-submit: 
+    - P5122_PRODUCT_FAMILIES
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_3
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 5122, p_workflow_id => 241, p_item_name => 'Product') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P5122_CHILD_CHAR4000_3_HELP.'
+
+- # ====== Page Item: P5122_NEWTERRITORY =======================
+  id: 99863483266944543
+  identification: 
+    name: P5122_NEWTERRITORY
+    type: Popup LOV
+
+  label: 
+    label: Add country
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Territories # 165869273589698271
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_TERRITORIES # 40398704205814223361
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5122_TERRITORY_TO_DELETE ================
+  id: 99865738928944552
+  identification: 
+    name: P5122_TERRITORY_TO_DELETE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Countries # 276166687682962278
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 91599849130773621
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Button_region # 421458294149332362
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: CREATE ======================================
+  id: 91600299969773621
+  identification: 
+    button-name: CREATE
+    label: Create form
+
+  layout: 
+    sequence: 20
+    region: Button_region # 421458294149332362
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P119_MASTER_ID, :P119_REVISION, null, 2, NULL) = 0
+      AND :P5122_CHILD_ID IS NULL
+
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 91600695207773621
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Read Only
+
+  layout: 
+    sequence: 50
+    region: Button_region # 421458294149332362
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Page/Region is Read Only
+
+- # ====== Button: GOBACK ======================================
+  id: 91601031435773621
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 60
+    region: Button_region # 421458294149332362
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:&P5122_RETURN_PAGE.:&SESSION.::&DEBUG.:RP,&P5122_RETURN_PAGE.:&P5122_RETURN_PAGE_ITEM_ID.:&P5122_RETURN_PAGE_MASTER_ID.'
+      page: '&P5122_RETURN_PAGE.'
+      clear-cache: RP,&P5122_RETURN_PAGE.
+      values: 
+        &p5122_return_page_item_id.: '&P5122_RETURN_PAGE_MASTER_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P5122_RETURN_PAGE
+
+- # ====== Button: CLOSE =======================================
+  id: 91601429801773622
+  identification: 
+    button-name: CLOSE
+    label: Return
+
+  layout: 
+    sequence: 70
+    region: Button_region # 421458294149332362
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID,P119_REVISION:&P5122_CHILD_ID.,&P5122_CHILD_REVISION.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P5122_CHILD_ID.'
+        p119_revision: '&P5122_CHILD_REVISION.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P5122_RETURN_PAGE
+
+dynamic-actions: 
+- # ====== Dynamic Action: Check Access ========================
+  id: 91618157701773628
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P5122_CHILD_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 91618620921773628
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 91618157701773628
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 91619148111773629
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 91618157701773628
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Help ================================
+  id: 91619547681773629
+  identification: 
+    name: Help
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_DISABLED # 91600695207773621
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 91620042804773629
+    identification: 
+      action: Alert
+
+    settings: 
+      message: |
+        The record is in read-only state. This can be caused by several things:
+        
+        - The workflow task is configured to lock the record (either in the current step or on completion)
+        - Your subscribed role for the current process is marked as read-only
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Help # 91619547681773629
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: OTHER ===============================
+  id: 91620424243773629
+  identification: 
+    name: OTHER
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5122_MECHANISM_OF_DATA_COLLECTION
+
+  client-side-condition: 
+    type: Item = Value
+    item: P5122_MECHANISM_OF_DATA_COLLECTION
+    value: 102434
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 91620941537773629
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P5122_MECHANISM_OF_DATA_COLLECTION_OTHER
+
+    execution: 
+      sequence: 10
+      event: OTHER # 91620424243773629
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 91621416293773629
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P5122_MECHANISM_OF_DATA_COLLECTION_OTHER
+
+    execution: 
+      sequence: 10
+      event: OTHER # 91620424243773629
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: AddTerritory ========================
+  id: 99867571588950692
+  identification: 
+    name: AddTerritory
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5122_NEWTERRITORY
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 99867982984950694
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        DECLARE
+           resultString varchar2(2000);
+           singleLovValueNum NUMBER;
+           lovs    apex_t_varchar2;
+        BEGIN
+        
+         lovs := apex_string.split (:P5122_NEWTERRITORY, ':');
+          for i in 1..lovs.count LOOP
+        
+             #OWNER#.GOM_PROCESS_MASTER_X_TERRITORY_ADD(
+             p_TERRITORY_ID =>   lovs(i),
+             p_MASTER_ID =>   :P5122_CHILD_ID
+             );
+        
+          End loop; 
+        
+        END;
+      items-to-submit: 
+      - P5122_NEWTERRITORY
+
+    execution: 
+      sequence: 10
+      event: AddTerritory # 99867571588950692
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 99868413884950695
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Countries # 276166687682962278
+
+    execution: 
+      sequence: 20
+      event: AddTerritory # 99867571588950692
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: DeleteTerritory =====================
+  id: 99868854478954582
+  identification: 
+    name: DeleteTerritory
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5122_TERRITORY_TO_DELETE
+
+  actions: 
+  - # ====== Action: Confirm =====================================
+    id: 99869261284954583
+    identification: 
+      action: Confirm
+
+    settings: 
+      message: Please confirm that you want to delete the selected territory?
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: DeleteTerritory # 99868854478954582
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 99869737450954583
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: 'delete from gom_process_master_x_territory where gxt_id = :P5122_TERRITORY_TO_DELETE;'
+      items-to-submit: 
+      - P5122_TERRITORY_TO_DELETE
+
+    execution: 
+      sequence: 30
+      event: DeleteTerritory # 99868854478954582
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 99870217584954583
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Countries # 276166687682962278
+
+    execution: 
+      sequence: 40
+      event: DeleteTerritory # 99868854478954582
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: AuditLog ===================================
+  id: 91616141880773627
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_PROCESS_CHILD_AUD_PROC(P_MASTER_ID => :P5122_CHILD_ID);
+      End;
+
+  execution: 
+    sequence: 60
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Create new records =========================
+  id: 91616583219773628
+  identification: 
+    name: Create new records
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P5122_CHILD_UNIQUE_ID is null then
+              select :P119_MASTER_ID, :P119_REVISION, :P119_CURRENT_REVISION, GOM_PROCESS_CHILD_UNIQUE_ID_SEQ.NEXTVAL, GOM_PROCESS_CHILD_SEQUENCE_NO_SEQ.NEXTVAL
+                into :P5122_CHILD_ID, :P5122_CHILD_REVISION, :P5122_CHILD_CURRENT_REVISION, :P5122_CHILD_UNIQUE_ID, :P5122_CHILD_SEQUENCE_NO
+                from sys.dual;
+              GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :P119_MASTER_ID, P_PAGE_ID => V('APP_PAGE_ID'), P_CHILD_UNIQUE_ID => :P5122_CHILD_UNIQUE_ID, P_CHILD_SEQUENCE_NO => :P5122_CHILD_SEQUENCE_NO );
+          end if;
+      end;
+
+  execution: 
+    sequence: 20
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: CheckMasterID ==============================
+  id: 91616936066773628
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Make sure that the ID actually exists in the child record.
+      -- If not then the ID sent to the page is overwritten with null, to force creation of a new PK
+      begin
+        select CHILD_UNIQUE_ID into :P5122_CHILD_UNIQUE_ID
+        from GOM_PROCESS_CHILD where CHILD_ID = :P5122_CHILD_ID AND CHILD_REVISION = NVL(:P5122_CHILD_REVISION, GOM_CURRENT_PREC_REVISION(:P5122_CHILD_ID)) AND PAGE_ID = :APP_PAGE_ID;
+        exception when no_data_found then 
+           :P5122_CHILD_ID := NULL;
+           :P5122_CHILD_UNIQUE_ID := NULL;
+           :P5122_CHILD_REVISION := NULL;
+           :P5122_CHILD_CURRENT_REVISION := NULL;   
+      end;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Fetch Row from GOM_PROCESS_CHILD ===========
+  id: 91617317118773628
+  identification: 
+    name: Fetch Row from GOM_PROCESS_CHILD
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P5122_CHILD_UNIQUE_ID
+
+  execution: 
+    sequence: 30
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process Row of GOM_CHILD ===================
+  id: 91617740549773628
+  identification: 
+    name: Process Row of GOM_CHILD
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P5122_CHILD_UNIQUE_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is NOT contained in Value
+    value: DELETE
+

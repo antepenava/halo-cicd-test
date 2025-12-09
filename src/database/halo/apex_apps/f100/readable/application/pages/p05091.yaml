@@ -1,0 +1,730 @@
+---
+# ====== Page: Daily Compliance ==============================
+id: 5091
+identification: 
+  name: Daily Compliance
+  alias: DAILY-COMPLIANCE
+  title: Daily Compliance
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Reports =====================================
+  id: 793920750864296523
+  identification: 
+    name: Reports
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Daily Compliance: Allocate Input Verification
+  id: 835727766497459795
+  identification: 
+    name: 'Daily Compliance: Allocate Input Verification'
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT  '<ahref="http://prdasm10.sentinel.mhra.gsi.gov.uk:7868/adrcasefolderprd10/casefolder.do?caseId='||proc.MASTER_ID||'">'||proc.MASTER_ID||'</a>' "ADR No.",
+              (SELECT WF_TASK_INSTANCE_LOGIN_USER_ID
+                  FROM gom_wf_task_instance
+                  WHERE wf_task_instance_id IN
+                          ((SELECT MIN (wf_task_instance_id)
+                              FROM gom_wf_task_instance
+                              WHERE     PROCESS_RECORD_REVISION =
+                                      proc.revision
+                                  AND WF_TASK_PROCESSRECORDID =
+                                      proc.master_id))) "Created By",
+              CONCAT(CONCAT(proc.MASTER_ID, '-'), proc.revision) "ADR Number/Version",
+              null as "ADROIT",
+              to_char(to_date(C.C_1_4, 'yyyymmdd'), 'dd/mm/yyyy') "Date Received",
+              TO_CHAR(proc.MASTER_CREATETIME, 'dd/mm/yyyy') "Case Created",
+              tasks.WF_TASK_NAME "Current Step Name",
+              CASE
+                  WHEN rep.C_2_R_4 = 1 THEN 'Physician'
+                  WHEN rep.C_2_R_4 = 2 THEN 'Pharmacist'
+                  WHEN rep.C_2_R_4 = 3 THEN 'Other health professional'
+                  WHEN rep.C_2_R_4 = 4 THEN 'Lawyer'
+                  WHEN rep.C_2_R_4 = 5 THEN 'Consumer or other non health professional'
+                  ELSE 'nullFlavor: UNK'
+              END "Rep. Qualification",
+              CONCAT(CONCAT(rep.C_2_R_3, ' - '), 
+                  CASE
+                      WHEN c.C_1_3 = 1 THEN 'Spontaneous'
+                      WHEN c.C_1_3 = 2 THEN 'Report from study'
+                      WHEN c.C_1_3 = 3 THEN 'Other'
+                      WHEN c.C_1_3 = 4 THEN 'Unavailable'
+                      ELSE 'Unspecified' END ) "Case Description",
+              ROUND(proc.MASTER_DUEDATE - CURRENT_DATE,0) "Days Left"
+      
+      FROM HALO.GOM_PROCESS_MASTER proc
+      
+      JOIN HALO.GOM_E2BR3_C                   c
+        ON c.MASTER_ID                        = proc.MASTER_ID
+       AND c.REVISION                         = proc.REVISION
+      JOIN HALO.GOM_E2BR3_C_2_R               rep
+        ON rep.MASTER_ID                      = proc.MASTER_ID
+       AND rep.REVISION                       = proc.REVISION
+      JOIN HALO.GOM_WF_TASK_INSTANCE          taskinst
+        ON taskinst.WF_TASK_PROCESSRECORDID   = proc.MASTER_ID
+       AND taskinst.PROCESS_RECORD_REVISION   = proc.REVISION
+      JOIN HALO.GOM_WF_TASKS                  tasks
+        ON tasks.WF_TASK_ID                   = taskinst.WF_TASK_INSTANCE_TASKID
+      WHERE proc.current_revision             = 1
+      
+
+  layout: 
+    sequence: 390
+    parent-region: Reports # 793920750864296523
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5091_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 835727876846459796
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 835746553383468054
+      identification: 
+        name: Primary Report
+        alias: 1019529
+
+    columns: 
+    - # ====== Column: ADR No. =====================================
+      id: 103381804421314302
+      identification: 
+        column-name: ADR No.
+        type: Plain Text
+
+      heading: 
+        heading: Adr No.
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Created By ==================================
+      id: 103382294603314302
+      identification: 
+        column-name: Created By
+        type: Plain Text
+
+      heading: 
+        heading: Created By
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ADR Number/Version ==========================
+      id: 103382664328314302
+      identification: 
+        column-name: ADR Number/Version
+        type: Plain Text
+
+      heading: 
+        heading: Adr Number&#x2F;version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ADROIT ======================================
+      id: 103383011249314302
+      identification: 
+        column-name: ADROIT
+        type: Plain Text
+
+      heading: 
+        heading: Adroit
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date Received ===============================
+      id: 103383493797314303
+      identification: 
+        column-name: Date Received
+        type: Plain Text
+
+      heading: 
+        heading: Date Received
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Created ================================
+      id: 103383822840314303
+      identification: 
+        column-name: Case Created
+        type: Plain Text
+
+      heading: 
+        heading: Case Created
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current Step Name ===========================
+      id: 103384216320314303
+      identification: 
+        column-name: Current Step Name
+        type: Plain Text
+
+      heading: 
+        heading: Current Step Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Rep. Qualification ==========================
+      id: 103384622329314304
+      identification: 
+        column-name: Rep. Qualification
+        type: Plain Text
+
+      heading: 
+        heading: Rep. Qualification
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Description ============================
+      id: 103385071942314304
+      identification: 
+        column-name: Case Description
+        type: Plain Text
+
+      heading: 
+        heading: Case Description
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Days Left ===================================
+      id: 103385443738314304
+      identification: 
+        column-name: Days Left
+        type: Plain Text
+
+      heading: 
+        heading: Days Left
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5091_ACCESS_TOKEN =======================
+  id: 103381152228314301
+  identification: 
+    name: P5091_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Reports # 793920750864296523
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+

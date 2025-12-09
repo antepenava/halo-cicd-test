@@ -1,0 +1,1781 @@
+---
+# ====== Page: lidocaine drug ================================
+id: 5005
+identification: 
+  name: lidocaine drug
+  alias: LIDOCAINE-DRUG
+  title: lidocaine drug
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: LISTAGG of 1st REPORT =======================
+  id: 345033516924575660
+  identification: 
+    name: LISTAGG of 1st REPORT
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select GOM_E2BR3_G_K.MASTER_ID as "REFERENCE_NUMBER",
+      
+      (SELECT LISTAGG(GOM_E2BR3_G_K_2_3_R.G_K_2_3_R_1, ', ') WITHIN GROUP (ORDER BY GOM_E2BR3_G_K_2_3_R.G_K_2_3_R_1)
+          FROM GOM_E2BR3_G_K_2_3_R WHERE GOM_E2BR3_G_K_2_3_R.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID GROUP BY GOM_E2BR3_G_K.MASTER_ID) "Drug_Ingredients",
+      
+      (SELECT LISTAGG(GOM_E2BR3_G_K.G_K_2_2, ', ') WITHIN GROUP (ORDER BY GOM_E2BR3_G_K.G_K_2_2)
+          FROM GOM_E2BR3_G_K WHERE GOM_E2BR3_G_K_2_3_R.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID GROUP BY GOM_E2BR3_G_K.MASTER_ID) "Drug_Name",
+      
+      (SELECT LISTAGG(GOM_E2BR3_G_K_4_R.G_K_4_R_8, ', ') WITHIN GROUP (ORDER BY GOM_E2BR3_G_K_4_R.G_K_4_R_8)
+          FROM GOM_E2BR3_G_K_4_R WHERE GOM_E2BR3_G_K_4_R.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID GROUP BY GOM_E2BR3_G_K.MASTER_ID) "Dosage_Information",
+      
+      (SELECT LISTAGG(GOM_LV.LV_CHARVAL1, ', ') WITHIN GROUP (ORDER BY GOM_LV.LV_CHARVAL1)
+          FROM GOM_LV WHERE GOM_E2BR3_G_K_4_R.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID
+                                   and GOM_LV.LV_NUMVAL1 = GOM_E2BR3_G_K_4_R.G_K_4_R_10_1 GROUP BY GOM_E2BR3_G_K.MASTER_ID) "Drug_Route",
+      
+      (SELECT LISTAGG(GOM_E2BR3_G_K_9_I.G_K_9_I_1, ', ') WITHIN GROUP (ORDER BY GOM_E2BR3_G_K_9_I.G_K_9_I_1)
+          FROM GOM_E2BR3_G_K_9_I WHERE GOM_E2BR3_G_K_9_I.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID GROUP BY GOM_E2BR3_G_K.MASTER_ID) "Reaction",
+      
+      (SELECT LISTAGG(GOM_E2BR3_G_K_9_I.G_K_9_I_2_R_3, ', ') WITHIN GROUP (ORDER BY GOM_E2BR3_G_K_9_I.G_K_9_I_2_R_3)
+          FROM GOM_E2BR3_G_K_9_I WHERE GOM_E2BR3_G_K_9_I.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID GROUP BY GOM_E2BR3_G_K.MASTER_ID) "Reaction_outcome",
+          
+          (GOM_E2BR3_G_K_9_I.G_K_9_I_3_2A - GOM_E2BR3_G_K_9_I.G_K_9_I_3_1A) as "Reaction_onset" ,
+          LLT.LLT_CODE as "Medical_history",
+          EXTRACT(YEAR FROM GOM_E2BR3_C.C_1_2) as "TIME_YEAR",
+          CASE 
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'min' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'minutes' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'h' then 1
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'days' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'Day' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'd' then GOM_E2BR3_G_K_4_R.G_K_4_R_6A
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'weeks' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'wk' then 7*GOM_E2BR3_G_K_4_R.G_K_4_R_6A
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'months' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'mo' then 30*GOM_E2BR3_G_K_4_R.G_K_4_R_6A
+          END as Treatment_duration
+       from GOM_E2BR3_G_K_9_I GOM_E2BR3_G_K_9_I,
+          GOM_E2BR3_E GOM_E2BR3_E,
+          GOM_E2BR3_G_K_4_R GOM_E2BR3_G_K_4_R,
+          GOM_E2BR3_G_K_2_3_R GOM_E2BR3_G_K_2_3_R,
+          GOM_E2BR3_G_K GOM_E2BR3_G_K,
+          GOM_LV GOM_LV,
+          GOM_E2BR3_D_7_1_R GOM_E2BR3_D_7_1_R,
+          MEDDRA_LOW_LEVEL_TERM LLT,
+          GOM_E2BR3_C GOM_E2BR3_C
+       where GOM_E2BR3_G_K.MASTER_ID=GOM_E2BR3_G_K_2_3_R.MASTER_ID
+          and GOM_E2BR3_G_K.REVISION=GOM_E2BR3_G_K_2_3_R.REVISION
+          and GOM_E2BR3_G_K_4_R.MASTER_ID=GOM_E2BR3_G_K_2_3_R.MASTER_ID
+          and GOM_E2BR3_G_K_2_3_R.REVISION=GOM_E2BR3_G_K_4_R.REVISION
+          and GOM_E2BR3_G_K_4_R.REVISION=GOM_E2BR3_E.REVISION
+          and GOM_E2BR3_G_K_4_R.MASTER_ID=GOM_E2BR3_E.MASTER_ID
+          and GOM_E2BR3_E.REVISION=GOM_E2BR3_G_K_9_I.REVISION
+          and GOM_E2BR3_E.MASTER_ID=GOM_E2BR3_G_K_9_I.MASTER_ID
+          and GOM_E2BR3_G_K.REVISION  = 1
+          and GOM_LV.LV_REFID = 522
+          and to_char(GOM_LV.LV_NUMVAL1) = GOM_E2BR3_G_K_4_R.G_K_4_R_10_1
+          and GOM_E2BR3_D_7_1_R.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID
+          and GOM_E2BR3_D_7_1_R.REVISION = GOM_E2BR3_G_K.REVISION
+          and LLT.LLT_CODE = GOM_E2BR3_D_7_1_R.D_7_1_R_1B
+          AND LLT.MEDDRA_VERSION = NVL(GOM_E2BR3_E.E_I_2_1A, GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION)
+          AND LLT.LANGUAGE_CODE='EN'
+          and GOM_E2BR3_C.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID
+          and GOM_E2BR3_C.REVISION = GOM_E2BR3_G_K.REVISION
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 345033636942575661
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 286963557093436803
+      identification: 
+        name: Primary Report
+        alias: 1019021
+
+    columns: 
+    - # ====== Column: REFERENCE_NUMBER ============================
+      id: 103330632372290476
+      identification: 
+        column-name: REFERENCE_NUMBER
+        type: Plain Text
+
+      heading: 
+        heading: Reference Number
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug_Ingredients ============================
+      id: 103331049590290476
+      identification: 
+        column-name: Drug_Ingredients
+        type: Plain Text
+
+      heading: 
+        heading: Drug Ingredients
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug_Name ===================================
+      id: 103331435089290476
+      identification: 
+        column-name: Drug_Name
+        type: Plain Text
+
+      heading: 
+        heading: Drug Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Dosage_Information ==========================
+      id: 103331849972290476
+      identification: 
+        column-name: Dosage_Information
+        type: Plain Text
+
+      heading: 
+        heading: Dosage Information
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug_Route ==================================
+      id: 103332252348290477
+      identification: 
+        column-name: Drug_Route
+        type: Plain Text
+
+      heading: 
+        heading: Drug Route
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction ====================================
+      id: 103332679877290477
+      identification: 
+        column-name: Reaction
+        type: Plain Text
+
+      heading: 
+        heading: Reaction
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction_outcome ============================
+      id: 103333088555290477
+      identification: 
+        column-name: Reaction_outcome
+        type: Plain Text
+
+      heading: 
+        heading: Reaction Outcome
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction_onset ==============================
+      id: 103333473981290477
+      identification: 
+        column-name: Reaction_onset
+        type: Plain Text
+
+      heading: 
+        heading: Reaction Onset
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Medical_history =============================
+      id: 103333849626290478
+      identification: 
+        column-name: Medical_history
+        type: Plain Text
+
+      heading: 
+        heading: Medical History
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TIME_YEAR ===================================
+      id: 103334229204290478
+      identification: 
+        column-name: TIME_YEAR
+        type: Plain Text
+
+      heading: 
+        heading: Time Year
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TREATMENT_DURATION ==========================
+      id: 103334660830290478
+      identification: 
+        column-name: TREATMENT_DURATION
+        type: Plain Text
+
+      heading: 
+        heading: Treatment Duration
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: LISTAGG of 1st REPORT
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: UK Spontaneous Cases of the use of Lidocaine 
+  id: 402168377282538636
+  identification: 
+    name: UK Spontaneous Cases of the use of Lidocaine Oral Gels in under 18's
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select GOM_E2BR3_G_K_2_3_R.G_K_2_3_R_1 as "Drug_Ingredients",
+          GOM_E2BR3_G_K.G_K_2_2 as "Drug_Name",
+          GOM_E2BR3_G_K_4_R.G_K_4_R_8 as "Dosage_Information",
+          GOM_LV.LV_CHARVAL1 as "Drug_Route",
+          GOM_E2BR3_G_K_9_I.G_K_9_I_1 as "Reaction",
+          GOM_E2BR3_G_K_9_I.G_K_9_I_2_R_3 as "Reaction_outcome",
+          (GOM_E2BR3_G_K_9_I.G_K_9_I_3_2A - GOM_E2BR3_G_K_9_I.G_K_9_I_3_1A) as "Reaction_onset" ,
+          LLT.LLT_CODE as "Medical_history",
+          EXTRACT(YEAR FROM GOM_E2BR3_C.C_1_2) as "TIME_YEAR",
+          CASE 
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'min' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'minutes' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'h' then 1
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'days' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'Day' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'd' then GOM_E2BR3_G_K_4_R.G_K_4_R_6A
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'weeks' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'wk' then 7*GOM_E2BR3_G_K_4_R.G_K_4_R_6A
+              when GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'months' or GOM_E2BR3_G_K_4_R.G_K_4_R_6B = 'mo' then 30*GOM_E2BR3_G_K_4_R.G_K_4_R_6A
+          END as Treatment_duration
+       from GOM_E2BR3_G_K_9_I GOM_E2BR3_G_K_9_I,
+          GOM_E2BR3_E GOM_E2BR3_E,
+          GOM_E2BR3_G_K_4_R GOM_E2BR3_G_K_4_R,
+          GOM_E2BR3_G_K_2_3_R GOM_E2BR3_G_K_2_3_R,
+          GOM_E2BR3_G_K GOM_E2BR3_G_K,
+          GOM_LV GOM_LV,
+          GOM_E2BR3_D_7_1_R GOM_E2BR3_D_7_1_R,
+          MEDDRA_LOW_LEVEL_TERM LLT,
+          GOM_E2BR3_C GOM_E2BR3_C
+       where GOM_E2BR3_G_K.MASTER_ID=GOM_E2BR3_G_K_2_3_R.MASTER_ID
+          and GOM_E2BR3_G_K.REVISION=GOM_E2BR3_G_K_2_3_R.REVISION
+          and GOM_E2BR3_G_K_4_R.MASTER_ID=GOM_E2BR3_G_K_2_3_R.MASTER_ID
+          and GOM_E2BR3_G_K_2_3_R.REVISION=GOM_E2BR3_G_K_4_R.REVISION
+          and GOM_E2BR3_G_K_4_R.REVISION=GOM_E2BR3_E.REVISION
+          and GOM_E2BR3_G_K_4_R.MASTER_ID=GOM_E2BR3_E.MASTER_ID
+          and GOM_E2BR3_E.REVISION=GOM_E2BR3_G_K_9_I.REVISION
+          and GOM_E2BR3_E.MASTER_ID=GOM_E2BR3_G_K_9_I.MASTER_ID
+          and GOM_E2BR3_G_K.REVISION  = 1
+          and GOM_LV.LV_REFID = 522
+          and to_char(GOM_LV.LV_NUMVAL1) = GOM_E2BR3_G_K_4_R.G_K_4_R_10_1
+          and GOM_E2BR3_D_7_1_R.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID
+          and GOM_E2BR3_D_7_1_R.REVISION = GOM_E2BR3_G_K.REVISION
+          and LLT.LLT_CODE = GOM_E2BR3_D_7_1_R.D_7_1_R_1B
+          AND LLT.MEDDRA_VERSION = NVL(GOM_E2BR3_E.E_I_2_1A, GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION)
+          AND LLT.LANGUAGE_CODE='EN'
+          and GOM_E2BR3_C.MASTER_ID = GOM_E2BR3_G_K.MASTER_ID
+          and GOM_E2BR3_C.REVISION = GOM_E2BR3_G_K.REVISION
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 402168447018538637
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 286961618303436602
+      identification: 
+        name: Primary Report
+        alias: 1019068
+
+    columns: 
+    - # ====== Column: Reaction ====================================
+      id: 103335744280290479
+      identification: 
+        column-name: Reaction
+        type: Plain Text
+
+      heading: 
+        heading: Reaction
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug_Ingredients ============================
+      id: 103336176060290479
+      identification: 
+        column-name: Drug_Ingredients
+        type: Plain Text
+
+      heading: 
+        heading: Drug Ingredients
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug_Name ===================================
+      id: 103336540792290479
+      identification: 
+        column-name: Drug_Name
+        type: Plain Text
+
+      heading: 
+        heading: Drug Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Dosage_Information ==========================
+      id: 103336984401290479
+      identification: 
+        column-name: Dosage_Information
+        type: Plain Text
+
+      heading: 
+        heading: Dosage Information
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction_outcome ============================
+      id: 103337326333290480
+      identification: 
+        column-name: Reaction_outcome
+        type: Plain Text
+
+      heading: 
+        heading: Reaction Outcome
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug_Route ==================================
+      id: 103337714317290480
+      identification: 
+        column-name: Drug_Route
+        type: Plain Text
+
+      heading: 
+        heading: Drug Route
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction_onset ==============================
+      id: 103338146817290480
+      identification: 
+        column-name: Reaction_onset
+        type: Plain Text
+
+      heading: 
+        heading: Reaction Onset
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Medical_history =============================
+      id: 103338506350290480
+      identification: 
+        column-name: Medical_history
+        type: Plain Text
+
+      heading: 
+        heading: Medical History
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TIME_YEAR ===================================
+      id: 103338947447290481
+      identification: 
+        column-name: TIME_YEAR
+        type: Plain Text
+
+      heading: 
+        heading: Time Year
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TREATMENT_DURATION ==========================
+      id: 103339312033290481
+      identification: 
+        column-name: TREATMENT_DURATION
+        type: Plain Text
+
+      heading: 
+        heading: Treatment Duration
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: UK Spontaneous Cases of the use of Lidocaine Oral Gels in under 18's
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Age_group ===================================
+  id: 403241528988406950
+  identification: 
+    name: Age_group
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      Select AGE_GROUP, Count(AGE_GROUP) as Total_count from 
+      (SELECT 
+      CASE 
+          WHEN LV_NUMVAL2 < 1 THEN '<1 Year'
+          WHEN LV_NUMVAL2 >= 1  and LV_NUMVAL2 < 2 THEN '1 to 2 years'
+          WHEN LV_NUMVAL2 >= 2  and LV_NUMVAL2 < 6 THEN '2 to 6 years'
+          WHEN LV_NUMVAL2 >= 6  and LV_NUMVAL2 < 12 THEN '6 to 12 years'
+          WHEN LV_NUMVAL2 >= 12  and LV_NUMVAL2 < 18 THEN '12 to 18 years'
+          ELSE 'More than 18'
+      END as AGE_GROUP
+      FROM HALO.GOM_LV L, GOM_E2BR3_D G
+      WHERE L.LV_REFID = 510
+            and G.D_2_3 = L.LV_NUMVAL1
+            and LV_NUMVAL2 < 18
+      ) Age
+      group by AGE_GROUP
+      order by Total_count
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 403241619672406951
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 286962296686436793
+      identification: 
+        name: Primary Report
+        alias: 1019083
+
+    columns: 
+    - # ====== Column: AGE_GROUP ===================================
+      id: 103340409440290482
+      identification: 
+        column-name: AGE_GROUP
+        type: Plain Text
+
+      heading: 
+        heading: Age Group
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 103340882058290482
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Age_group
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Gender ======================================
+  id: 403241907470406954
+  identification: 
+    name: Gender
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      Select LV_CHARVAL1 as Gender, Count(LV_CHARVAL1) as Total_count
+      FROM HALO.GOM_LV L, GOM_E2BR3_D G
+      WHERE L.LV_REFID = 511
+            and G.D_2_3 = L.LV_NUMVAL1
+      group by LV_CHARVAL1
+      order by Total_count
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 403242069662406955
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 286962892779436798
+      identification: 
+        name: Primary Report
+        alias: 1019098
+
+    columns: 
+    - # ====== Column: GENDER ======================================
+      id: 103341928424290482
+      identification: 
+        column-name: GENDER
+        type: Plain Text
+
+      heading: 
+        heading: Gender
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 103342379468290482
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Gender
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+

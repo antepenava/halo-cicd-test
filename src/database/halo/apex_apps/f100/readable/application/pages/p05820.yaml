@@ -1,0 +1,1664 @@
+---
+# ====== Page: Local Implementation Plan Report ==============
+id: 5820
+identification: 
+  name: Local Implementation Plan Report
+  alias: LOCAL-IMPLEMENTATION-PLAN-REPORT
+  title: Local Implementation Plan Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #custreport .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles t-fht-thead
+    {
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles th#notes1, th#notes2, th#notes3, th#notes4,        
+    td[headers="notes1"], td[headers="notes2"] , td[headers="notes3"] , td[headers="notes4"]  {  
+      min-width: 20em;  
+    }  
+    
+    .irCustomStyles td
+    {
+     max-width: 25em;
+     text-align:left;
+     vertical-align: top;
+     border: 1px solid lightgrey;
+    }
+    
+    .irCustomStyles th
+    {
+     border: 1px solid lightgrey;
+     overflow: auto !important;
+    }
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: LIMP information ============================
+  id: 286162672827692176
+  identification: 
+    name: LIMP information
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      decode(limp_c.CHILD_CHAR255_6,null,fam_prd.families,'EDR') as PRODUCT_FAMILY,
+      decode(limp_c.CHILD_CHAR255_6,null,fam_prd.products,limp_c.CHILD_CHAR255_6) as PRODUCT,
+      limp_m.master_id as HALO_ID,
+      limp_m.revision as HALO_REVISION,
+      limp_m.master_title LIMP_TITLE,
+      (select vt.type from view_master_types vt where limp_m.master_type = vt.type_id and vt.wf_id = limp_m.master_wf_id) as LIMP_TYPE,
+      (select t.TERRITORIES from VIEW_MASTER_TERRITORIES t where limp_m.master_id = t.MASTER_ID and limp_m.revision = t.revision) as LIMP_TERRITORY,
+      (select l.lv_charval1 from gom_lv l where limp_c.CHILD_NUM_2 = l.lv_numval1 and l.lv_refid = 102651) as LIMP_TARGET_GROUP,
+      (select l.lv_charval1 from gom_lv l where limp_c.CHILD_NUM_3 = l.lv_numval1 and l.lv_refid = 102699) || decode(limp_c.CHILD_NUM_3,102701,': ' || limp_c.CHILD_CHAR255_1)  as LIMP_DURATION,
+      --((select l.lv_charval1 from gom_lv l where limp_c.CHILD_NUM_5 = l.lv_numval1 and l.lv_refid = 102690) || CASE WHEN limp_c.child_char255_3 IS NULL THEN ' ' ELSE ': ' || limp_c.child_char255_3 END) as LIMP_DISTRIBUTION_METHOD,
+      case when limp_c.CHILD_NUM_4 >=1 then
+      '1. ' || decode(limp_c.CHILD_NUM_26,1,'Paper-based',2,'Instructor led training',3,'Electronical',4,'Web-based',5,'Other','no channel selected') || ' - ' 
+      || nvl((select l.lv_charval1 from gom_lv l where limp_c.CHILD_NUM_5 = l.lv_numval1 and l.lv_refid = 102690),'no distribution method selected')
+      end 
+      ||
+      case when limp_c.CHILD_NUM_4 >=2 then
+      chr(13) ||
+      '2. ' || decode(limp_c.CHILD_NUM_27,1,'Paper-based',2,'Instructor led training',3,'Electronical',4,'Web-based',5,'Other','no channel selected') || ' - ' 
+      || nvl((select l.lv_charval1 from gom_lv l where limp_c.CHILD_NUM_8 = l.lv_numval1 and l.lv_refid = 102690),'no distribution method selected')
+      end 
+      ||
+      case when limp_c.CHILD_NUM_4 >=3 then
+      chr(13) ||
+      '3. ' || decode(limp_c.CHILD_NUM_28,1,'Paper-based',2,'Instructor led training',3,'Electronical',4,'Web-based',5,'Other','no channel selected') || ' - ' 
+      || nvl((select l.lv_charval1 from gom_lv l where limp_c.CHILD_NUM_9 = l.lv_numval1 and l.lv_refid = 102690),'no distribution method selected')
+      end 
+      distr_channel_method,
+      --limp_c.child_char255_2 as DISTRIBUTION_CHANNEL,
+      /*(Select listagg(distinct lv_dch.disp,':') within group (order by SPLIT_DCH.DCH_ID) 
+          from (SELECT COLUMN_VALUE DCH_ID FROM TABLE(apex_string.split(limp_c.child_char255_2,':'))) SPLIT_DCH
+         ,(select 'Paper-based' disp, 1 ret from dual
+           union all
+           select 'Instructor led training' disp, 2 ret from dual
+           union all
+           select 'Electronical' disp, 3 ret from dual
+           union all
+           select 'Web-based' disp, 4 ret from dual
+           union all
+           select 'Other' disp, 5 ret from dual) lv_dch
+         where SPLIT_DCH.DCH_ID = lv_dch.ret
+      ) DISTRIBUTION_CHANNEL,*/
+      limp_c.CHILD_CHAR255_4 LOCAL_MAT_VERSION,
+      limp_c.CHILD_CHAR255_5 LOCAL_MAT_VERSION_DATE,
+      limp_c.CHILD_DATE_2 SUBMISSION_DATE,
+      decode(limp_c.CHILD_NUM_6,0,'Not Applicable',1,'Approved',2,'Rejected') CA_DECISION,
+      limp_c.CHILD_DATE_3 CA_DECISION_DATE,
+      limp_c.CHILD_DATE_4 PLANNED_DATE,
+      limp_c.CHILD_DATE_5 ACTUAL_START_DATE,
+      limp_goals.GOAL_ID, 
+      limp_goals.GOAL_TITLE,
+      limp_goals.GOAL_TYPE,
+      limp_goals.GOAL_TARGET_NO,
+      limp_goals.GOAL_TARGET_ITEM,
+      limp_goals.GOAL_PLANNED_DATE,
+      limp_goals.ACHIEVE_LAST_Q,
+      limp_goals.CONT_MONITOR
+      from gom_process_master limp_m
+      left join gom_process_child limp_c on limp_m.master_id = limp_c.child_id and limp_m.revision = limp_c.child_revision and limp_c.page_id = 5811
+      left join (
+      select
+      limp_master_id,
+      limp_revision,
+      listagg(fam_title,chr(13)) families,
+      listagg(products,chr(13)) products
+      from (
+      select 
+      limp_master_id,
+      limp_revision,
+      rtrim(fam_title,'Family') fam_title,--fam_title,
+      case when min(prod_restriction) = 0 then 'all products' 
+      else 
+      (select listagg(m_products.master_title,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp,
+      gom_process_master_linked_records lr_fam_prd, 
+      gom_process_master m_products,
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk
+      where lr_limp_armm.linked_master_id = limp_master_id --m_limp.master_id
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and lr_fam_prd.master_id = fam_master_id--m_fam.master_id
+      and lr_fam_prd.revision = fam_revision--m_fam.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = m_risk.master_id
+      and gxp.GXP_REVISION = m_risk.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0) 
+      end products
+      from
+      (select distinct
+      m_limp.master_id limp_master_id,
+      m_limp.revision limp_revision,
+      m_fam.master_title fam_title,
+      m_fam.master_id fam_master_id,
+      m_fam.revision fam_revision,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = m_fam.master_id
+      and lr_fam_prd.revision = m_fam.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = m_risk.master_id
+      and gxp.GXP_REVISION = m_risk.revision)
+      )>0 then '1' else '0' end prod_restriction
+      from 
+      gom_process_master m_limp,
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk,
+      gom_process_master_linked_records lr_risk_fam,
+      gom_process_master m_fam
+      where m_limp.current_revision = 1
+      and nvl(m_limp.master_deactivated, 0) = 0
+      and m_limp.master_wf_id = 2528--limp_wf_id
+      and lr_limp_armm.linked_master_id = m_limp.master_id
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and m_risk.master_id = lr_risk_fam.linked_master_id
+      and lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      order by m_limp.master_id,m_fam.master_title) limp_fam_restr
+      group by limp_master_id,
+      limp_revision,
+      fam_master_id,
+      fam_revision,
+      fam_title
+      order by 1,2,3
+      )
+      group by 
+      limp_master_id,
+      limp_revision
+      ) fam_prd on limp_m.master_id = fam_prd.limp_master_id and limp_m.revision = fam_prd.limp_revision
+      left join (select c_5811.child_id,c_5811.child_revision, 
+      1 GOAL_ID, 
+      c_5811.CHILD_CHAR255_11 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_11,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_12 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_13) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_6 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_1,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      decode(c_5812.CHILD_NUM_3,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 1
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      2 GOAL_ID, 
+      c_5811.CHILD_CHAR255_14 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_14,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_15 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_16) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_7 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_4,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      decode(c_5812.CHILD_NUM_6,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 2
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      3 GOAL_ID, 
+      c_5811.CHILD_CHAR255_17 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_17,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_18 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_19) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_8 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_7,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      decode(c_5812.CHILD_NUM_9,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 3
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      4 GOAL_ID, 
+      c_5811.CHILD_CHAR255_20 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_20,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_21 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_22) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_9 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_10,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      decode(c_5812.CHILD_NUM_12,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 4
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      5 GOAL_ID, 
+      c_5811.CHILD_CHAR255_23 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_23,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_24 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_25) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_10 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_13,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      decode(c_5812.CHILD_NUM_15,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 5
+      ) limp_goals on limp_m.master_id = limp_goals.child_id and limp_m.revision = limp_goals.child_revision
+      where limp_m.master_wf_id = 2528 and limp_m.current_revision = 1 and nvl(limp_m.master_deactivated,0)=0
+      order by limp_m.master_id,limp_goals.GOAL_ID
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: custreport
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5820_REPORT
+    value: 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 288345744165646027
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 288379428099793230
+      identification: 
+        name: Primary Report
+        alias: 667633
+
+    columns: 
+    - # ====== Column: HALO_REVISION ===============================
+      id: 79066414388783272
+      identification: 
+        column-name: HALO_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Halo Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LOCAL_MAT_VERSION ===========================
+      id: 79066818216783273
+      identification: 
+        column-name: LOCAL_MAT_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: Local Material Version No.
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LOCAL_MAT_VERSION_DATE ======================
+      id: 79067209502783273
+      identification: 
+        column-name: LOCAL_MAT_VERSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Local Material Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SUBMISSION_DATE =============================
+      id: 79067604889783273
+      identification: 
+        column-name: SUBMISSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CA_DECISION =================================
+      id: 79068075568783274
+      identification: 
+        column-name: CA_DECISION
+        type: Plain Text
+
+      heading: 
+        heading: CA Decision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CA_DECISION_DATE ============================
+      id: 79068414899783274
+      identification: 
+        column-name: CA_DECISION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: CA Decision Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PLANNED_DATE ================================
+      id: 79068855024783275
+      identification: 
+        column-name: PLANNED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Planned start date of execution
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_ID =====================================
+      id: 79069301398783275
+      identification: 
+        column-name: GOAL_ID
+        type: Plain Text
+
+      heading: 
+        heading: 'Goal #'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_TITLE ==================================
+      id: 79069625758783276
+      identification: 
+        column-name: GOAL_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Goal Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_TYPE ===================================
+      id: 79070088308783276
+      identification: 
+        column-name: GOAL_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Goal Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_TARGET_NO ==============================
+      id: 79070460619783276
+      identification: 
+        column-name: GOAL_TARGET_NO
+        type: Plain Text
+
+      heading: 
+        heading: Goal Target No.
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_TARGET_ITEM ============================
+      id: 79070828465783276
+      identification: 
+        column-name: GOAL_TARGET_ITEM
+        type: Plain Text
+
+      heading: 
+        heading: Goal Target Item
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_PLANNED_DATE ===========================
+      id: 79071227568783277
+      identification: 
+        column-name: GOAL_PLANNED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Planned Completion Date (Goal)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ACHIEVE_LAST_Q ==============================
+      id: 79071640382783277
+      identification: 
+        column-name: ACHIEVE_LAST_Q
+        type: Plain Text
+
+      heading: 
+        heading: Achievement Last Quarter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONT_MONITOR ================================
+      id: 79072019604783277
+      identification: 
+        column-name: CONT_MONITOR
+        type: Plain Text
+
+      heading: 
+        heading: Continue Monitoring?
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_FAMILY ==============================
+      id: 79072435283783278
+      identification: 
+        column-name: PRODUCT_FAMILY
+        type: Plain Text
+
+      heading: 
+        heading: Product Family
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#PRODUCT_FAMILY#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT =====================================
+      id: 79072870497783278
+      identification: 
+        column-name: PRODUCT
+        type: Plain Text
+
+      heading: 
+        heading: Product
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#PRODUCT#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TITLE ==================================
+      id: 79073257073783279
+      identification: 
+        column-name: LIMP_TITLE
+        type: Link
+
+      heading: 
+        heading: Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#HALO_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#HALO_ID#'
+
+        link-text: '#LIMP_TITLE#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_ID =====================================
+      id: 79073665326783279
+      identification: 
+        column-name: HALO_ID
+        type: Plain Text
+
+      heading: 
+        heading: HALO ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TYPE ===================================
+      id: 79074027437783279
+      identification: 
+        column-name: LIMP_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TERRITORY ==============================
+      id: 79074412240783280
+      identification: 
+        column-name: LIMP_TERRITORY
+        type: Plain Text
+
+      heading: 
+        heading: Territory
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TARGET_GROUP ===========================
+      id: 79074868744783280
+      identification: 
+        column-name: LIMP_TARGET_GROUP
+        type: Plain Text
+
+      heading: 
+        heading: Target Group
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_DURATION ===============================
+      id: 79075295970783280
+      identification: 
+        column-name: LIMP_DURATION
+        type: Plain Text
+
+      heading: 
+        heading: Duration of aRMM execution
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DISTR_CHANNEL_METHOD ========================
+      id: 79075519992783280
+      identification: 
+        column-name: DISTR_CHANNEL_METHOD
+        type: Plain Text
+
+      heading: 
+        heading: aRMM distribution channel/method
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#DISTR_CHANNEL_METHOD#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ACTUAL_START_DATE ===========================
+      id: 79075948467783281
+      identification: 
+        column-name: ACTUAL_START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Actual start date of execution
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: LIMP information
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 288346083797646030
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5820_REPORT =============================
+  id: 79077771857783283
+  identification: 
+    name: P5820_REPORT
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Main # 288346083797646030
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5820_REPORT_TITLE =======================
+  id: 79078131093783283
+  identification: 
+    name: P5820_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Main # 288346083797646030
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Download ====================================
+  id: 79077326167783283
+  identification: 
+    button-name: Download
+    label: Download Reports
+
+  layout: 
+    sequence: 10
+    region: Main # 288346083797646030
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5825:&SESSION.::&DEBUG.::P5825_PAGE:5820'
+      page: 5825 # Download Report
+      values: 
+        p5825_page: 5820
+
+    warn-on-unsaved-changes: Do Not Check
+

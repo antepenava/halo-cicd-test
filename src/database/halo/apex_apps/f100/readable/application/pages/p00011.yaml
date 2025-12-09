@@ -1,0 +1,576 @@
+---
+# ====== Page: Investigator access ===========================
+id: 11
+identification: 
+  name: Investigator access
+  title: Investigator access
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Is Public
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-meta-tags: false
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Download links ==============================
+  id: 92573702017747340
+  identification: 
+    name: Download links
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |2
+         select GOM_S3_PRESIGNED_URL(key, 1) URL, substr(key, instr(key, '/', 1, 4) + 1, length(key)) label from ( 
+                  select xt."Key" key from gom_process_master, 
+                    xmltable(xmlnamespaces(default 'http://s3.amazonaws.com/doc/2006-03-01/') ,'ListBucketResult/Contents' 
+                      passing ( 
+                       SYS.XMLTYPE.CREATEXML(GOM_S3_LISTOBJECTS(Gom_Get_Common_Profile_Value('S3 Integration', 'S3_PROCESSREC_FOLDER') || '/' || GET_UNIQUE_KEY(:P11_MASTER_ID) || '/'))) 
+                  COLUMNS  
+                       "Key" varchar2(4000) PATH 'Key') xt 
+              where (master_id = :P11_MASTER_ID)  
+              and nvl(master_deactivated, 0) = 0 
+              and current_revision = 1 
+              )
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: VALID_BURN_LINK
+    value: 1
+
+  read-only: 
+    type: Always
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 92573901058747342
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 10
+
+    messages: 
+      when-no-data-found: The record do not have any attachments
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 92635319397705859
+      identification: 
+        name: Primary Report
+        alias: 665534
+
+    columns: 
+    - # ====== Column: URL =========================================
+      id: 92573961358747343
+      identification: 
+        column-name: URL
+        type: Hidden
+
+      heading: 
+        heading: Url
+
+      layout: 
+        sequence: 10
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: LABEL =======================================
+      id: 92574068930747344
+      identification: 
+        column-name: LABEL
+        type: Link
+
+      heading: 
+        heading: Reports available for download
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: '#URL#'
+        link-text: '#LABEL#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+page-items: 
+- # ====== Page Item: P11_ENTITY_ID ============================
+  id: 42356484899667193
+  identification: 
+    name: P11_ENTITY_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Download links # 92573702017747340
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P11_MASTER_ID ============================
+  id: 92574196354747345
+  identification: 
+    name: P11_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Download links # 92573702017747340
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_GET_INSTANCE_MASTER_ID(:P11_TASK_INSTANCE_ID)'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P11_TASK_INSTANCE_ID =====================
+  id: 92574257861747346
+  identification: 
+    name: P11_TASK_INSTANCE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Download links # 92573702017747340
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P11_USER_NAME ============================
+  id: 92574507488747348
+  identification: 
+    name: P11_USER_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Download links # 92573702017747340
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P11_BURN_LINK ============================
+  id: 92574627502747349
+  identification: 
+    name: P11_BURN_LINK
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Download links # 92573702017747340
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P11_ERROR_MSG ============================
+  id: 92574872423747352
+  identification: 
+    name: P11_ERROR_MSG
+    type: Display Only
+
+  label: 
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P11_ERROR_MSG
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P11_NOTIFICATION =========================
+  id: 92575041412747354
+  identification: 
+    name: P11_NOTIFICATION
+    type: Display Only
+
+  label: 
+    label: Notification
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Download links # 92573702017747340
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+processes: 
+- # ====== Process: CheckAccess ================================
+  id: 92574391155747347
+  identification: 
+    name: CheckAccess
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Declare
+         l_valid_burn_link number := 0;
+         l_valid_burn_link_id number := 0;
+         l_valid_Account number;
+         l_expire_burnlink number;
+         l_user_email VARCHAR2(255);
+         l_user_type NUMBER;
+         
+      begin
+      
+            -- Multi-tenant logic
+            begin
+              if :P11_ENTITY_ID is null then 
+                  :P11_ERROR_MSG := 'The burn link did not contain a valid tenant (Entity ID). Please contact your system administrator.';
+                  return;
+              else
+                   halo_ctx.set_context(p_name => 'halo_entity_id', p_value => :P11_ENTITY_ID);
+              end if;
+            end;
+      
+          begin
+            l_expire_burnlink := to_number(GOM_GET_COMMON_PROFILE_VALUE('Burn links', 'Expire (days)'));
+            if l_expire_burnlink is null then l_expire_burnlink := 1; 
+                                           end if; -- Default is 1 day                                                                
+            exception when others then 
+                                           l_expire_burnlink := 1; -- Default (catch if a non-valid value is configured in system configurations)
+          end;
+      
+          SELECT COUNT(1) INTO l_valid_Account 
+            FROM GOM_USERS WHERE 
+            UPPER(USER_LOGIN_ID) = :P11_USER_NAME 
+            AND NVL(USER_LOCKED, 0) <> 1
+            AND NVL(DELETED, 0) = 0
+            AND USER_TYPE in (1,3); -- Only normal users or light users;
+      
+            IF NVL(l_valid_Account, 0) = 0 THEN -- User account is not present in HALO > Logout again
+                :P11_ERROR_MSG := 'The user account is not valid (it might be deleted or locked)';
+      
+            ELSE -- Valid account > Check burn link
+        
+               begin -- Select will fail if no valid burn link is present
+                 select 1, id into l_valid_burn_link, l_valid_burn_link_id          
+                 from GOM_BURN_LINKS where HASH = gom_encrypt(:P11_BURN_LINK || :P11_USER_NAME || TO_CHAR(:P11_TASK_INSTANCE_ID)) and USED is null
+                 and (created + l_expire_burnlink) >= current_date
+                 ;
+               end;
+      
+               -------------------------
+               -- Valid
+               -------------------------
+               if l_valid_burn_link = 1 then 
+                 
+                 null;
+                 :VALID_BURN_LINK := 1;
+                 :BURN_LINK_USER := :P11_USER_NAME;
+      
+                     -- Log user in!  
+                  APEX_CUSTOM_AUTH.SET_USER(:P11_USER_NAME);
+      
+                  halo_ctx.set_context(p_name => 'halo_entity_id', p_value => :P11_ENTITY_ID);
+                  :ENTITY_ID := :P11_ENTITY_ID;
+      
+               else
+                  :P11_ERROR_MSG := 'This burn link is no longer valid because it expired - please contact your super-user for a new link)';
+               end if;
+            
+            END IF;
+      
+      exception
+          when others then gom_write_log('INFO: Burn link validation (Investigator access - page 11) failed for user ' || :P11_USER_NAME);
+          :P11_ERROR_MSG := 'This burn link is no longer valid (it might have been used previously - please contact your super-user for a new link)';
+      end;
+      
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: CompleteWorkflowTask =======================
+  id: 92575009762747353
+  identification: 
+    name: CompleteWorkflowTask
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      if  GOM_WF_CURRENT_TASK_INST_ID(GOM_GET_INSTANCE_MASTER_ID(:P11_TASK_INSTANCE_ID)) is not null then
+      
+      GOM_COMPLETE_WF_STEP ( 
+          p_wf_task_instance_id => GOM_WF_CURRENT_TASK_INST_ID(GOM_GET_INSTANCE_MASTER_ID(:P11_TASK_INSTANCE_ID)), 
+          p_completed_time => current_timestamp);
+      
+          :P11_NOTIFICATION := 'Your task in HALO is now marked as completed. Please find the submission report(s) below.';
+      else
+          :P11_NOTIFICATION := 'Your task in HALO is already completed. Please find the submission report(s) below.';
+      end if;
+      
+
+  execution: 
+    sequence: 20
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+  server-side-condition: 
+    type: Item = Value
+    item: VALID_BURN_LINK
+    value: 1
+

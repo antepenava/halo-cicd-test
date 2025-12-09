@@ -1,0 +1,17 @@
+create or replace force editionable view halodb.vw_lk_mir_device_usage (
+    lk_mir_device_usage_id,
+    device_usage_name,
+    last_modified
+) as
+    select
+        lk.lv_numval1                            as lk_mir_device_usage_id,
+        lk.lv_charval1                           as device_usage_name,
+        nvl(lk.lv_lastchanged, lk.lv_createtime) as last_modified
+    from
+        halodb.gom_lv lk
+    where
+            lk.lv_refid = 171
+        and lk.entity_id = 1;
+
+
+-- sqlcl_snapshot {"hash":"66c6dd6ddaa52be4edd7f0c4e12cb758846b5c88","type":"VIEW","name":"VW_LK_MIR_DEVICE_USAGE","schemaName":"HALODB","sxml":""}

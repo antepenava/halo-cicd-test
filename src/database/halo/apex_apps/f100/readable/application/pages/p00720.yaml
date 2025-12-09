@@ -1,0 +1,4171 @@
+---
+# ====== Page: METC - Duplicates / Cluster and PT Matrix Repor
+id: 720
+identification: 
+  name: METC - Duplicates / Cluster and PT Matrix Report
+  alias: METC-DUPLICATES-CLUSTER-AND-PT-MATRIX-REPORT
+  title: METC - Duplicates / Cluster and PT Matrix Report
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    function decodeValues() {
+        let cells = document.querySelectorAll('#ptMatrix td.u-tR');
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].innerHTML === '1') {
+                cells[i].innerHTML = 'Yes';
+            } else if (cells[i].innerHTML === '0') {
+                cells[i].innerHTML = 'No';
+                //cells[i].setAttribute('style', 'background-color: yellow');
+                cells[i].parentElement.firstChild.setAttribute('style', 'background-color: yellow');
+            }
+        }
+    }
+    ;
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Similarity Clusters on the Chosen Threshold =
+  id: 35045132095655785
+  identification: 
+    name: Similarity Clusters on the Chosen Threshold
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select mems.GOM_MEDDRA_CLUSTER_ID as "Cluster ID", 
+             LISTAGG(DISTINCT m.master_id, ', ' 
+                  ON OVERFLOW TRUNCATE ' ... CSV is too long to render it further' WITHOUT COUNT)
+             as "Term Collection IDs", 
+             LISTAGG(DISTINCT m.master_title || ' (' || m.master_id || ')', ', ' 
+                  ON OVERFLOW TRUNCATE ' ... CSV is too long to render it further' WITHOUT COUNT)
+             as "Term Collections",
+             clust.term_collection_count as "Term Collections Count",
+             DECODE(clust.cluster_threshold_low, 
+                    100,   '100%', 
+                    99.75, '99.75-99.99%', 
+                    95,    '95-99.74%',
+                    --80,    '80-94.99%',
+                    60,    /*'60-79.99%'*/ '60-94.99%')       
+             as "Cluster Threshold"
+        from GOM_MEDDRA_CLUSTERS clust
+        join GOM_MEDDRA_CLUSTER_MEMBERS mems ON mems.GOM_MEDDRA_CLUSTER_ID = clust.GOM_MEDDRA_CLUSTER_ID
+        join GOM_MEDDRA_CLUSTER_MEMBERS mems_exist ON mems_exist.GOM_MEDDRA_CLUSTER_ID = clust.GOM_MEDDRA_CLUSTER_ID
+        join gom_process_master m on mems.TERM_COLLECTION_ID = m.master_id and mems.TERM_COLLECTION_REVISION = m.revision
+       where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+         and (:P720_THRESHOLD = 0 OR clust.cluster_threshold_low = :P720_THRESHOLD)
+         and (:P720_MASTER_ID IS NULL OR (mems_exist.term_collection_id = :P720_MASTER_ID and mems_exist.term_collection_revision = :P720_REVISION))
+         and clust.CONTAINED_CLUSTERS_IND = 0
+       group by mems.GOM_MEDDRA_CLUSTER_ID, clust.term_collection_count, clust.cluster_threshold_low;
+    page-items-to-submit: 
+    - P720_THRESHOLD
+    - P720_MASTER_ID
+    - P720_REVISION
+
+  layout: 
+    sequence: 80
+    parent-region: Term collections # 452926821373469766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 35045235975655786
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 500000
+
+    messages: 
+      when-no-data-found: No clusters found
+      when-more-data-found: Too many clusters to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 35548248610456457
+      identification: 
+        name: Primary Report
+        alias: 463774
+
+    columns: 
+    - # ====== Column: Cluster ID ==================================
+      id: 35542704314433965
+      identification: 
+        column-name: Cluster ID
+        type: Link
+
+      heading: 
+        heading: Cluster ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 'javascript:$s("P720_CLUSTER_ID",#Cluster ID#);'
+        link-text: '#Cluster ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collection IDs =========================
+      id: 35542860775433966
+      identification: 
+        column-name: Term Collection IDs
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection IDs
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections ============================
+      id: 35542958130433967
+      identification: 
+        column-name: Term Collections
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections Count ======================
+      id: 49089244075903007
+      identification: 
+        column-name: Term Collections Count
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Cluster Threshold ===========================
+      id: 50980207638746636
+      identification: 
+        column-name: Cluster Threshold
+        type: Plain Text
+
+      heading: 
+        heading: Cluster Threshold
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Similarity Clusters on the Chosen Threshold
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Possible Duplicates (100%) ==================
+  id: 47805577853544923
+  identification: 
+    name: Possible Duplicates (100%)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      with duplicates as (
+        SELECT clust.GOM_MEDDRA_QUERY_CLUSTERS_ID,
+               clust.master_id, 
+               clust.revision, 
+               clust.linked_master_id, 
+               clust.linked_revision,
+               gm.master_title
+          FROM GOM_MEDDRA_QUERY_CLUSTERS clust
+          JOIN gom_process_master gm on clust.master_id = gm.master_id AND clust.revision = gm.revision
+         WHERE gm.api_nullified_date is null
+           AND gm.master_workflow_complete = 1
+           AND clust.similarity = 1
+           AND gm.master_coreprocess = 20
+           AND gm.master_deactivated = 0
+           AND gm.current_revision = 1
+        UNION
+        SELECT clust.GOM_MEDDRA_QUERY_CLUSTERS_ID,
+               clust.linked_master_id as master_id, 
+               clust.linked_revision as revision, 
+               clust.master_id as linked_master_id, 
+               clust.revision as linked_revision,
+               gm_l.master_title
+          FROM GOM_MEDDRA_QUERY_CLUSTERS clust
+          JOIN gom_process_master gm_l on clust.linked_master_id = gm_l.master_id AND clust.linked_revision = gm_l.revision
+         WHERE gm_l.api_nullified_date is null
+           AND gm_l.master_workflow_complete = 1
+           AND clust.similarity = 1
+           AND gm_l.master_coreprocess = 20
+           AND gm_l.master_deactivated = 0
+           AND gm_l.current_revision = 1
+      )
+      select "ID", name, type, meddra_version, product_code, standard_label, scope, hierarchy, algorithm, critical_event, "Current PT count (narrow)", "Current PT count (broad & narrow)" 
+      from (
+          select 
+          nvl(meta.CHILD_CHAR255_2, mqc.master_title) as name, 
+          mqc.master_id as "ID",       
+          (select LV_CHARVAL1 from gom_LV where LV_REFID = 102840 and lv_numval1 = meta.CHILD_NUM_9) type,
+          meta.child_num_6 meddra_version,
+          (select l.LV_CHARVAL1 from gom_lv l where l.lv_refid = 102845 and l.lv_numval1 = meta.CHILD_NUM_10) product_code,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102841 and lv_numval1 = meta.CHILD_NUM_8) standard_label,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102874 and lv_numval1 = meta.CHILD_NUM_11) scope,
+          (select LV_NUMVAL2 from gom_lv where lv_refid = 102876 and lv_numval1 = meta.CHILD_NUM_3) hierarchy,
+          (Select LV_CHARVAL1 from gom_lv where lv_refid = 102877 and lv_numval1 = meta.CHILD_NUM_12) algorithm,
+          decode(meta.CHILD_NUM_17, 1, 'Yes', 0, 'No', null) critical_event,
+          (select count(distinct MEDDRA_PT_CODE) from meddra_x_collection where collection_id = mqc.master_id and collection_revision = mqc.revision and nvl(INDIV_SCOPE, 2) = 2) "Current PT count (narrow)", 
+          (select count(distinct MEDDRA_PT_CODE) from meddra_x_collection where collection_id = mqc.master_id and collection_revision = mqc.revision and INDIV_SCOPE = 1) "Current PT count (broad & narrow)"
+          from duplicates mqc
+          join gom_process_child meta on meta.child_id = mqc.master_id 
+          and meta.child_revision = mqc.revision and meta.page_id = '291'
+          where :P720_MASTER_ID IS NULL OR (mqc.linked_master_id = :P720_MASTER_ID and mqc.linked_revision = :P720_REVISION)
+      ) tab
+      WHERE :P720_TYPES like '%'|| tab.type ||'%'
+    page-items-to-submit: 
+    - P720_TYPES
+    - P720_MASTER_ID
+    - P720_REVISION
+    - P720_THRESHOLD
+
+  layout: 
+    sequence: 40
+    parent-region: Term collections # 452926821373469766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P720_MASTER_ID is not null'
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 47805639226544924
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 100000
+
+    messages: 
+      when-no-data-found: No possible duplicates found
+      when-more-data-found: Too many possible duplicates to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 48863263065302795
+      identification: 
+        name: Primary Report
+        alias: 474304
+
+    columns: 
+    - # ====== Column: Current PT count (narrow) ===================
+      id: 47806795465544935
+      identification: 
+        column-name: Current PT count (narrow)
+        type: Plain Text
+
+      heading: 
+        heading: Current PT Count (Narrow)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current PT count (broad & narrow) ===========
+      id: 47806862031544936
+      identification: 
+        column-name: Current PT count (broad & narrow)
+        type: Plain Text
+
+      heading: 
+        heading: Current PT Count (Broad &amp; Narrow)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME ========================================
+      id: 49089395380903008
+      identification: 
+        column-name: NAME
+        type: Plain Text
+
+      heading: 
+        heading: Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TYPE ========================================
+      id: 49089489963903009
+      identification: 
+        column-name: TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MEDDRA_VERSION ==============================
+      id: 49089549147903010
+      identification: 
+        column-name: MEDDRA_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: MedDRA Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_CODE ================================
+      id: 49089642926903011
+      identification: 
+        column-name: PRODUCT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STANDARD_LABEL ==============================
+      id: 49089790403903012
+      identification: 
+        column-name: STANDARD_LABEL
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SCOPE =======================================
+      id: 49089890993903013
+      identification: 
+        column-name: SCOPE
+        type: Plain Text
+
+      heading: 
+        heading: Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HIERARCHY ===================================
+      id: 49089994130903014
+      identification: 
+        column-name: HIERARCHY
+        type: Plain Text
+
+      heading: 
+        heading: Hierarchy
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ALGORITHM ===================================
+      id: 49090048262903015
+      identification: 
+        column-name: ALGORITHM
+        type: Plain Text
+
+      heading: 
+        heading: Algorithm
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRITICAL_EVENT ==============================
+      id: 49090169535903016
+      identification: 
+        column-name: CRITICAL_EVENT
+        type: Plain Text
+
+      heading: 
+        heading: Critical Event
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ID ==========================================
+      id: 50977811596746612
+      identification: 
+        column-name: ID
+        type: Plain Text
+
+      heading: 
+        heading: ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Possible Duplicates (100%)
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: PT Matrix ===================================
+  id: 49088110161902996
+  identification: 
+    name: PT Matrix
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      with src as (
+          select distinct clust.GOM_MEDDRA_CLUSTER_ID cluster_ID, 
+                 m.master_title, 
+                 m.master_id,
+                 x.meddra_pt_code, 
+                 meddra_pt_name
+          from GOM_MEDDRA_CLUSTER_MEMBERS clust
+          join meddra_x_collection x on clust.TERM_COLLECTION_ID = x.collection_id and clust.TERM_COLLECTION_REVISION = x.collection_revision
+          join gom_process_master m on x.collection_id = m.master_id and x.collection_revision = m.revision
+          where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+          and clust.GOM_MEDDRA_CLUSTER_ID = :P720_CLUSTER_ID
+      )
+      select 'Cluster ID: ' || to_char(cluster_ID) as cluster_ID, 
+             master_title ||' (' || master_id || ')' as master_title, 
+             meddra_pt_code, 
+             meddra_pt_name, 
+             (select count(master_title) from src sq where sq.meddra_pt_code = src.meddra_pt_code) as pt_count
+      from src
+    page-items-to-submit: 
+    - P720_CLUSTER_ID
+    - P720_MASTER_ID
+    - P720_REVISION
+
+  layout: 
+    sequence: 110
+    parent-region: Term collections # 452926821373469766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: ptMatrix
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  comments: 
+    comments: |
+      declare
+          l_timestamp VARCHAR2(200) := TO_CHAR(current_timestamp, 'DD-MON-YYYY HH24:MI');
+      begin
+      
+      return q'~
+      with src as (
+          select distinct clust.GOM_MEDDRA_CLUSTER_ID cluster_name, 
+                 m.master_title, 
+                 x.meddra_pt_code, 
+                 meddra_pt_name
+          from GOM_MEDDRA_CLUSTER_MEMBERS clust
+          join meddra_x_collection x on clust.TERM_COLLECTION_ID = x.collection_id and clust.TERM_COLLECTION_REVISION = x.collection_revision
+          join gom_process_master m on x.collection_id = m.master_id and x.collection_revision = m.revision
+          where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+          and clust.GOM_MEDDRA_CLUSTER_ID = :P720_CLUSTER_ID
+          and NVL(x.selection_type, 'I') = 'I'
+      minus
+          select distinct clust.GOM_MEDDRA_CLUSTER_ID cluster_name, 
+                 m.master_title, 
+                 x.meddra_pt_code, 
+                 meddra_pt_name
+          from GOM_MEDDRA_CLUSTER_MEMBERS clust
+          join meddra_x_collection x on clust.TERM_COLLECTION_ID = x.collection_id and clust.TERM_COLLECTION_REVISION = x.collection_revision
+          join gom_process_master m on x.collection_id = m.master_id and x.collection_revision = m.revision
+          where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+          and clust.GOM_MEDDRA_CLUSTER_ID = :P720_CLUSTER_ID
+          and NVL(x.selection_type, 'I') = 'E'
+      )
+      select distinct 'Report generated at ~'|| l_timestamp ||q'~.  Cluster ID: ' || cluster_name report_information, 
+             master_title, 
+             meddra_pt_code, 
+             meddra_pt_name, 
+             (select count(master_title) from src sq where sq.meddra_pt_code = src.meddra_pt_code) as pt_count
+      from src
+      ~';
+      
+      end;
+
+  attributes: 
+    id: 49088249801902997
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: Please choose a cluster on a 'Similarity Clusters on the Chosen Threshold' tab
+      when-more-data-found: Too many clusters to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.. Cluster ID: &P720_CLUSTER_ID.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 49163193142897840
+      identification: 
+        name: Primary Report
+        alias: 477303
+
+    columns: 
+    - # ====== Column: MEDDRA_PT_CODE ==============================
+      id: 49088344373902998
+      identification: 
+        column-name: MEDDRA_PT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: PT MedDRA Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MEDDRA_PT_NAME ==============================
+      id: 49088410390902999
+      identification: 
+        column-name: MEDDRA_PT_NAME
+        type: Plain Text
+
+      heading: 
+        heading: PT MedDRA Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_TITLE ================================
+      id: 49088600211903000
+      identification: 
+        column-name: MASTER_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_COUNT ====================================
+      id: 49088890272903003
+      identification: 
+        column-name: PT_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: PT Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CLUSTER_ID ==================================
+      id: 50977950933746613
+      identification: 
+        column-name: CLUSTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Cluster ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: PT Matrix
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Possible Duplicates (100%) ==================
+  id: 50976007274746594
+  identification: 
+    name: Possible Duplicates (100%)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select mems.GOM_MEDDRA_CLUSTER_ID as "Cluster ID", 
+             LISTAGG(DISTINCT m.master_id, ', ' 
+                  ON OVERFLOW TRUNCATE ' ... CSV is too long to render it further' WITHOUT COUNT)
+             as "Term Collection IDs", 
+             LISTAGG(DISTINCT m.master_title || ' (' || m.master_id || ')', ', ' 
+                  ON OVERFLOW TRUNCATE ' ... CSV is too long to render it further' WITHOUT COUNT)
+             as "Term Collections",
+             clust.term_collection_count as "Term Collections Count",
+             TO_CHAR(clust.cluster_threshold_low) || '%' as "Cluster Threshold"
+        from GOM_MEDDRA_CLUSTERS clust
+        join GOM_MEDDRA_CLUSTER_MEMBERS mems ON mems.GOM_MEDDRA_CLUSTER_ID = clust.GOM_MEDDRA_CLUSTER_ID
+        join GOM_MEDDRA_CLUSTER_MEMBERS mems_exist ON mems_exist.GOM_MEDDRA_CLUSTER_ID = clust.GOM_MEDDRA_CLUSTER_ID
+        join gom_process_master m on mems.TERM_COLLECTION_ID = m.master_id and mems.TERM_COLLECTION_REVISION = m.revision
+       where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+         and clust.cluster_threshold_low = 100
+       group by mems.GOM_MEDDRA_CLUSTER_ID, clust.term_collection_count, clust.cluster_threshold_low;
+    page-items-to-submit: 
+    - P720_THRESHOLD
+    - P720_MASTER_ID
+    - P720_REVISION
+
+  layout: 
+    sequence: 50
+    parent-region: Term collections # 452926821373469766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P720_MASTER_ID is null'
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 50976153370746595
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 100000
+
+    messages: 
+      when-no-data-found: No possible duplicates found
+      when-more-data-found: Too many clusters to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 51539463800965154
+      identification: 
+        name: Primary Report
+        alias: 501066
+
+    columns: 
+    - # ====== Column: Cluster ID ==================================
+      id: 50977347571746607
+      identification: 
+        column-name: Cluster ID
+        type: Link
+
+      heading: 
+        heading: Cluster ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 'javascript:$s("P720_CLUSTER_ID",#Cluster ID#);'
+        link-text: '#Cluster ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collection IDs =========================
+      id: 50977480280746608
+      identification: 
+        column-name: Term Collection IDs
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection IDs
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections ============================
+      id: 50977570499746609
+      identification: 
+        column-name: Term Collections
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections Count ======================
+      id: 50977651877746610
+      identification: 
+        column-name: Term Collections Count
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Cluster Threshold ===========================
+      id: 50980387662746637
+      identification: 
+        column-name: Cluster Threshold
+        type: Plain Text
+
+      heading: 
+        heading: Cluster Threshold
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Possible Duplicates (100%)
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Left pane ===================================
+  id: 58123339974247033
+  identification: 
+    name: Left pane
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Button_region # 595791280652181584
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 10
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-none
+    - margin-bottom-none
+    - margin-left-none
+    - margin-right-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Right pane ==================================
+  id: 58123598933247035
+  identification: 
+    name: Right pane
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Button_region # 595791280652181584
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Possible Duplicates - Revisions only ========
+  id: 161964293772988724
+  identification: 
+    name: Possible Duplicates - Revisions only
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      col.master_title as "name",        
+      col.revision "comparator_revision",
+      meta.child_num_6 "meddra_version",
+      (select l.LV_CHARVAL1 from gom_lv l where l.lv_refid = 102845 and l.lv_numval1 = meta.CHILD_NUM_10) "product_code",
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102841 and lv_numval1 = meta.CHILD_NUM_8) "standard_label",
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102874 and lv_numval1 = meta.CHILD_NUM_11) "scope",
+      (select LV_NUMVAL2 from gom_lv where lv_refid = 102876 and lv_numval1 = meta.CHILD_NUM_3) "hierarchy",
+      (Select LV_CHARVAL1 from gom_lv where lv_refid = 102877 and lv_numval1 = meta.CHILD_NUM_12) "algorithm",
+      decode(meta.CHILD_NUM_17, 1, 'Yes', 0, 'No', null) "critical_event",
+      (SELECT LISTAGG(TERM_NAME || ' (' || TERM_LEVEL ||' - ' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_LEVEL ASC, TERM_NAME ASC) 
+       FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = col.master_id AND COLLECTION_REVISION = col.revision GROUP BY MASTER_ID, REVISION) "current_terms",
+      (SELECT LISTAGG(TERM_NAME || ' (' || TERM_LEVEL ||' - ' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_LEVEL ASC, TERM_NAME ASC) 
+       FROM 
+          (
+              SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = col.master_id AND COLLECTION_REVISION = col.revision 
+              MINUS SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = :P720_MASTER_ID AND COLLECTION_REVISION = :P720_REVISION
+          ) GROUP BY GR
+          ) "additional_terms",
+      (SELECT LISTAGG(TERM_NAME || ' (' || TERM_LEVEL ||' - ' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_LEVEL ASC, TERM_NAME ASC) 
+       FROM 
+          (
+              SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = :P720_MASTER_ID AND COLLECTION_REVISION = :P720_REVISION
+              MINUS SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = col.master_id AND COLLECTION_REVISION = col.revision 
+          ) GROUP BY GR
+          ) "missing_terms"
+      from gom_process_master col 
+      join gom_process_child meta on meta.child_id = col.master_id and meta.child_revision = col.revision and meta.page_id = 291
+      where col.master_id = :P720_MASTER_ID and col.revision != :P720_REVISION
+      order by col.revision desc
+      
+    page-items-to-submit: 
+    - P720_REVISION
+    - P720_MASTER_ID
+
+  layout: 
+    sequence: 100
+    parent-region: Term collections # 452926821373469766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: <p><h3><strong>Current record - Revision history</strong></h3></p>
+
+  server-side-condition: 
+    type: Never
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 161964343488988725
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No previous revisions
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 162057746864279358
+      identification: 
+        name: Primary Report
+        alias: 46645
+
+    columns: 
+    - # ====== Column: name ========================================
+      id: 79593437436477331
+      identification: 
+        column-name: name
+        type: Plain Text
+
+      heading: 
+        heading: Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: comparator_revision =========================
+      id: 79593814509477332
+      identification: 
+        column-name: comparator_revision
+        type: Plain Text
+
+      heading: 
+        heading: Comparator Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: meddra_version ==============================
+      id: 79594244523477332
+      identification: 
+        column-name: meddra_version
+        type: Plain Text
+
+      heading: 
+        heading: Meddra Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: product_code ================================
+      id: 79594694875477333
+      identification: 
+        column-name: product_code
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: standard_label ==============================
+      id: 79595037621477333
+      identification: 
+        column-name: standard_label
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: scope =======================================
+      id: 79595447257477334
+      identification: 
+        column-name: scope
+        type: Plain Text
+
+      heading: 
+        heading: Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: hierarchy ===================================
+      id: 79595864642477334
+      identification: 
+        column-name: hierarchy
+        type: Plain Text
+
+      heading: 
+        heading: Hierarchy
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: algorithm ===================================
+      id: 79596260212477335
+      identification: 
+        column-name: algorithm
+        type: Plain Text
+
+      heading: 
+        heading: Algorithm
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: critical_event ==============================
+      id: 79596699456477335
+      identification: 
+        column-name: critical_event
+        type: Plain Text
+
+      heading: 
+        heading: Critical Event
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: current_terms ===============================
+      id: 79597030772477337
+      identification: 
+        column-name: current_terms
+        type: Plain Text
+
+      heading: 
+        heading: Current Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: additional_terms ============================
+      id: 79597420502477338
+      identification: 
+        column-name: additional_terms
+        type: Plain Text
+
+      heading: 
+        heading: Additional Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: missing_terms ===============================
+      id: 79597899592477338
+      identification: 
+        column-name: missing_terms
+        type: Plain Text
+
+      heading: 
+        heading: Missing Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Possible Duplicates - Revisions only
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Term collections ============================
+  id: 452926821373469766
+  identification: 
+    name: Term collections
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: &P720_MASTER_TITLE.  -  &P720_TYPE. =========
+  id: 530751867248905202
+  identification: 
+    name: '&P720_MASTER_TITLE.  -  &P720_TYPE.'
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P720_MASTER_ID
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 595791280652181584
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P720_CLUSTER_ID ==========================
+  id: 47805186173544919
+  identification: 
+    name: P720_CLUSTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 50
+    region: Right pane # 58123598933247035
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_REVISION_MODE =======================
+  id: 58123437027247034
+  identification: 
+    name: P720_REVISION_MODE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 60
+    region: Right pane # 58123598933247035
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_TITLE ===============================
+  id: 59900382898071903
+  identification: 
+    name: P720_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: METC - Duplicates / Cluster and PT Matrix Report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_VERSION =============================
+  id: 59900681719073726
+  identification: 
+    name: P720_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_MODULE ==============================
+  id: 59900906951075573
+  identification: 
+    name: P720_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Term Collections
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_CLUSTER_ID_DISPLAY ==================
+  id: 59990316884351995
+  identification: 
+    name: P720_CLUSTER_ID_DISPLAY
+    type: Text Field
+
+  label: 
+    label: Cluster ID
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 110
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Ignore
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_MASTER_TITLE ========================
+  id: 79609822158477370
+  identification: 
+    name: P720_MASTER_TITLE
+    type: Display Only
+
+  label: 
+    label: Collection Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P720_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_REVISION ============================
+  id: 79610657415477371
+  identification: 
+    name: P720_REVISION
+    type: Display Only
+
+  label: 
+    label: Collection Revision
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 50
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select MAX(revision) a, MAX(revision) b from gom_process_master
+      where master_id = :P720_MASTER_ID
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P720_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_MASTER_ID ===========================
+  id: 79611055353477372
+  identification: 
+    name: P720_MASTER_ID
+    type: Display Only
+
+  label: 
+    label: Collection ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P720_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_MEDDRA_VERSION ======================
+  id: 79611479369477373
+  identification: 
+    name: P720_MEDDRA_VERSION
+    type: Popup LOV
+
+  label: 
+    label: MedDRA Version
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MEDDRA_VERSIONS # 134067148506896287
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Dictionaries', 'MedDRA version')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_MEDDRA_LANGUAGE =====================
+  id: 79611830968477374
+  identification: 
+    name: P720_MEDDRA_LANGUAGE
+    type: Popup LOV
+
+  label: 
+    label: MedDRA Language
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: LANGUAGES # 73917418483711694
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_THRESHOLD ===========================
+  id: 79612265225477375
+  identification: 
+    name: P720_THRESHOLD
+    type: Radio Group
+
+  label: 
+    label: Revision Comparison Mode
+    alignment: Left
+
+  settings: 
+    number-of-columns: 6
+    page-action-on-selection: None
+
+  layout: 
+    sequence: 70
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select /*'100%' a, 100 b from dual
+      union select*/ '99.75-99.99%' a, 99.75 b from dual
+      union select '95-99.74%' a, 95 b from dual
+      --union select '80-94.99%' a, 80 b from dual
+      union select /*'60-79.99%'*/ '60-94.99%' a, 60 b from dual
+      union select 'All' a, 0 b from dual
+      order by b desc
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 60
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P720_TYPES ===============================
+  id: 79612669011477376
+  identification: 
+    name: P720_TYPES
+    type: Popup LOV
+
+  label: 
+    label: Collection Type(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 80
+    region: Left pane # 58123339974247033
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select LV_CHARVAL1 a, LV_CHARVAL1  b from gom_LV where LV_REFID = 102840 and nullified_date is null
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): "select listagg(LV_CHARVAL1 , ':') from gom_LV where LV_REFID = 102840  and nullified_date is null"
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P720_MASTER_ID is not null'
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Clear =======================================
+  id: 58122046381247020
+  identification: 
+    button-name: Clear
+    label: Clear
+
+  layout: 
+    sequence: 30
+    region: Right pane # 58123598933247035
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--gapTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: GOBACK ======================================
+  id: 79609038002477368
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 40
+    region: Right pane # 58123598933247035
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--gapTop
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: onChange - P720_CLUSTER_ID ==========
+  id: 47805269852544920
+  identification: 
+    name: onChange - P720_CLUSTER_ID
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P720_CLUSTER_ID
+
+  client-side-condition: 
+    type: Item is not null
+    item: P720_CLUSTER_ID
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 47805314933544921
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PT Matrix # 49088110161902996
+
+    execution: 
+      sequence: 40
+      event: onChange - P720_CLUSTER_ID # 47805269852544920
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 47805445485544922
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: document.querySelector("#SR_ptMatrix_tab > a").click();
+
+    execution: 
+      sequence: 50
+      event: onChange - P720_CLUSTER_ID # 47805269852544920
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Set Value ===================================
+    id: 59990496364351996
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P720_CLUSTER_ID'
+      items-to-submit: 
+      - P720_CLUSTER_ID
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P720_CLUSTER_ID_DISPLAY
+
+    execution: 
+      sequence: 10
+      event: onChange - P720_CLUSTER_ID # 47805269852544920
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Show ========================================
+    id: 59990574601351997
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P720_CLUSTER_ID_DISPLAY
+
+    execution: 
+      sequence: 20
+      event: onChange - P720_CLUSTER_ID # 47805269852544920
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Hide ========================================
+    id: 59990603622351998
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P720_CLUSTER_ID_DISPLAY
+
+    execution: 
+      sequence: 10
+      event: onChange - P720_CLUSTER_ID # 47805269852544920
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: AfterRegionRefresh ==================
+  id: 48862359945297482
+  identification: 
+    name: AfterRegionRefresh
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: PT Matrix # 49088110161902996
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 48862763873297483
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: decodeValues();
+
+    execution: 
+      sequence: 20
+      event: AfterRegionRefresh # 48862359945297482
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Hide on Page Load ===================
+  id: 49090898942903023
+  identification: 
+    name: Hide on Page Load
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P720_MASTER_ID
+
+  actions: 
+  - # ====== Action: Hide ========================================
+    id: 49090926296903024
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P720_REVISION
+      - P720_MASTER_ID
+
+    execution: 
+      sequence: 10
+      event: Hide on Page Load # 49090898942903023
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onChange - P720_THRESHOLD ===========
+  id: 49092145767903036
+  identification: 
+    name: onChange - P720_THRESHOLD
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P720_THRESHOLD
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 49092259650903037
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Similarity Clusters on the Chosen Threshold # 35045132095655785
+
+    execution: 
+      sequence: 20
+      event: onChange - P720_THRESHOLD # 49092145767903036
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Clear ===============================
+  id: 58122179533247021
+  identification: 
+    name: Clear
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Clear # 58122046381247020
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 58122249035247022
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        delete from APEX_240100.WWV_FLOW_WORKSHEET_RPTS
+        where flow_id = :APP_ID 
+        and page_id = :APP_PAGE_ID
+        and session_id is not null
+        and session_id = :APP_SESSION;
+        
+        select listagg(LV_CHARVAL1 , ':') 
+        into :P720_TYPES
+        from gom_LV where LV_REFID = 102840  and nullified_date is null;
+      items-to-return: 
+      - P720_TYPES
+      suppress-change-event: false
+
+    execution: 
+      sequence: 10
+      event: Clear # 58122179533247021
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 58122319354247023
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: document.querySelector("#records_control_panel")?.remove();
+
+    execution: 
+      sequence: 20
+      event: Clear # 58122179533247021
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 58122859464247028
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates (100%) # 50976007274746594
+
+    execution: 
+      sequence: 50
+      event: Clear # 58122179533247021
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+    server-side-condition: 
+      type: Expression
+      language: PL/SQL
+      pl/sql-expression: ':P720_MASTER_ID is null'
+
+  - # ====== Action: Refresh =====================================
+    id: 58122994516247029
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates (100%) # 47805577853544923
+
+    execution: 
+      sequence: 40
+      event: Clear # 58122179533247021
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+    server-side-condition: 
+      type: Expression
+      language: PL/SQL
+      pl/sql-expression: ':P720_MASTER_ID is not null'
+
+  - # ====== Action: Refresh =====================================
+    id: 58123021260247030
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Similarity Clusters on the Chosen Threshold # 35045132095655785
+
+    execution: 
+      sequence: 60
+      event: Clear # 58122179533247021
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 58123189874247031
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PT Matrix # 49088110161902996
+
+    execution: 
+      sequence: 70
+      event: Clear # 58122179533247021
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onClick - GOBACK ====================
+  id: 59990729014351999
+  identification: 
+    name: onClick - GOBACK
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: GOBACK # 79609038002477368
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 59990953248352001
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: GOBACK
+      show-processing: true
+
+    execution: 
+      sequence: 30
+      event: onClick - GOBACK # 59990729014351999
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Clear =======================================
+    id: 59991092906352002
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P720_CLUSTER_ID_DISPLAY
+
+    execution: 
+      sequence: 20
+      event: onClick - GOBACK # 59990729014351999
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshSearch =======================
+  id: 79615558135477381
+  identification: 
+    name: RefreshSearch
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P720_TYPES
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 49090663770903021
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates (100%) # 47805577853544923
+
+    execution: 
+      sequence: 20
+      event: RefreshSearch # 79615558135477381
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+    server-side-condition: 
+      type: Expression
+      language: PL/SQL
+      pl/sql-expression: ':P720_MASTER_ID is not null'
+
+  - # ====== Action: Refresh =====================================
+    id: 50978075461746614
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates (100%) # 50976007274746594
+
+    execution: 
+      sequence: 30
+      event: RefreshSearch # 79615558135477381
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+    server-side-condition: 
+      type: Expression
+      language: PL/SQL
+      pl/sql-expression: ':P720_MASTER_ID is null'
+
+processes: 
+- # ====== Process: Run GOM_CALC_SIMILARITIES_AND_ADD_TO_CLUSTER
+  id: 49090309151903018
+  identification: 
+    name: 'Run GOM_CALC_SIMILARITIES_AND_ADD_TO_CLUSTERS_MEDDRA_TEMP '
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+          l_master_workflow_complete  gom_process_master.master_workflow_complete%TYPE;
+      BEGIN
+          BEGIN
+              SELECT master_workflow_complete
+                INTO l_master_workflow_complete
+                FROM gom_process_master WHERE master_id = :P720_MASTER_ID AND revision = :P720_REVISION;
+          EXCEPTION
+              WHEN NO_DATA_FOUND
+              THEN
+                   RETURN;
+          END;
+          
+          IF l_master_workflow_complete = 0
+          THEN
+              HALO.GOM_CALC_SIMILARITIES_AND_ADD_TO_CLUSTERS_MEDDRA_TEMP (p_master_id => :P720_MASTER_ID, p_revision => :P720_REVISION);
+          END IF;
+      END;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Removing temporary clusters of the same reco
+  id: 49090431288903019
+  identification: 
+    name: Removing temporary clusters of the same record and revision
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      BEGIN
+          DELETE FROM GOM_MEDDRA_CLUSTER_MEMBERS
+          WHERE gom_meddra_cluster_id IN (SELECT gom_meddra_cluster_id 
+                                            FROM GOM_MEDDRA_CLUSTER_MEMBERS 
+                                           WHERE term_collection_id = :P720_MASTER_ID 
+                                             AND term_collection_revision = :P720_REVISION 
+                                             AND temporary_ind = 1);
+          COMMIT;
+              
+          DELETE FROM GOM_MEDDRA_CLUSTERS
+          WHERE gom_meddra_cluster_id IN (SELECT gom_meddra_cluster_id FROM GOM_MEDDRA_CLUSTERS
+                                          minus
+                                          SELECT distinct gom_meddra_cluster_id FROM GOM_MEDDRA_CLUSTER_MEMBERS);
+          COMMIT;
+      END;
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: GOBACK # 79609038002477368
+
+- # ====== Process: Reset Master ID ============================
+  id: 79613486160477379
+  identification: 
+    name: Reset Master ID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: ':P119_MASTER_ID := :P720_MASTER_ID;'
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Close ======================================
+  id: 79613829139477379
+  identification: 
+    name: Close
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    items-to-return-: 
+    - MASTER_ID
+    show-success-messages: false
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: GOBACK # 79609038002477368
+

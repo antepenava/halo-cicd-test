@@ -1,0 +1,7 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329177451 stripComments:false  logicalFilePath:HALO-Codebase\halodb\indexes\idx_meddra_full_soc_abbrev_u.sql
+-- sqlcl_snapshot src/database/halodb/indexes/idx_meddra_full_soc_abbrev_u.sql:null:32c681075440aa2a97f50788e4938ebe148bca6b:create
+
+create index halodb.idx_meddra_full_soc_abbrev_u on
+    halodb.meddra_full ( upper(soc_abbrev) );
+

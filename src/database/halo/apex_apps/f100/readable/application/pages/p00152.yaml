@@ -1,0 +1,838 @@
+---
+# ====== Page: Open task count dashboard =====================
+id: 152
+identification: 
+  name: Open task count dashboard
+  title: Open task count dashboard
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page provides KPI details on a specific workflow task step. The page shows compliance (Late / On time) with configured KPIs per month include visual marking of the upper- and lower KPIs.
+
+regions: 
+- # ====== Region: Block1 ======================================
+  id: 71275353598144525
+  identification: 
+    name: Block1
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Workflow task selection # 139689597117811674
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Block2 ======================================
+  id: 71275534589144526
+  identification: 
+    name: Block2
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Workflow task selection # 139689597117811674
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Open tasks by workflow ======================
+  id: 116284721570161101
+  identification: 
+    name: Open tasks by workflow
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 40
+    parent-region: All tasks processing # 130111510145016034
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 71196823511861343
+    chart: 
+      type: Combination
+
+    appearance: 
+      orientation: Vertical
+      stack: false
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: false
+
+    multi-series-chart-data: 
+      fill-gaps-in-chart-data: true
+      sort-order: Label - Ascending
+      render-gap-as-zero: true
+
+    settings: 
+      zoom-and-scroll: No
+
+    animation: 
+      on-display: None
+      on-data-change: None
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-group-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: None
+
+    series: 
+    - # ====== Series: Completion ==================================
+      id: 71198490927861344
+      identification: 
+        name: Completion
+        type: Bar
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          SELECT WF_ID, WF_NAME, WF_TASK_ID, WF_TASK_NAME, SUM("OPEN_TASK_COUNT") AS "OPEN_TASK_COUNT"  FROM 
+          (
+          SELECT GW.WF_ID, GW.WF_NAME, GT.WF_TASK_ID, GT.WF_TASK_NAME, 0 AS "OPEN_TASK_COUNT", WF_TASK_SORTORDER  FROM 
+          GOM_WF GW 
+           JOIN GOM_WF_TASKS GT ON GT.WF_ID = GW.WF_ID
+           AND GOM_CHECK_MULTI_VAL_LOV(:P152_WORKFLOW, GW.WF_ID) = 1
+              AND GOM_CHECK_MULTI_VAL_LOV(:P152_WORKFLOW_TASKS, GT.WF_TASK_NAME) = 1 -- Obs use task name to include tasks with same name but from different workflows
+          UNION ALL
+          SELECT GW.WF_ID, GW.WF_NAME, GT.WF_TASK_ID, GT.WF_TASK_NAME, COUNT(*) AS "OPEN_TASK_COUNT", WF_TASK_SORTORDER  FROM GOM_WF_TASK_INSTANCE GI
+           JOIN GOM_WF GW ON GW.WF_ID = GI.WF_ID
+           JOIN GOM_WF_TASKS GT ON GT.WF_TASK_ID = GI.WF_TASK_INSTANCE_TASKID
+           JOIN GOM_PROCESS_MASTER GM ON GM.MASTER_ID = GI.WF_TASK_PROCESSRECORDID AND GM.REVISION = GI.PROCESS_RECORD_REVISION AND GM.CURRENT_REVISION = 1 
+           AND MASTER_ORGENTITY_ID = NVL(:P152_ORGENTITY, MASTER_ORGENTITY_ID) AND NVL(MASTER_DEACTIVATED, 0) = 0
+          WHERE NVL(GI.WF_TASK_INSTANCE_COMPLETED, 0) = 0
+          AND GOM_CHECK_MULTI_VAL_LOV(:P152_WORKFLOW, GW.WF_ID) = 1
+          AND GOM_CHECK_MULTI_VAL_LOV(:P152_WORKFLOW_TASKS, GT.WF_TASK_NAME) = 1 -- Obs use task name to include tasks with same name but from different workflows
+          AND GOM_MASTER_ACCESS(p_process_record_id => WF_TASK_PROCESSRECORDID , p_user_login_id => V('APP_USER')) = 1
+          GROUP BY GW.WF_ID, GW.WF_NAME, GT.WF_TASK_ID, GT.WF_TASK_NAME, WF_TASK_SORTORDER)
+          GROUP BY WF_ID, WF_NAME, WF_TASK_ID, WF_TASK_NAME, WF_TASK_SORTORDER
+          ORDER BY WF_NAME, WF_TASK_SORTORDER
+          
+        page-items-to-submit: 
+        - P152_WORKFLOW
+        - P152_WORKFLOW_TASKS
+
+      column-mapping: 
+        series-name: WF_TASK_NAME
+        label: WF_NAME
+        value: OPEN_TASK_COUNT
+
+      appearance: 
+        assigned-to-y2-axis: false
+
+      line: 
+        style: Solid
+
+      label: 
+        show: true
+        position: Center
+
+    axes: 
+    - # ====== Axis: y =============================================
+      id: 71197301546861344
+      identification: 
+        name: y
+        show-axis: true
+        title: Open tasks
+
+      value: 
+        format: Decimal
+        decimal-places: 0
+        format-scaling: Automatic
+        baseline-scaling: Zero
+        scale: Linear
+        step: 1
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+
+    - # ====== Axis: x =============================================
+      id: 71197870505861344
+      identification: 
+        name: x
+        show-axis: true
+        title: Workflow
+
+      value: 
+        format-scaling: Automatic
+        baseline-scaling: Zero
+        scale: Linear
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+        rotation: true
+        position: Outside
+
+- # ====== Region: Breadcrumb ==================================
+  id: 130101964615488504
+  identification: 
+    name: Breadcrumb
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: All tasks processing ========================
+  id: 130111510145016034
+  identification: 
+    name: All tasks processing
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P152_CHECKACCESS
+    value: TRUE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Workflow task selection =====================
+  id: 139689597117811674
+  identification: 
+    name: Workflow task selection
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P152_CHECKACCESS
+    value: TRUE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P152_RETURN_PAGE_ID ======================
+  id: 39172584248337406
+  identification: 
+    name: P152_RETURN_PAGE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 51
+    region: Workflow task selection # 139689597117811674
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P152_PROCESS =============================
+  id: 71178944775794618
+  identification: 
+    name: P152_PROCESS
+    type: Select List
+
+  label: 
+    label: Process
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Block1 # 71275353598144525
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_PROCESSES # 43349280879780090
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P152_ORGENTITY ===========================
+  id: 71189099243861332
+  identification: 
+    name: P152_ORGENTITY
+    type: Select List
+
+  label: 
+    label: Organizational Entity
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Block1 # 71275353598144525
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_ORGENTITIES # 81799947829439633
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P152_WORKFLOW ============================
+  id: 71191775817861339
+  identification: 
+    name: P152_WORKFLOW
+    type: Checkbox Group
+
+  label: 
+    label: Workflows
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 10
+    region: Block2 # 71275534589144526
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct wf_name, wf_id from 
+      VIEW_SUBSCRIBED_WORKFLOWS_CURR_USER
+      where wf_id in (select wf_id from gom_wf where WF_COREPROCESS = :P152_PROCESS)
+      order by 1 asc
+      
+      
+    display-extra-values: false
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P152_PROCESS
+    items-to-submit: 
+    - P152_PROCESS
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P152_CHECKACCESS =========================
+  id: 71192572224861340
+  identification: 
+    name: P152_CHECKACCESS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 41
+    region: Workflow task selection # 139689597117811674
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P152_WORKFLOW_TASKS ======================
+  id: 71275777522144529
+  identification: 
+    name: P152_WORKFLOW_TASKS
+    type: Checkbox Group
+
+  label: 
+    label: Tasks
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Block2 # 71275534589144526
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct wf_task_name VAL, wf_task_name ID from 
+      gom_wf_tasks where GOM_CHECK_MULTI_VAL_LOV(:P152_WORKFLOW, WF_ID) = 1
+      and WF_TASK_DISABLED = 0
+      ORDER BY 1 
+      
+      
+      
+    display-extra-values: false
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P152_WORKFLOW
+    items-to-submit: 
+    - P152_WORKFLOW
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Return ======================================
+  id: 39172409577337405
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 61
+    region: Workflow task selection # 139689597117811674
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:&P152_RETURN_PAGE_ID.:&SESSION.::&DEBUG.:::'
+      page: '&P152_RETURN_PAGE_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P152_RETURN_PAGE_ID
+
+- # ====== Button: Filter ======================================
+  id: 71179186467794620
+  identification: 
+    button-name: Filter
+    label: Apply filter
+
+  layout: 
+    sequence: 20
+    region: Block2 # 71275534589144526
+    slot: BOTTOM
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: CheckAccess =========================
+  id: 71200061686861357
+  identification: 
+    name: CheckAccess
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item != Value
+    item: P152_CHECKACCESS
+    value: TRUE
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 71200538613861359
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Please make sure that you have access to the dashboard (if you have access, the link you have used might need to be configured with an access token - please contact you system admin for more details)
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: CheckAccess # 71200061686861357
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

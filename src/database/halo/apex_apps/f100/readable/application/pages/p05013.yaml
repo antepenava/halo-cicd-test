@@ -1,0 +1,1345 @@
+---
+# ====== Page: Daily Compliance ==============================
+id: 5013
+identification: 
+  name: Daily Compliance
+  alias: DAILY-COMPLIANCE2
+  title: Daily Compliance
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Filters =====================================
+  id: 442879013137113691
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Reports # 1144040397450683195
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: DAILY COMPLIANCE ============================
+  id: 442880646274113707
+  identification: 
+    name: DAILY COMPLIANCE
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Reports # 1144040397450683195
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Reports =====================================
+  id: 1144040397450683195
+  identification: 
+    name: Reports
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Daily Compliance: Allocate Input Verification
+  id: 1185847413083846467
+  identification: 
+    name: 'Daily Compliance: Allocate Input Verification'
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT * FROM 
+      (
+      
+      
+          SELECT VWF.MASTER_ID, VWF.RECORD_CREATED AS RECORD_CREATED_DT, VWF.WORKFLOW, VWF."TASK CREATED" AS TASK_CREATED_DT, VWF.TASK AS CURRENT_TASK, 
+              (SELECT DISTINCT DECODE(tb.report_type, 1, 'Initial', 2, 'Follow-up', 3, 'Final', '') FROM TREND_BATCH TB WHERE TB.MASTER_ID = VWF.MASTER_ID) AS REPORT_TYPE, 
+              (SELECT DISTINCT IR."Report type" FROM HALO.VIEW_INTAKE_RECORDS IR WHERE IR."Unique ID" = VWF.MASTER_ID) AS CASE_TYPE,
+              (SELECT GPM.REVISION FROM HALO.GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS REVISION_NUMBER,
+              (SELECT distinct listagg("Type", ', ') from (select distinct "Unique ID", "Type", "Received", MAX("Received") over (partition by "Unique ID") as last_date FROM VIEW_INTAKE_RECORDS) WHERE "Unique ID" = VWF.MASTER_ID and "Received" = last_date) AS RECORD_TYPE, -- type seems to change along the time (YC, Manufacturer....  )
+              --VWF."USER" AS ASSIGNED_USER,
+              CASE WHEN VWF."USER" IS NOT NULL THEN VWF."USER" ELSE 'Undefined' END AS ASSIGNED_USER,
+              (SELECT GPM.MASTER_DUEDATE FROM HALO.GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS DUE_DATE,
+              (SELECT GPM.MASTER_PRIORITY FROM HALO.GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1)AS "PRIORITY",
+              (select WF_RECORDPREFIX from GOM_WF where gpm.MASTER_WF_ID = GOM_WF.WF_ID) as PREFIX
+          FROM VIEW_WORKLOG VWF 
+          JOIN GOM_PROCESS_MASTER GPM ON VWF.MASTER_ID = GPM.MASTER_ID AND VWF.REVISION = GPM.REVISION
+          WHERE (VWF."USER" LIKE ('%MHRA%') OR VWF."USER" IS NULL)
+          AND VWF."TASK COMPLETED" IS NULL
+      
+      )
+      
+      WHERE REPORT_TYPE = NVL(:P5013_REPORT_TYPE, REPORT_TYPE)
+      AND ASSIGNED_USER = NVL(:P5013_INDIVIDUAL_USER, ASSIGNED_USER)
+      AND WORKFLOW = NVL(:P5013_WORKFLOW, WORKFLOW)
+      /*
+      AND
+      (
+                  :P5091_REPORT_TYPE is null or (SELECT DISTINCT DECODE(tb.report_type, 1, 'Initial', 2, 'Follow-up', 3, 'Final', '') FROM TREND_BATCH TB WHERE TB.MASTER_ID = VWF.MASTER_ID) in ( 
+                      select regexp_substr(:P5091_REPORT_TYPE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5091_REPORT_TYPE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+              (
+                  :P5091_INDIVIDUAL_USER is null or VWF."USER" in ( 
+                      select regexp_substr(:P5091_INDIVIDUAL_USER,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5091_INDIVIDUAL_USER, '[^:]+', 1, level) is not null 
+                  )
+              
+      
+      
+             )
+          
+      
+      
+      AND
+      (
+                  :P5091_WORKFLOW is null or VWF.WORKFLOW in ( 
+                      select regexp_substr(:P5091_WORKFLOW,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5091_WORKFLOW, '[^:]+', 1, level) is not null 
+                  )
+              )
+      */
+
+  layout: 
+    sequence: 30
+    parent-region: Reports # 1144040397450683195
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5013_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 1185847523432846468
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 1185866199969854726
+      identification: 
+        name: Primary Report
+        alias: 1203247
+
+    columns: 
+    - # ====== Column: MASTER_ID ===================================
+      id: 121752413317118708
+      identification: 
+        column-name: MASTER_ID
+        type: Link
+
+      heading: 
+        heading: Record ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#MASTER_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#MASTER_ID#'
+
+        link-text: '#MASTER_ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DUE_DATE ====================================
+      id: 121752878131118708
+      identification: 
+        column-name: DUE_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Due Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REPORT_TYPE =================================
+      id: 121753302007118709
+      identification: 
+        column-name: REPORT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Report Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORD_CREATED_DT ===========================
+      id: 121753688107118709
+      identification: 
+        column-name: RECORD_CREATED_DT
+        type: Plain Text
+
+      heading: 
+        heading: Record Created Dt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TASK_CREATED_DT =============================
+      id: 121754059938118709
+      identification: 
+        column-name: TASK_CREATED_DT
+        type: Plain Text
+
+      heading: 
+        heading: Task Created Dt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CURRENT_TASK ================================
+      id: 121754495509118709
+      identification: 
+        column-name: CURRENT_TASK
+        type: Plain Text
+
+      heading: 
+        heading: Current Task
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE_TYPE ===================================
+      id: 121754874754118709
+      identification: 
+        column-name: CASE_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Case Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION_NUMBER =============================
+      id: 121755283444118710
+      identification: 
+        column-name: REVISION_NUMBER
+        type: Plain Text
+
+      heading: 
+        heading: Revision Number
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORD_TYPE =================================
+      id: 121755673847118710
+      identification: 
+        column-name: RECORD_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ASSIGNED_USER ===============================
+      id: 121756005249118710
+      identification: 
+        column-name: ASSIGNED_USER
+        type: Plain Text
+
+      heading: 
+        heading: Assigned User
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRIORITY ====================================
+      id: 121756403697118710
+      identification: 
+        column-name: PRIORITY
+        type: Plain Text
+
+      heading: 
+        heading: Priority
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PREFIX ======================================
+      id: 121756871366118710
+      identification: 
+        column-name: PREFIX
+        type: Plain Text
+
+      heading: 
+        heading: Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WORKFLOW ====================================
+      id: 121757268117118710
+      identification: 
+        column-name: WORKFLOW
+        type: Plain Text
+
+      heading: 
+        heading: Workflow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5013_ACCESS_TOKEN =======================
+  id: 121748785573118706
+  identification: 
+    name: P5013_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Reports # 1144040397450683195
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5013_REPORT_TYPE ========================
+  id: 121750293107118707
+  identification: 
+    name: P5013_REPORT_TYPE
+    type: Popup LOV
+
+  label: 
+    label: Report Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Filters # 442879013137113691
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT distinct DECODE(report_type, 1, 'Initial', 2, 'Follow-up', 3, 'Final', '')  a, DECODE(report_type, 1, 'Initial', 2, 'Follow-up', 3, 'Final', '') b
+      FROM TREND_BATCH 
+      order by 1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All types
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5013_INDIVIDUAL_USER ====================
+  id: 121750649154118707
+  identification: 
+    name: P5013_INDIVIDUAL_USER
+    type: Popup LOV
+
+  label: 
+    label: Individual User
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Filters # 442879013137113691
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+      CASE WHEN "USER" IS NULL THEN 'Undefined' ELSE "USER" END AS a,
+      CASE WHEN "USER" IS NULL THEN 'Undefined' ELSE "USER" END AS b
+      from VIEW_WORKLOG
+      where "USER" like ('%MHRA%') OR "USER" IS NULL
+      order by 1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Undefined
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5013_WORKFLOW ===========================
+  id: 121751068915118707
+  identification: 
+    name: P5013_WORKFLOW
+    type: Popup LOV
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Filters # 442879013137113691
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT WORKFLOW a, WORKFLOW b  
+      from VIEW_WORKLOG
+      order by 1
+      
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Any workflow
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5013_RETURN_MASTERID ====================
+  id: 121751421822118707
+  identification: 
+    name: P5013_RETURN_MASTERID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Filters # 442879013137113691
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: ResetFilter =================================
+  id: 116507242388054034
+  identification: 
+    button-name: ResetFilter
+    label: ResetFilter
+
+  layout: 
+    sequence: 60
+    region: Filters # 442879013137113691
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-eraser
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Return ======================================
+  id: 121749446365118706
+  identification: 
+    button-name: Return
+    label: Return to &P5091_RETURN_MASTER_TITLE.
+
+  layout: 
+    sequence: 60
+    region: Filters # 442879013137113691
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P5013_RETURN_MASTERID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P5013_RETURN_MASTERID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P5013_RETURN_MASTERID
+
+- # ====== Button: FiltersSubmission ===========================
+  id: 121749855176118707
+  identification: 
+    button-name: FiltersSubmission
+    label: Filter
+
+  layout: 
+    sequence: 50
+    region: Filters # 442879013137113691
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: FilterData ==========================
+  id: 116507032478054032
+  identification: 
+    name: FilterData
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5013_REPORT_TYPE
+    - P5013_INDIVIDUAL_USER
+    - P5013_WORKFLOW
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 116507144827054033
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: 'Daily Compliance: Allocate Input Verification' # 1185847413083846467
+
+    execution: 
+      sequence: 10
+      event: FilterData # 116507032478054032
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: Clear ======================================
+  id: 116507383366054035
+  identification: 
+    name: Clear
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear Items
+    item(s): 
+    - P5013_REPORT_TYPE
+    - P5013_INDIVIDUAL_USER
+    - P5013_WORKFLOW
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Reset filter
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: ResetFilter # 116507242388054034
+

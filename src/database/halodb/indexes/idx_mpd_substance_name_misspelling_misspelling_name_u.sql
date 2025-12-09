@@ -1,0 +1,5 @@
+create index halodb.idx_mpd_substance_name_misspelling_misspelling_name_u on
+    halodb.mpd_substance_name_misspelling ( upper(misspelling_name) );
+
+
+-- sqlcl_snapshot {"hash":"9d3912bded796f6f73dd65b602d8f03ba67b1696","type":"INDEX","name":"IDX_MPD_SUBSTANCE_NAME_MISSPELLING_MISSPELLING_NAME_U","schemaName":"HALODB","sxml":"\n  <INDEX xmlns=\"http://xmlns.oracle.com/ku\" version=\"1.0\">\n   <SCHEMA>HALODB</SCHEMA>\n   <NAME>IDX_MPD_SUBSTANCE_NAME_MISSPELLING_MISSPELLING_NAME_U</NAME>\n   <TABLE_INDEX>\n      <ON_TABLE>\n         <SCHEMA>HALODB</SCHEMA>\n         <NAME>MPD_SUBSTANCE_NAME_MISSPELLING</NAME>\n      </ON_TABLE>\n      <COL_LIST>\n         <COL_LIST_ITEM>\n            <NAME>UPPER(\"MISSPELLING_NAME\")</NAME>\n         </COL_LIST_ITEM>\n      </COL_LIST>\n   </TABLE_INDEX>\n</INDEX>"}

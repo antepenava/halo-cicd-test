@@ -1,0 +1,1024 @@
+---
+# ====== Page: Monthly KPI Dashboard =========================
+id: 133
+identification: 
+  name: Monthly KPI Dashboard
+  title: Monthly KPI Dashboard
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page provides KPI details on a specific workflow task step. The page shows compliance (Late / On time) with configured KPIs per month include visual marking of the upper- and lower KPIs.
+
+regions: 
+- # ====== Region: Other filters ===============================
+  id: 78216056438249532
+  identification: 
+    name: Other filters
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Collapsible
+    template-options: 
+    - '#DEFAULT#'
+    - is-expanded
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P133_CHECKACCESS
+    value: TRUE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Monthly KPIs ================================
+  id: 78217321342249544
+  identification: 
+    name: Monthly KPIs
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 30
+    parent-region: All tasks processing # 85005046753649544
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 78217446128249545
+    chart: 
+      type: Combination
+
+    appearance: 
+      orientation: Vertical
+      stack: true
+
+    layout: 
+      height: 400
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: false
+
+    multi-series-chart-data: 
+      fill-gaps-in-chart-data: true
+      sort-order: Label - Ascending
+      render-gap-as-zero: true
+
+    settings: 
+      zoom-and-scroll: No
+
+    animation: 
+      on-display: Automatic
+      on-data-change: Automatic
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-group-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: None
+
+    advanced: 
+      initialization-javascript-function: |
+        function(options) {
+        	options.dataFilter = function(data) {
+        
+        		data.series[1].color = '#FF3B30';
+        		data.series[0].color = '#4CD964';
+        		data.series[2].color = '#FF6600';
+        		data.series[3].color = '#FFAA22';
+        	return data;
+        	};
+        return options;
+        }
+
+    series: 
+    - # ====== Series: Completion ==================================
+      id: 78217472927249546
+      identification: 
+        name: Completion
+        type: Bar
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          select task_name, wf_name, 'A - Completed OK' series, to_char(completed_time, 'yyyy-mm') labels, round((sum(completed) - sum(completed_late)) / sum(completed) * 100,0) value
+          from GOM_TASK_COMPLETION_KPI_DATA
+          where completed = 1
+          and completed_time is not null
+          and GOM_CHECK_ACCESS_ON_ATTRIBUTES(
+              p_orgentity_id => ORGENTITY_ID ,
+              p_study_id => STUDY_ID ,
+              p_product_id => PRODUCT_ID ,
+              p_user_id => null) = 1
+          and (ORGENTITY_ID = :P133_ORGENTITY or :P133_ORGENTITY is NULL) 
+          and (STUDY_ID = :P133_STUDY or :P133_STUDY is NULL)
+          and (PRODUCT_ID = :P133_PRODUCT or :P133_PRODUCT is NULL)
+          and (REGION_ID = :P133_REGION or :P133_REGION is NULL)
+          and (TERRITORY_ID = :P133_TERRITORY or :P133_TERRITORY is NULL)
+          and task_id = :P133_TASK
+          group by task_name, wf_name, to_char(completed_time, 'yyyy-mm')
+          union
+          select task_name, wf_name, 'B - Completed Late' series, to_char(completed_time, 'yyyy-mm') labels, round(sum(completed_late) / sum(completed) * 100,0) value
+          from GOM_TASK_COMPLETION_KPI_DATA
+          where completed = 1
+          and completed_time is not null
+          and GOM_CHECK_ACCESS_ON_ATTRIBUTES(
+              p_orgentity_id => ORGENTITY_ID ,
+              p_study_id => STUDY_ID ,
+              p_product_id => PRODUCT_ID ,
+              p_user_id => null) = 1
+          and (ORGENTITY_ID = :P133_ORGENTITY or :P133_ORGENTITY is NULL) 
+          and (STUDY_ID = :P133_STUDY or :P133_STUDY is NULL)
+          and (PRODUCT_ID = :P133_PRODUCT or :P133_PRODUCT is NULL)
+          and (REGION_ID = :P133_REGION or :P133_REGION is NULL)
+          and (TERRITORY_ID = :P133_TERRITORY or :P133_TERRITORY is NULL)
+          and task_id = :P133_TASK
+          group by task_name, wf_name, to_char(completed_time, 'yyyy-mm')
+          
+          
+
+      column-mapping: 
+        series-name: SERIES
+        label: LABELS
+        value: VALUE
+
+      appearance: 
+        assigned-to-y2-axis: false
+
+      line: 
+        style: Solid
+
+      label: 
+        show: true
+        position: Center
+
+    - # ====== Series: KPIs ========================================
+      id: 78217852383249549
+      identification: 
+        name: KPIs
+        type: Line
+
+      execution: 
+        sequence: 20
+
+      source: 
+        location: Local Database
+        type: Function Body returning SQL Query
+        language: PL/SQL
+        pl/sql-function-body-returning-sql-query: |
+          declare
+            sqltext varchar2(32000);
+          begin
+            sqltext := GOM_DASHBOARD_SQL_KPI_LINES(:P133_WORKFLOW, :P133_TASK);
+            return sqltext;
+          end;
+
+      column-mapping: 
+        series-name: SERIES
+        label: LABELS
+        value: VALUE
+
+      appearance: 
+        assigned-to-y2-axis: false
+
+      line: 
+        style: Dotted
+        type: Automatic
+
+      marker: 
+        show: No
+
+      label: 
+        show: false
+
+    axes: 
+    - # ====== Axis: x =============================================
+      id: 78217620979249547
+      identification: 
+        name: x
+        show-axis: true
+        title: Year and month
+
+      value: 
+        format-scaling: Automatic
+        baseline-scaling: Zero
+        scale: Linear
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+        rotation: true
+        position: Outside
+
+    - # ====== Axis: y =============================================
+      id: 78217656484249548
+      identification: 
+        name: y
+        show-axis: true
+        title: Percentage of completed tasks
+
+      value: 
+        minimum: 0
+        maximum: 100
+        format-scaling: Automatic
+        baseline-scaling: Zero
+        scale: Linear
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+
+- # ====== Region: Breadcrumb ==================================
+  id: 84959711724719125
+  identification: 
+    name: Breadcrumb
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: All tasks processing ========================
+  id: 85005046753649544
+  identification: 
+    name: All tasks processing
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P133_CHECKACCESS
+    value: TRUE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Workflow task selection =====================
+  id: 94583133726445184
+  identification: 
+    name: Workflow task selection
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P133_CHECKACCESS
+    value: TRUE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P133_CHECKACCESS =========================
+  id: 28072369737919417
+  identification: 
+    name: P133_CHECKACCESS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Workflow task selection # 94583133726445184
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_REGION ==============================
+  id: 78132666746116512
+  identification: 
+    name: P133_REGION
+    type: Select List
+
+  label: 
+    label: Region
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Other filters # 78216056438249532
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: REGIONS # 36809547042155635967
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_TERRITORY ===========================
+  id: 78133134036116513
+  identification: 
+    name: P133_TERRITORY
+    type: Select List
+
+  label: 
+    label: Country (territory)
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Other filters # 78216056438249532
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1, LV_NUMVAL1 FROM GOM_lv WHERE LV_REFID = 1 
+      AND (LV_NUMVAL2 = v('P133_REGION') or v('P133_REGION') is null)
+      and GOM_GROUP_TERRITORY_ACCESS(281,  LV_NUMVAL1, v('APP_USER')) = 1    
+      ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P133_REGION
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_PRODUCT =============================
+  id: 78134237937116514
+  identification: 
+    name: P133_PRODUCT
+    type: Select List
+
+  label: 
+    label: Product
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Other filters # 78216056438249532
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_PRODUCTS # 89829979723560538
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_STUDY ===============================
+  id: 78134635581116514
+  identification: 
+    name: P133_STUDY
+    type: Select List
+
+  label: 
+    label: Study
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Other filters # 78216056438249532
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_STUDIES # 89871551463102123
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_ORGENTITY ===========================
+  id: 78135022923116514
+  identification: 
+    name: P133_ORGENTITY
+    type: Select List
+
+  label: 
+    label: Organizational Entity
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Other filters # 78216056438249532
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_ORGENTITIES # 81799947829439633
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_TASK ================================
+  id: 78215971933249531
+  identification: 
+    name: P133_TASK
+    type: Select List
+
+  label: 
+    label: Task
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Workflow task selection # 94583133726445184
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct wf_task_name, wf_task_id from 
+      VIEW_SUBSCRIBED_WORKFLOWS_CURR_USER
+      WHERE WF_ID = :P133_WORKFLOW
+      order by 1 asc 
+    display-extra-values: false
+    display-null-value: false
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P133_WORKFLOW
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Tip: You can only see tasks and workflows if you assign to the task assignment group'
+
+- # ====== Page Item: P133_WORKFLOW ============================
+  id: 78216834753249539
+  identification: 
+    name: P133_WORKFLOW
+    type: Select List
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Workflow task selection # 94583133726445184
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct wf_name, wf_id from 
+      VIEW_SUBSCRIBED_WORKFLOWS_CURR_USER
+      order by 1 asc
+      
+      
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P133_TITLE ===============================
+  id: 80121998624196429
+  identification: 
+    name: P133_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 1
+    region: Workflow task selection # 94583133726445184
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select wf_name ||' Dashboard' from gom_wf where wf_id = :P133_WORKFLOW"
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+dynamic-actions: 
+- # ====== Dynamic Action: CheckAccess =========================
+  id: 28166875052235932
+  identification: 
+    name: CheckAccess
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item != Value
+    item: P133_CHECKACCESS
+    value: TRUE
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 28167253678235932
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Please make sure that you have access to the dashboard (if you have access, the link you have used might need to be configured with an access token - please contact you system admin for more details)
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: CheckAccess # 28166875052235932
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+computations: 
+- # ====== Computation: P133_TITLE =============================
+  id: 80122137391196430
+  identification: 
+    item-name: P133_TITLE
+
+  execution: 
+    sequence: 10
+    point: After Header
+
+  computation: 
+    type: SQL Query (return single value)
+    sql-query: "select wf_name ||' Dashboard' from gom_wf where wf_id = :P133_WORKFLOW"
+

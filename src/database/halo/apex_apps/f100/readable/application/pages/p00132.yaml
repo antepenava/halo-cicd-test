@@ -1,0 +1,318 @@
+---
+# ====== Page: Copy previous Attachments =====================
+id: 132
+identification: 
+  name: Copy previous Attachments
+  alias: COPY-PREVIOUS-ATTACHMENTS
+  title: Copy previous Attachments
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  height: 500
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page provides e-signature features. It takes the users credentials and validates against the APEX authentication framework. The page must be called by a configured action to enable the signature to work in conjunction with a workflow task step. The signature page will mark the action complete on successful authentication.
+
+regions: 
+- # ====== Region: Copy previous attachments into current revisi
+  id: 319848483016392438
+  identification: 
+    name: Copy previous attachments into current revision
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P132_MASTER_ID ===========================
+  id: 43357635212854977
+  identification: 
+    name: P132_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Copy previous attachments into current revision # 319848483016392438
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P132_COPY_ATTACHMENTS ====================
+  id: 99187196982613890
+  identification: 
+    name: P132_COPY_ATTACHMENTS
+    type: Popup LOV
+
+  label: 
+    label: Attachments to copy
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Copy previous attachments into current revision # 319848483016392438
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select substr(key, instr(key, '/', -1) + 1, length(key)) LABEL, key URL from ( 
+                  select xt."Key" key from gom_process_master, 
+                    xmltable(xmlnamespaces(default 'http://s3.amazonaws.com/doc/2006-03-01/') ,'ListBucketResult/Contents' 
+                      passing ( 
+                       SYS.XMLTYPE.CREATEXML(GOM_S3_LISTOBJECTS(Gom_Get_Common_Profile_Value('S3 Integration', 'S3_PROCESSREC_FOLDER') || '/' || GET_UNIQUE_KEY(:P132_MASTER_ID, revision) || '/'))) 
+                  COLUMNS  
+                       "Key" varchar2(4000) PATH 'Key') xt 
+              where (revision = (
+                      select max(revision) from gom_attachment where master_id = :P132_MASTER_ID
+                      and revision != GOM_CURRENT_PREC_REVISION(:P132_MASTER_ID))
+                      )  -- Get the latest revision where attachments are actually present
+              and master_id = :P132_MASTER_ID
+              and nvl(master_deactivated, 0) = 0 
+              ); 
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: CopyAttachments =============================
+  id: 43356820756854973
+  identification: 
+    button-name: CopyAttachments
+    label: Copy attachments
+
+  layout: 
+    sequence: 80
+    region: Copy previous attachments into current revision # 319848483016392438
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Left
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--gapTop
+    icon: fa-copy
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: GoBack ======================================
+  id: 43357283448854973
+  identification: 
+    button-name: GoBack
+    label: Return
+
+  layout: 
+    sequence: 90
+    region: Copy previous attachments into current revision # 319848483016392438
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P132_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P132_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: CopyAttachments ============================
+  id: 43358096912854988
+  identification: 
+    name: CopyAttachments
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      BEGIN
+          GOM_COPY_PREVIOUS_ATTACHMENTS_TO_CURRENT 
+          (p_master_id => :P132_MASTER_ID, p_delete_source_folder => 0, p_attachmentUrlList => :P132_COPY_ATTACHMENTS);
+      END;
+      
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Attachments copied
+
+  error: 
+    error-message: An unexpected error occurred and we could not copy previous attachments. Please contact your system administrator for trouble-shooting.
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P132_MASTER_ID
+
+branches: 
+- # ====== Branch: Go To Page 119 ==============================
+  id: 99061930825354890
+  identification: 
+    name: Go To Page 119
+
+  execution: 
+    sequence: 10
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:::&success_msg=#SUCCESS_MSG#'
+      page: 119 # View/edit record
+
+  server-side-condition: 
+    when-button-pressed: CopyAttachments # 43356820756854973
+

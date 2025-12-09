@@ -1,0 +1,71 @@
+-- liquibase formatted sql
+-- changeset HALO:1764329085171 stripComments:false  logicalFilePath:HALO-Codebase\halo\views\vw_tbr_icsr_reported_drug_terms.sql
+-- sqlcl_snapshot src/database/halo/views/vw_tbr_icsr_reported_drug_terms.sql:null:944e6c0ed61deb05e52ee7e52c643586f1cc6350:create
+
+create or replace force editionable view halo.vw_tbr_icsr_reported_drug_terms (
+    map_reported_term_id,
+    mpd_pi_id,
+    reported_prd_type_id,
+    reported_drug_name,
+    reported_auth_num,
+    reported_auth_country,
+    reported_phpid,
+    reported_mpid,
+    reported_company,
+    scientific_code,
+    mig_coded_code,
+    mig_coded_level,
+    stage_coded,
+    term_type_id,
+    created_date,
+    modified_date,
+    count_instances,
+    count_icsrs,
+    first_reported,
+    origin,
+    reported_drug_name_cn,
+    invented_name,
+    scientific_name,
+    trademark_name,
+    strength_name,
+    pharm_form_name,
+    top_suggestion,
+    target_halo_code,
+    target_term,
+    is_coded
+) as
+    select
+        m.map_reported_term_id,
+        m.mpd_pi_id,
+        m.reported_prd_type_id,
+        m.reported_drug_name,
+        m.reported_auth_num,
+        m.reported_auth_country,
+        m.reported_phpid,
+        m.reported_mpid,
+        m.reported_company,
+        m.scientific_code,
+        m.mig_coded_code,
+        m.mig_coded_level,
+        m.stage_coded,
+        m.term_type_id,
+        m.created_date,
+        m.modified_date,
+        m.count_instances,
+        m.count_icsrs,
+        m.first_reported,
+        m.origin,
+        m.reported_drug_name_cn,
+        m.invented_name,
+        m.scientific_name,
+        m.trademark_name,
+        m.strength_name,
+        m.pharm_form_name,
+        m.top_suggestion,
+        pi.halo_code              as target_halo_code,
+        pi.product_name_variation as target_term,
+        nvl2(pi.mpd_pi_id, 1, 0)  as is_coded
+    from
+        halo.map_reported_term m
+        left join halo.mpd_pi            pi on m.mpd_pi_id = pi.mpd_pi_id;
+

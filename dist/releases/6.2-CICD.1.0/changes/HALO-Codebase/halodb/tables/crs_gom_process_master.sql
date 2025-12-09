@@ -1,0 +1,48 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329639711 stripComments:false  logicalFilePath:HALO-Codebase\halodb\tables\crs_gom_process_master.sql
+-- sqlcl_snapshot src/database/halodb/tables/crs_gom_process_master.sql:null:5a1d40db7f2761a50ec401a0573e1e8558c41bae:create
+
+create table halodb.crs_gom_process_master (
+    master_id                number,
+    master_lastchanged       timestamp(6),
+    master_createtime        timestamp(6),
+    master_orgentity_id      number,
+    master_product_id        number,
+    master_study_id          number,
+    master_title             varchar2(2000 char),
+    master_description       varchar2(4000 char),
+    master_wf_id             number,
+    master_duedate           date,
+    master_type              number,
+    master_coreprocess       number,
+    master_parent_id         number,
+    master_orgentity_dest_id number,
+    master_user_id           varchar2(255 char),
+    revision                 number,
+    current_revision         number,
+    master_workflow_complete number,
+    master_url               varchar2(2000 char),
+    master_snippets          varchar2(4000 char),
+    master_approved_revision number,
+    master_deactivated       number,
+    master_priority          number,
+    master_contents          clob,
+    master_priority_override number,
+    master_notes             clob,
+    source_system_ref        varchar2(500 char),
+    master_summary           clob,
+    master_created_by        varchar2(255 char),
+    master_status            number,
+    master_status_comments   varchar2(4000 char),
+    last_modified_date       timestamp(6),
+    master_factorylocked     number(1, 0),
+    entity_id                number,
+    nullification_reason     varchar2(4000 byte),
+    api_nullified_date       timestamp(6),
+    api_modified_date        timestamp(6),
+    api_last_modified_date   timestamp(6),
+    local_language_code      varchar2(2 byte),
+    received_from_email      varchar2(1000 char),
+    gom_process_master_id    number
+);
+

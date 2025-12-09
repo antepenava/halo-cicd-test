@@ -1,0 +1,874 @@
+---
+# ====== Page: Intake Overview ===============================
+id: 5051
+identification: 
+  name: Intake Overview
+  alias: INTAKE-OVERVIEW
+  title: Intake Overview
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  maximum-width: 1200
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Filters =====================================
+  id: 104063526493911429
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Intake Overview =============================
+  id: 104064260646911436
+  identification: 
+    name: Intake Overview
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      
+      SELECT 
+          "Transmission Date",
+          "Process Prefix",
+          "Record Source",
+          "Error Flag",
+          "Error Message",
+          COUNT(*) as "Number of Records"
+      FROM (
+          SELECT DISTINCT GPM.MASTER_ID,
+              TO_DATE(TO_CHAR(gpm.master_createtime, 'DD-MON-YYYY'), 'DD-MON-YYYY')   AS "Transmission Date",
+              --wf.wf_recordprefix                              AS "Process Prefix",
+          CASE WHEN  WF.WF_COREPROCESS = 1 THEN 'Medicine'
+                              WHEN  WF.WF_COREPROCESS = 101 THEN 'Negative ACK'
+                              WHEN  WF.WF_COREPROCESS = 100550 THEN 'Bloods'
+                              WHEN  WF.WF_COREPROCESS = 8 THEN 'Devices'
+                              WHEN  WF.WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                              WHEN  WF.WF_COREPROCESS = 100551 THEN 'Defectives'
+                              ELSE NULL END AS  "Process Prefix",
+              (SELECT UPPER(type) FROM view_master_types WHERE type_id = gpm.master_type)
+                                                              AS "Record Source",
+              CASE
+                  WHEN inst.wf_flag_task_step = 1 AND (lower(inst.wf_task_instance_notes) not like ('%duplicate search%') and lower(inst.wf_task_instance_notes) not like ('%ai automation%') and lower(inst.wf_task_instance_notes) not like ('%ack%')) THEN 'Yes' 
+                  ELSE 'No'
+              END AS "Error Flag",
+              CASE
+                  WHEN inst.wf_flag_task_step = 1 AND (lower(inst.wf_task_instance_notes) not like ('%duplicate search%') and lower(inst.wf_task_instance_notes) not like ('%ai automation%') and lower(inst.wf_task_instance_notes) not like ('%ack%')) THEN inst.wf_task_instance_notes
+                  ELSE 'Successfully Processed'
+              END AS "Error Message"
+      
+              FROM    gom_process_master              gpm
+              JOIN    gom_wf_task_instance            inst
+              ON      inst.wf_task_processrecordid    = gpm.master_id
+              AND     inst.process_record_revision    = gpm.revision
+              AND     NVL(inst.wf_task_instance_completed, 0)
+                                                      = 0
+              JOIN    gom_wf                          wf
+              ON      wf.wf_id                        = gpm.master_wf_id
+      
+              JOIN    gom_wf_tasks tasks 
+              ON      tasks.wf_id = gpm.MASTER_WF_ID
+      
+      
+              WHERE   gpm.current_revision            = 1
+              AND     gpm.master_deactivated          != 1
+              AND     gpm.master_coreprocess          IN (1,8,101,100549,100550,100551)
+              AND     LOWER(tasks.WF_TASK_NAME) NOT LIKE ('outbound submission') 
+              AND     LOWER(tasks.WF_TASK_NAME) NOT LIKE ('send inpr to more')
+              AND     LOWER(tasks.WF_TASK_NAME) NOT LIKE ('%ack%')
+              --AND     TO_DATE(TO_CHAR(gpm.master_createtime, 'DD-MON-YYYY'), 'DD-MON-YYYY') >='10/14/2024'
+              --AND     TO_DATE(TO_CHAR(gpm.master_createtime, 'DD-MON-YYYY'), 'DD-MON-YYYY') <='10/16/2024'
+              --AND     WF.WF_COREPROCESS = 8
+              --AND     (SELECT UPPER(type) FROM view_master_types WHERE type_id = gpm.master_type) LIKE('%YELLOW CARD%') 
+      )
+          WHERE "Record Source" NOT LIKE ('ASPR')
+      
+          AND "Transmission Date" >= NVL(:P5051_TRANSMISSION_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+          AND "Transmission Date" <= NVL(:P5051_TRANSMISSION_TO, CURRENT_DATE)
+      
+          AND (
+                  :P5051_PROCESS_PREFIX IS NULL OR "Process Prefix" IN (
+                      SELECT REGEXP_SUBSTR(:P5051_PROCESS_PREFIX, '[^:]+', 1, LEVEL) FROM dual
+                      CONNECT BY REGEXP_SUBSTR(:P5051_PROCESS_PREFIX, '[^:]+', 1, LEVEL) IS NOT NULL
+                  )
+              )
+      
+      
+      GROUP BY "Transmission Date", "Process Prefix", "Record Source", "Error Flag", "Error Message"
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 104064340912911437
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 104101951986210417
+      identification: 
+        name: Primary Report
+        alias: 1026691
+
+    columns: 
+    - # ====== Column: Process Prefix ==============================
+      id: 104092576875199490
+      identification: 
+        column-name: Process Prefix
+        type: Plain Text
+
+      heading: 
+        heading: Process Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Source ===============================
+      id: 104092682044199491
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Error Flag ==================================
+      id: 104092790977199492
+      identification: 
+        column-name: Error Flag
+        type: Plain Text
+
+      heading: 
+        heading: Error Flag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Error Message ===============================
+      id: 104092822424199493
+      identification: 
+        column-name: Error Message
+        type: Plain Text
+
+      heading: 
+        heading: Error Message
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of Records ===========================
+      id: 104092939804199494
+      identification: 
+        column-name: Number of Records
+        type: Link
+
+      heading: 
+        heading: Number Of Records
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5027:&SESSION.::&DEBUG.:Y,:P5027_ACCESS_TOKEN,P5027_TRANSMISSION_DATE,P5027_PROCESS_PREFIX,P5027_RECORD_SOURCE,P5027_ERROR_FLAG,P5027_ERROR_MESSAGE:ACCESS,#Transmission Date#,#Process Prefix#,#Record Source#,#Error Flag#,#Error Message#'
+          page: 5027
+          clear-cache: Y
+          values: 
+            p5027_access_token: ACCESS
+            p5027_transmission_date: '#Transmission Date#'
+            p5027_process_prefix: '#Process Prefix#'
+            p5027_record_source: '#Record Source#'
+            p5027_error_flag: '#Error Flag#'
+            p5027_error_message: '#Error Message#'
+
+        link-text: '#Number of Records#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Transmission Date ===========================
+      id: 104094750325199512
+      identification: 
+        column-name: Transmission Date
+        type: Plain Text
+
+      heading: 
+        heading: Transmission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Intake Overview
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5051_TRANSMISSION_FROM ==================
+  id: 104063604949911430
+  identification: 
+    name: P5051_TRANSMISSION_FROM
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Transmission From
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 30
+    region: Filters # 104063526493911429
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5051_TRANSMISSION_TO ====================
+  id: 104063775616911431
+  identification: 
+    name: P5051_TRANSMISSION_TO
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Transmission To
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 40
+    region: Filters # 104063526493911429
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5051_PROCESS_PREFIX =====================
+  id: 104063850901911432
+  identification: 
+    name: P5051_PROCESS_PREFIX
+    type: Popup LOV
+
+  label: 
+    label: Process Prefix
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Filters # 104063526493911429
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                  WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                  WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                  WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                  WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                  WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+              ELSE NULL END AS REPORT_SOURCE
+      FROM GOM_WF
+      WHERE WF_COREPROCESS IN (1, 8, 101, 100550, 100549, 100551)
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5051_ACCESS_TOKEN =======================
+  id: 104092328074199488
+  identification: 
+    name: P5051_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Filters # 104063526493911429
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: FilterSubmission ============================
+  id: 104063973017911433
+  identification: 
+    button-name: FilterSubmission
+    label: Apply Filters
+
+  layout: 
+    sequence: 60
+    region: Filters # 104063526493911429
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: FilterReset =================================
+  id: 104064161622911435
+  identification: 
+    button-name: FilterReset
+    label: Reset Filters
+
+  layout: 
+    sequence: 70
+    region: Filters # 104063526493911429
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-eraser
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5051:&SESSION.::&DEBUG.::P5051_TRANSMISSION_FROM,P5051_TRANSMISSION_TO,P5051_PROCESS_PREFIX:,,'
+      page: 5051 # Intake Overview
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: NOTE ========================================
+  id: 201161705413030919
+  identification: 
+    button-name: NOTE
+    label: 'IMPORTANT: Select at least a starting date (finish date is optional) to narrow down the number of records. Narrowing down your search period will reduce the time to generate the report. Showing LAST 2 MONTHS BY DEFAULT'
+
+  layout: 
+    sequence: 10
+    region: Filters # 104063526493911429
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--warning
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+

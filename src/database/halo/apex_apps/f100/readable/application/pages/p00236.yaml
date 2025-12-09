@@ -1,0 +1,5951 @@
+---
+# ====== Page: Submission scheduling rule analysis ===========
+id: 236
+identification: 
+  name: Submission scheduling rule analysis
+  alias: SUBMISSION-SCHEDULING-RULE-ANALYSIS
+  title: Submission scheduling rule analysis
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #ProductRecords .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+     #LogRecords .t-fht-thead{
+      overflow: auto !important;
+    }
+
+read-only: 
+  type: Expression
+  language: PL/SQL
+  pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P236_MASTER_ID, :P236_REVISION, null, 2, NULL) = 1'
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: LANGUAGE  ===================================
+  id: 37179429665267025
+  identification: 
+    name: 'LANGUAGE '
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 12
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: &P236_ELIGIBLE_PRODUCTS_LABEL. ==============
+  id: 76403911577465823
+  identification: 
+    name: '&P236_ELIGIBLE_PRODUCTS_LABEL.'
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      d.g_k_1,
+      d.g_k_2_2,
+      pi.mpd_pi_id,
+      pi.NAME_VARIATION_TYPE_ID,
+      pi.halo_code,
+      pi.PRODUCT_NAME_VARIATION,
+      mp.mah_org_id,
+      mp.mpd_mp_id,
+      p.master_title product_name,
+      p.master_id,
+      p.revision product_revision,
+      gpm_l.master_title license_name,
+      gpm_l.master_id license_id,
+      lic.mah_org_id license_MAH_ORG,
+      lic.AUTH_STATUS_ID,
+      LIC_TYPE.LV_CHARVAL1 license_type,
+      LIC.AUTH_COUNTRY_CODE,
+      LIC.AUTH_NUM  
+      from GOM_E2BR3_G_K D
+            JOIN MAP_REPORTED_TERM M ON D.MAP_REPORTED_TERM_ID = M.MAP_REPORTED_TERM_ID
+            --if case is coded to a substance include all the substance variants as well
+            join mpd_pi pi on pi.MPD_PI_ID = m.MPD_PI_ID
+            left join mpd_sp sp on pi.MPD_PI_ID = sp.MPD_PI_ID -- Substances and SPs
+                 left join mpd_sp spp on sp.mpd_sp_subs_sp_id = spp.mpd_sp_id
+                 left join mpd_sp sppp on spp.mpd_sp_parent_id = sppp.mpd_sp_id
+                 left join mpd_substance_group grp 
+                    join mpd_substance_group_substance sgs on grp.mpd_substance_group_id = sgs.mpd_substance_group_id
+                    join mpd_substance sbs on sgs.mpd_substance_id = sbs.mpd_substance_id and sbs.nullified_date is null
+                    join mpd_pi pi2 on sbs.halo_code = pi2.halo_code and pi2.nullified_date is null
+                on (pi.halo_code = grp.base_substance_halo_code and pi.NAME_VARIATION_TYPE_ID = 5) or (sppp.halo_code = grp.base_substance_halo_code and pi.NAME_VARIATION_TYPE_ID in (10,30,50,70)) and pi.nullified_date is null  
+            left join mpd_sci_ing_grp spgrp --NPCG logic
+                join gom_process_master pbg on spgrp.master_id = pbg.master_parent_id and pbg.current_revision = 1 and spgrp.revision = pbg.revision
+                join mpd_mp_group pbg_mp on pbg.master_id = pbg_mp.master_id and pbg.revision = pbg_mp.revision
+            on pi.mpd_pi_id = spgrp.mpd_pi_id and spgrp.revision = GOM_CURRENT_PREC_REVISION(spgrp.master_id)
+      
+            left JOIN MPD_PI_LINK_MP L ON (M.MPD_PI_ID = L.MPD_PI_ID OR (pi2.mpd_pi_id = l.mpd_pi_id and pi.NAME_VARIATION_TYPE_ID in (5,10,30,50,70)) or  (pbg_mp.mpd_pi_id = l.mpd_pi_id and pi.NAME_VARIATION_TYPE_ID = 9 )) and l.nullified_date is null
+      
+      
+                JOIN MPD_MP MP ON 
+      
+                MP.MPD_MP_ID = L.MPD_MP_ID -- Direct match on product
+                JOIN GOM_PROCESS_MASTER P ON P.CURRENT_REVISION = 1 AND nvl(p.master_deactivated, 0) = 0 AND P.MASTER_ID = MP.MASTER_ID AND P.REVISION = MP.REVISION
+                AND P.MASTER_WF_ID = 721 -- Company product workflow only
+      
+                LEFT JOIN GOM_PROCESS_MASTER_LINKED_RECORDS X ON MP.MASTER_ID = X.MASTER_ID
+                    AND MP.REVISION = X.REVISION
+                    and x.entity_id=mp.entity_id -- Added a check of entity_id
+               LEFT JOIN MPD_MP_LICENSE LIC -- LEFT JOIN SINCE NOT ALL RULES REQUIRE A LICENSE TO BE FOUND (I.E. REPORTING TO MANUFACTURERS)
+                    left JOIN GOM_LV AUTH on auth.lv_numval1 = lic.AUTH_STATUS_ID 
+                    and auth.lv_refid = 100580
+                    JOIN GOM_PROCESS_MASTER GPM_L 
+                        LEFT JOIN gom_lv LIC_TYPE on GPM_L.master_type = LIC_TYPE.lv_numval1
+                        AND GPM_L.CURRENT_REVISION = 1
+                        AND GPM_L.MASTER_DEACTIVATED = 0
+                        AND LIC_TYPE.LV_REFID = 10 AND LIC_TYPE.LV_NUMVAL2 = GPM_L.MASTER_WF_ID
+                    ON LIC.MASTER_ID = GPM_L.MASTER_ID
+                ON X.LINKED_MASTER_ID = LIC.MASTER_ID
+                AND LIC.REVISION = GPM_L.REVISION
+                AND GPM_L.CURRENT_REVISION = 1								
+      
+      
+        where d.master_id = :P236_MASTER_ID AND d.revision = :P236_REVISION
+        AND d.g_k_1 in (1,3, 4) -- Suspect + Drug not admin. - or Interacting depending on sys. config.;
+      ;
+      
+    page-items-to-submit: 
+    - P236_MASTER_ID
+    - P236_REVISION
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: ProductRecords
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 76404039399465824
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No products have been found eligible.
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 76677903497828387
+      identification: 
+        name: Primary Report
+        alias: 752451
+
+    columns: 
+    - # ====== Column: MPD_PI_ID ===================================
+      id: 69114982981479204
+      identification: 
+        column-name: MPD_PI_ID
+        type: Plain Text
+
+      heading: 
+        heading: Mpd Pi Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME_VARIATION_TYPE_ID ======================
+      id: 69115047046479205
+      identification: 
+        column-name: NAME_VARIATION_TYPE_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: MPD_NAME_VARIATION_TYPE # 66183450081428845
+
+      heading: 
+        heading: '&P236_NAME_VARIATION_TYPE_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: HALO_CODE ===================================
+      id: 69115124124479206
+      identification: 
+        column-name: HALO_CODE
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_HALO_CODE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_NAME_VARIATION ======================
+      id: 69115262029479207
+      identification: 
+        column-name: PRODUCT_NAME_VARIATION
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_PRODUCT_NAME_VARIATION_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MAH_ORG_ID ==================================
+      id: 69115371176479208
+      identification: 
+        column-name: MAH_ORG_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: ORGENTITIES # 36897160416066728948
+
+      heading: 
+        heading: '&P236_MAH_ORG_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: MPD_MP_ID ===================================
+      id: 69115490789479209
+      identification: 
+        column-name: MPD_MP_ID
+        type: Plain Text
+
+      heading: 
+        heading: Mpd Mp Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_NAME ================================
+      id: 69115599952479210
+      identification: 
+        column-name: PRODUCT_NAME
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_PRODUCT_NAME_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LICENSE_NAME ================================
+      id: 69115687897479211
+      identification: 
+        column-name: LICENSE_NAME
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_LICENSE_NAME_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LICENSE_ID ==================================
+      id: 69115778598479212
+      identification: 
+        column-name: LICENSE_ID
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_LICENSE_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AUTH_STATUS_ID ==============================
+      id: 69115812734479213
+      identification: 
+        column-name: AUTH_STATUS_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: AUTHORISATION_STATUS # 107349969409157675
+
+      heading: 
+        heading: '&P236_AUTH_STATUS_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: LICENSE_TYPE ================================
+      id: 69115933272479214
+      identification: 
+        column-name: LICENSE_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_LICENSE_TYPE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AUTH_COUNTRY_CODE ===========================
+      id: 69116073183479215
+      identification: 
+        column-name: AUTH_COUNTRY_CODE
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: TERRITORIES_ISO2 # 7290346509626964
+
+      heading: 
+        heading: '&P236_AUTH_COUNTRY_CODE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: AUTH_NUM ====================================
+      id: 69116161393479216
+      identification: 
+        column-name: AUTH_NUM
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_AUTH_NUM_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ID ===================================
+      id: 69116298293479217
+      identification: 
+        column-name: MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_MASTER_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LICENSE_MAH_ORG =============================
+      id: 69116361413479218
+      identification: 
+        column-name: LICENSE_MAH_ORG
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: ORGENTITIES # 36897160416066728948
+
+      heading: 
+        heading: '&P236_LICENSE_MAH_ORG_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: PRODUCT_REVISION ============================
+      id: 69116416113479219
+      identification: 
+        column-name: PRODUCT_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_PRODUCT_REVISION_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: G_K_1 =======================================
+      id: 76404373074465827
+      identification: 
+        column-name: G_K_1
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: CHARACTERISATION_ADR_DRUG # 107353627244230773
+
+      heading: 
+        heading: G.K.1
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: G_K_2_2 =====================================
+      id: 76404461422465828
+      identification: 
+        column-name: G_K_2_2
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_G_K_2_2_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: '&P236_ELIGIBLE_PRODUCTS_LABEL.'
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P236_SUBMISSION_RECORDS_LOG_LABEL. =========
+  id: 225881474287986127
+  identification: 
+    name: '&P236_SUBMISSION_RECORDS_LOG_LABEL.'
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: Table / View
+    table-owner: Parsing Schema
+    table-name: GOM_SCHEDULE_SUBMISSION_RECORDS_LOG
+    include-rowid-column: false
+    where-clause: |
+      MASTER_ID = NVL(:P236_MASTER_ID, MASTER_ID)
+      AND REVISION = NVL(:P236_REVISION, REVISION)
+    order-by-clause: LOG_ID DESC
+    page-items-to-submit: 
+    - P236_MASTER_ID
+    - P236_REVISION
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: LogRecords
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 225881512157986128
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No reporting rules have been evaluated for this case.
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 226657621143898107
+      identification: 
+        name: Primary Report
+        alias: 750118
+
+    columns: 
+    - # ====== Column: LOG_ID ======================================
+      id: 76604243736392083
+      identification: 
+        column-name: LOG_ID
+        type: Hidden
+
+      heading: 
+        heading: Log Id
+
+      layout: 
+        sequence: 10
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INSTANCE_ID =================================
+      id: 76604609287392084
+      identification: 
+        column-name: INSTANCE_ID
+        type: Hidden
+
+      heading: 
+        heading: Instance Id
+
+      layout: 
+        sequence: 20
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ID ===================================
+      id: 76605066924392085
+      identification: 
+        column-name: MASTER_ID
+        type: Hidden
+
+      heading: 
+        heading: Master Id
+
+      layout: 
+        sequence: 30
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION ====================================
+      id: 76605428877392085
+      identification: 
+        column-name: REVISION
+        type: Hidden
+
+      heading: 
+        heading: Revision
+
+      layout: 
+        sequence: 40
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ENTITY_ID ===================================
+      id: 76605871729392085
+      identification: 
+        column-name: ENTITY_ID
+        type: Hidden
+
+      heading: 
+        heading: Entity Id
+
+      layout: 
+        sequence: 50
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_MASTER_TYPE ============================
+      id: 76606207979392086
+      identification: 
+        column-name: RULE_MASTER_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_RULE_MASTER_TYPE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ORGENTITY_DEST_ID ====================
+      id: 76606645449392086
+      identification: 
+        column-name: MASTER_ORGENTITY_DEST_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: ORGENTITIES # 36897160416066728948
+
+      heading: 
+        heading: '&P236_MASTER_ORGENTITY_DEST_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_MASTER_TYPE_ID =========================
+      id: 76607037186392087
+      identification: 
+        column-name: RULE_MASTER_TYPE_ID
+        type: Hidden
+
+      heading: 
+        heading: Rule Master Type Id
+
+      layout: 
+        sequence: 80
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_ID =====================================
+      id: 76607440937392087
+      identification: 
+        column-name: RULE_ID
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_RULE_ID_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_TITLE ==================================
+      id: 76607808281392087
+      identification: 
+        column-name: RULE_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_RULE_TITLE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ORGENTITY_ID =========================
+      id: 76608248502392089
+      identification: 
+        column-name: MASTER_ORGENTITY_ID
+        type: Hidden
+
+      heading: 
+        heading: Master Orgentity Id
+
+      layout: 
+        sequence: 110
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_STUDY_ID =============================
+      id: 76608669482392089
+      identification: 
+        column-name: MASTER_STUDY_ID
+        type: Hidden
+
+      heading: 
+        heading: Master Study Id
+
+      layout: 
+        sequence: 120
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_NON_VALID ==============================
+      id: 76609084176392090
+      identification: 
+        column-name: RULE_NON_VALID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Non Valid
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_NON_VALID_TAG ==========================
+      id: 76609422996392090
+      identification: 
+        column-name: RULE_NON_VALID_TAG
+        type: Plain Text
+
+      heading: 
+        heading: Rule Non Valid Tag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_LACK_OF_EFFECT =========================
+      id: 76609816862392090
+      identification: 
+        column-name: RULE_LACK_OF_EFFECT
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Lack Of Effect
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_LACK_OF_EFFECT_SMQ =====================
+      id: 76610268659392091
+      identification: 
+        column-name: RULE_LACK_OF_EFFECT_SMQ
+        type: Plain Text
+
+      heading: 
+        heading: Rule Lack Of Effect Smq
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_NO_RETURN_TO_REG =======================
+      id: 76610646733392091
+      identification: 
+        column-name: RULE_NO_RETURN_TO_REG
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule No Return To Reg
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_MED_CONFIRMED ==========================
+      id: 76611058338392091
+      identification: 
+        column-name: RULE_MED_CONFIRMED
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Med Confirmed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_DRUG_NOT_ADM ===========================
+      id: 76611434575392091
+      identification: 
+        column-name: RULE_DRUG_NOT_ADM
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Drug Not Adm
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_CAUSALITY ==============================
+      id: 76611835926392092
+      identification: 
+        column-name: RULE_CAUSALITY
+        type: Hidden
+
+      heading: 
+        heading: Rule Causality
+
+      layout: 
+        sequence: 200
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CHILD_CHAR255_18 ============================
+      id: 76612217070392092
+      identification: 
+        column-name: CHILD_CHAR255_18
+        type: Plain Text
+
+      heading: 
+        heading: Product Filter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CHILD_CHAR255_21 ============================
+      id: 76612623131392092
+      identification: 
+        column-name: CHILD_CHAR255_21
+        type: Plain Text
+
+      heading: 
+        heading: Study reference filter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_SMQ ====================================
+      id: 76613067965392092
+      identification: 
+        column-name: RULE_SMQ
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Smq
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_SMQ_TYPE ===============================
+      id: 76613413911392093
+      identification: 
+        column-name: RULE_SMQ_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Rule Smq Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CHILD_CHAR255_35 ============================
+      id: 76613830971392093
+      identification: 
+        column-name: CHILD_CHAR255_35
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Child Char255 35
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: FILTERONTAG =================================
+      id: 76614302601392093
+      identification: 
+        column-name: FILTERONTAG
+        type: Plain Text
+
+      heading: 
+        heading: Filterontag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EXCLUDEONTAG ================================
+      id: 76614672053392093
+      identification: 
+        column-name: EXCLUDEONTAG
+        type: Plain Text
+
+      heading: 
+        heading: Excludeontag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: FOREIGN_EU_ONLY =============================
+      id: 76615012982392093
+      identification: 
+        column-name: FOREIGN_EU_ONLY
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Foreign Eu Only
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: FOREIGN_NONEU_ONLY ==========================
+      id: 76615442838392094
+      identification: 
+        column-name: FOREIGN_NONEU_ONLY
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Foreign Noneu Only
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_CHAR255_9 =============================
+      id: 76615886092392094
+      identification: 
+        column-name: CHILD_CHAR255_9
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WORKFLOWS # 38915345931985607974
+
+      heading: 
+        heading: Scheduling workfow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_CHAR4000_3 ============================
+      id: 76616258263392094
+      identification: 
+        column-name: CHILD_CHAR4000_3
+        type: Plain Text
+
+      heading: 
+        heading: notes
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CHILD_CHAR4000_4 ============================
+      id: 76616621458392094
+      identification: 
+        column-name: CHILD_CHAR4000_4
+        type: Plain Text
+
+      heading: 
+        heading: Product Filter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CHILD_CHAR4000_5 ============================
+      id: 76617082845392095
+      identification: 
+        column-name: CHILD_CHAR4000_5
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: STUDIES # 88253116442288140
+
+      heading: 
+        heading: Study Filter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_CHAR4000_6 ============================
+      id: 76617407325392095
+      identification: 
+        column-name: CHILD_CHAR4000_6
+        type: Hidden
+
+      heading: 
+        heading: Child Char4000 6
+
+      layout: 
+        sequence: 340
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CHILD_NUM_1 =================================
+      id: 76617831256392095
+      identification: 
+        column-name: CHILD_NUM_1
+        type: Plain Text
+
+      heading: 
+        heading: Reporting timeline (days)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_LISTED =================================
+      id: 76618283490392095
+      identification: 
+        column-name: RULE_LISTED
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Listed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_UNLISTED ===============================
+      id: 76618633096392096
+      identification: 
+        column-name: RULE_UNLISTED
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Unlisted
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_LITERATURE =============================
+      id: 76619018635392096
+      identification: 
+        column-name: RULE_LITERATURE
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Literature
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_NUM_24 ================================
+      id: 76619499427392097
+      identification: 
+        column-name: CHILD_NUM_24
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Show unblinded
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_NUM_4 =================================
+      id: 76619892145392097
+      identification: 
+        column-name: CHILD_NUM_4
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: ICSR TIMELINE DEFINITION # 34868493309652196
+
+      heading: 
+        heading: Local date of receipt ("Day 0")
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_INITIAL ================================
+      id: 76620240640392097
+      identification: 
+        column-name: RULE_INITIAL
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Initial
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_FU =====================================
+      id: 76620654944392098
+      identification: 
+        column-name: RULE_FU
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Fu
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_NUM_7 =================================
+      id: 76621082008392099
+      identification: 
+        column-name: CHILD_NUM_7
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Domestic cases
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 430
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_NUM_8 =================================
+      id: 76621439125392099
+      identification: 
+        column-name: CHILD_NUM_8
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Foreign cases
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 440
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CHILD_NUM_10 ================================
+      id: 76621812996392099
+      identification: 
+        column-name: CHILD_NUM_10
+        type: Hidden
+
+      heading: 
+        heading: Child Num 10
+
+      layout: 
+        sequence: 450
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_FATAL ==================================
+      id: 76622211033392100
+      identification: 
+        column-name: RULE_FATAL
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Fatal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 460
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_LIFETHREATENING ========================
+      id: 76622623218392100
+      identification: 
+        column-name: RULE_LIFETHREATENING
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Lifethreatening
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 470
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_SERIOUS ================================
+      id: 76623045110392101
+      identification: 
+        column-name: RULE_SERIOUS
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Serious
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 480
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_NONSERIOUS =============================
+      id: 76623464343392101
+      identification: 
+        column-name: RULE_NONSERIOUS
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Nonserious
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 490
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_PRESERVE_LIC ===========================
+      id: 76623820919392102
+      identification: 
+        column-name: RULE_PRESERVE_LIC
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Rule Preserve Lic
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 500
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: RULE_REPORT_FORMATS =========================
+      id: 76624239565392103
+      identification: 
+        column-name: RULE_REPORT_FORMATS
+        type: Plain Text
+
+      heading: 
+        heading: Rule Report Formats
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 510
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_TERRITORY_ID ===========================
+      id: 76624642784392103
+      identification: 
+        column-name: RULE_TERRITORY_ID
+        type: Hidden
+
+      heading: 
+        heading: Rule Territory Id
+
+      layout: 
+        sequence: 520
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RULE_TERRITORY_ISO2 =========================
+      id: 76625030859392103
+      identification: 
+        column-name: RULE_TERRITORY_ISO2
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: TERRITORIES_ISO2 # 7290346509626964
+
+      heading: 
+        heading: Rule Territory Iso2
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 530
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: DUEDATE =====================================
+      id: 76625450560392103
+      identification: 
+        column-name: DUEDATE
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_DUEDATE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 540
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SCHEDULETARGETDESTINATION_ID ================
+      id: 76625837309392104
+      identification: 
+        column-name: SCHEDULETARGETDESTINATION_ID
+        type: Hidden
+
+      heading: 
+        heading: Scheduletargetdestination Id
+
+      layout: 
+        sequence: 550
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NOTES =======================================
+      id: 76626260798392104
+      identification: 
+        column-name: NOTES
+        type: Plain Text
+
+      heading: 
+        heading: Notes
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 560
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LICENSE =====================================
+      id: 76626623263392104
+      identification: 
+        column-name: LICENSE
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_LICENSE_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 570
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LICENSE_ID ==================================
+      id: 76627062929392105
+      identification: 
+        column-name: LICENSE_ID
+        type: Plain Text
+
+      heading: 
+        heading: License Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 580
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INCIDENT_REGION_ID ==========================
+      id: 76627404785392105
+      identification: 
+        column-name: INCIDENT_REGION_ID
+        type: Hidden
+
+      heading: 
+        heading: Incident Region Id
+
+      layout: 
+        sequence: 590
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_FATAL =================================
+      id: 76627853401392105
+      identification: 
+        column-name: EVENT_FATAL
+        type: Plain Text
+
+      heading: 
+        heading: Event Fatal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 600
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_LIFETHREATENING =======================
+      id: 76628296860392105
+      identification: 
+        column-name: EVENT_LIFETHREATENING
+        type: Plain Text
+
+      heading: 
+        heading: Event Lifethreatening
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 610
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_HOSPITALIZATION =======================
+      id: 76628605367392106
+      identification: 
+        column-name: EVENT_HOSPITALIZATION
+        type: Plain Text
+
+      heading: 
+        heading: Event Hospitalization
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 620
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_DISABLING =============================
+      id: 76629028958392106
+      identification: 
+        column-name: EVENT_DISABLING
+        type: Plain Text
+
+      heading: 
+        heading: Event Disabling
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 630
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_CONGENITAL ============================
+      id: 76629490658392106
+      identification: 
+        column-name: EVENT_CONGENITAL
+        type: Plain Text
+
+      heading: 
+        heading: Event Congenital
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 640
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_OTHER_SERIOUS =========================
+      id: 76629809598392106
+      identification: 
+        column-name: EVENT_OTHER_SERIOUS
+        type: Plain Text
+
+      heading: 
+        heading: Event Other Serious
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 650
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT =======================================
+      id: 76630237349392107
+      identification: 
+        column-name: EVENT
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_EVENT_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 660
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT =====================================
+      id: 76630632917392107
+      identification: 
+        column-name: PRODUCT
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_PRODUCT_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 670
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: UNBLIND =====================================
+      id: 76631055408392107
+      identification: 
+        column-name: UNBLIND
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Unblind
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 680
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: SHOWPIIDATA =================================
+      id: 76631412942392107
+      identification: 
+        column-name: SHOWPIIDATA
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: YES_NO_0_1 # 10686008059842655
+
+      heading: 
+        heading: Showpiidata
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 690
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: EVENT_ID ====================================
+      id: 76631803425392108
+      identification: 
+        column-name: EVENT_ID
+        type: Plain Text
+
+      heading: 
+        heading: Event Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 700
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_REC_ID ==============================
+      id: 76632220793392108
+      identification: 
+        column-name: PRODUCT_REC_ID
+        type: Plain Text
+
+      heading: 
+        heading: Product Rec Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 710
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_MEDDRALLT =============================
+      id: 76632658805392109
+      identification: 
+        column-name: EVENT_MEDDRALLT
+        type: Plain Text
+
+      heading: 
+        heading: Event Meddrallt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 720
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INCIDENT_ID =================================
+      id: 76633087805392109
+      identification: 
+        column-name: INCIDENT_ID
+        type: Hidden
+
+      heading: 
+        heading: Incident Id
+
+      layout: 
+        sequence: 730
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INCIDENT_REVISION ===========================
+      id: 76633414127392109
+      identification: 
+        column-name: INCIDENT_REVISION
+        type: Hidden
+
+      heading: 
+        heading: Incident Revision
+
+      layout: 
+        sequence: 740
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: FULLFIL_EXP_CRITERIA ========================
+      id: 76633841132392109
+      identification: 
+        column-name: FULLFIL_EXP_CRITERIA
+        type: Plain Text
+
+      heading: 
+        heading: Fullfil Exp Criteria
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 750
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_LLT_CODE ==============================
+      id: 76634257903392110
+      identification: 
+        column-name: EVENT_LLT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Event Llt Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 760
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_LOOKUP_ID ===========================
+      id: 76634642175392110
+      identification: 
+        column-name: PRODUCT_LOOKUP_ID
+        type: Plain Text
+
+      heading: 
+        heading: Product Lookup Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 770
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: C_1_1 =======================================
+      id: 76635090536392110
+      identification: 
+        column-name: C_1_1
+        type: Plain Text
+
+      heading: 
+        heading: C 1 1
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 780
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVENT_TERRITORY_ID ==========================
+      id: 76635464157392110
+      identification: 
+        column-name: EVENT_TERRITORY_ID
+        type: Plain Text
+
+      heading: 
+        heading: Event Territory Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 790
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR_NULLIFY_AMEND ==========================
+      id: 76635825243392111
+      identification: 
+        column-name: ICSR_NULLIFY_AMEND
+        type: Plain Text
+
+      heading: 
+        heading: Icsr Nullify Amend
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 800
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR_STUDY_TYPE =============================
+      id: 76636236743392111
+      identification: 
+        column-name: ICSR_STUDY_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Icsr Study Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 810
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR_ORIGINAL_SENDER ========================
+      id: 76636610842392111
+      identification: 
+        column-name: ICSR_ORIGINAL_SENDER
+        type: Plain Text
+
+      heading: 
+        heading: Icsr Original Sender
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 820
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SUSPROD_TYPE ================================
+      id: 76637076766392111
+      identification: 
+        column-name: SUSPROD_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Susprod Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 830
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR_RECEIPT_DATE ===========================
+      id: 76637420532392111
+      identification: 
+        column-name: ICSR_RECEIPT_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Icsr Receipt Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 840
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INCIDENT_SENDER_DEST_ID =====================
+      id: 76637832736392112
+      identification: 
+        column-name: INCIDENT_SENDER_DEST_ID
+        type: Plain Text
+
+      heading: 
+        heading: Incident Sender Dest Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 850
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MED_CONFIRMED ===============================
+      id: 76638234733392112
+      identification: 
+        column-name: MED_CONFIRMED
+        type: Plain Text
+
+      heading: 
+        heading: Med Confirmed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 860
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_SORT_ORDER ==========================
+      id: 76638654670392112
+      identification: 
+        column-name: PRODUCT_SORT_ORDER
+        type: Plain Text
+
+      heading: 
+        heading: Product Sort Order
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 870
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LICENSE_AUTH_NUMBER =========================
+      id: 76639052694392112
+      identification: 
+        column-name: LICENSE_AUTH_NUMBER
+        type: Plain Text
+
+      heading: 
+        heading: License Auth Number
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 880
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_MASTER_ID ===========================
+      id: 76639481357392112
+      identification: 
+        column-name: PRODUCT_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Product Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 890
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LOG_COMMENT =================================
+      id: 76639862552392113
+      identification: 
+        column-name: LOG_COMMENT
+        type: Plain Text
+
+      heading: 
+        heading: '&P236_LOG_COMMENT_LABEL.'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 900
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_MODIFIED_DATE ==========================
+      id: 76640211430392113
+      identification: 
+        column-name: LAST_MODIFIED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Modified Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 910
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: '&P236_SUBMISSION_RECORDS_LOG_LABEL.'
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P236_TITLE. - &P236_TYPE. ==================
+  id: 566146387238719177
+  identification: 
+    name: '&P236_TITLE. - &P236_TYPE.'
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tabs menu (main) ============================
+  id: 1120473496278941713
+  identification: 
+    name: Tabs menu (main)
+    type: List
+
+  source: 
+    list: Actionslist # 57295277914102663
+
+  layout: 
+    sequence: 119
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - t-TabsRegion-mod--simple
+    - margin-bottom-sm
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      list-template: Tabs
+      template-options: 
+      - '#DEFAULT#'
+      - t-Tabs--simple
+
+page-items: 
+- # ====== Page Item: P236_ELIGIBLE_PRODUCTS_LABEL =============
+  id: 37179644663267027
+  identification: 
+    name: P236_ELIGIBLE_PRODUCTS_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_G_K_2_2_LABEL =======================
+  id: 37179724871267028
+  identification: 
+    name: P236_G_K_2_2_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_NAME_VARIATION_TYPE_ID_LABEL ========
+  id: 37179841009267029
+  identification: 
+    name: P236_NAME_VARIATION_TYPE_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 40
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_HALO_CODE_LABEL =====================
+  id: 37179940906267030
+  identification: 
+    name: P236_HALO_CODE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 50
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_PRODUCT_NAME_VARIATION_LABEL ========
+  id: 37180077729267031
+  identification: 
+    name: P236_PRODUCT_NAME_VARIATION_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 60
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_MASTER_ID_LABEL =====================
+  id: 37180122045267032
+  identification: 
+    name: P236_MASTER_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 70
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_PRODUCT_NAME_LABEL ==================
+  id: 37180287382267033
+  identification: 
+    name: P236_PRODUCT_NAME_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 80
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LICENSE_NAME_LABEL ==================
+  id: 37180326977267034
+  identification: 
+    name: P236_LICENSE_NAME_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 90
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LANGUAGE ============================
+  id: 38590773897147026
+  identification: 
+    name: P236_LANGUAGE
+    type: Radio Group
+
+  label: 
+    label: Language(EN/&P601_LV_LANGUAGE_CODE.)
+    alignment: Left
+
+  settings: 
+    number-of-columns: 4
+    page-action-on-selection: None
+
+  layout: 
+    sequence: 10
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--radioButtonGroup
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC2:EN;EN,&P236_LV_LANGUAGE_CODE.;&P236_LV_LANGUAGE_CODE.'
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "CASE WHEN :RECORD_LANGUAGE IN ('EN', :P236_LV_LANGUAGE_CODE) THEN :RECORD_LANGUAGE ELSE 'EN' END"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P236_LV_LANGUAGE_CODE IS NOT NULL'
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LV_LANGUAGE_CODE ====================
+  id: 38597282574197014
+  identification: 
+    name: P236_LV_LANGUAGE_CODE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 40
+    region: '&P236_TITLE. - &P236_TYPE.' # 566146387238719177
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'SELECT LOCAL_LANGUAGE_CODE FROM GOM_PROCESS_MASTER WHERE MASTER_ID=:P236_MASTER_ID and revision = :P236_REVISION ;'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LICENSE_ID_LABEL ====================
+  id: 38638709870732188
+  identification: 
+    name: P236_LICENSE_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 100
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_AUTH_COUNTRY_CODE_LABEL =============
+  id: 38638875485732189
+  identification: 
+    name: P236_AUTH_COUNTRY_CODE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 110
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_AUTH_NUM_LABEL ======================
+  id: 38638925654732190
+  identification: 
+    name: P236_AUTH_NUM_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 120
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_AUTH_STATUS_ID_LABEL ================
+  id: 38639096907732191
+  identification: 
+    name: P236_AUTH_STATUS_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 130
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LICENSE_MAH_ORG_LABEL ===============
+  id: 38639127585732192
+  identification: 
+    name: P236_LICENSE_MAH_ORG_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 140
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LICENSE_TYPE_LABEL ==================
+  id: 38639270278732193
+  identification: 
+    name: P236_LICENSE_TYPE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 150
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_SUBMISSION_RECORDS_LOG_LABEL ========
+  id: 38639349047732194
+  identification: 
+    name: P236_SUBMISSION_RECORDS_LOG_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 160
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_MASTER_ORGENTITY_DEST_ID_LABEL ======
+  id: 38639499951732195
+  identification: 
+    name: P236_MASTER_ORGENTITY_DEST_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 170
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_RULE_MASTER_TYPE_LABEL ==============
+  id: 38639580385732196
+  identification: 
+    name: P236_RULE_MASTER_TYPE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 180
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_RULE_ID_LABEL =======================
+  id: 38639674629732197
+  identification: 
+    name: P236_RULE_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 190
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_RULE_TITLE_LABEL ====================
+  id: 38639726232732198
+  identification: 
+    name: P236_RULE_TITLE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 200
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_DUEDATE_LABEL =======================
+  id: 38639835886732199
+  identification: 
+    name: P236_DUEDATE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 210
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LICENSE_LABEL =======================
+  id: 38639907290732200
+  identification: 
+    name: P236_LICENSE_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 220
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_EVENT_LABEL =========================
+  id: 38640047929732201
+  identification: 
+    name: P236_EVENT_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 230
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_PRODUCT_LABEL =======================
+  id: 38640159767732202
+  identification: 
+    name: P236_PRODUCT_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 240
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_LOG_COMMENT_LABEL ===================
+  id: 38640251832732203
+  identification: 
+    name: P236_LOG_COMMENT_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 250
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_MAH_ORG_ID_LABEL ====================
+  id: 38640344758732204
+  identification: 
+    name: P236_MAH_ORG_ID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 260
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_PRODUCT_REVISION_LABEL ==============
+  id: 38640471809732205
+  identification: 
+    name: P236_PRODUCT_REVISION_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 270
+    region: 'LANGUAGE ' # 37179429665267025
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_TYPE ================================
+  id: 76521075613369278
+  identification: 
+    name: P236_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: '&P236_TITLE. - &P236_TYPE.' # 566146387238719177
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P236_MASTER_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_TITLE ===============================
+  id: 76521407709369278
+  identification: 
+    name: P236_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: '&P236_TITLE. - &P236_TYPE.' # 566146387238719177
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P236_MASTER_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_MASTER_ID ===========================
+  id: 76524713875369281
+  identification: 
+    name: P236_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P236_TITLE. - &P236_TYPE.' # 566146387238719177
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P236_REVISION ============================
+  id: 76525544658369282
+  identification: 
+    name: P236_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P236_TITLE. - &P236_TYPE.' # 566146387238719177
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: CANCEL ======================================
+  id: 76520629230369277
+  identification: 
+    button-name: CANCEL
+    label: Return
+
+  layout: 
+    sequence: 30
+    region: '&P236_TITLE. - &P236_TYPE.' # 566146387238719177
+    slot: EDIT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID,P119_REVISION:&P236_MASTER_ID.,&P236_REVISION.'
+      page: 119 # View/edit record
+      clear-cache: 119
+      values: 
+        p119_master_id: '&P236_MASTER_ID.'
+        p119_revision: '&P236_REVISION.'
+
+    warn-on-unsaved-changes: Page Default
+
+dynamic-actions: 
+- # ====== Dynamic Action: OnChange_Language ===================
+  id: 37180405077267035
+  identification: 
+    name: OnChange_Language
+
+  execution: 
+    sequence: 310
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P236_LANGUAGE
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 37180574219267036
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: LANGUAGE_CHANGE
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: OnChange_Language # 37180405077267035
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Check Access ========================
+  id: 76548588886369307
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P236_MASTER_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 76549050077369307
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 76548588886369307
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 76549506009369307
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 76548588886369307
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Reload ==============================
+  id: 76561618840369313
+  identification: 
+    name: Reload
+
+  execution: 
+    sequence: 300
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Dialog Closed
+    selection-type: jQuery Selector
+    jquery-selector: .t-Button
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 76562178742369314
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: Reload # 76561618840369313
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: LOCAL LANGUAGE INIT ========================
+  id: 37179536870267026
+  identification: 
+    name: LOCAL LANGUAGE INIT
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      IF :P236_LV_LANGUAGE_CODE IS NOT NULL AND :P236_LANGUAGE = :P236_LV_LANGUAGE_CODE
+      THEN
+         :P236_ELIGIBLE_PRODUCTS_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_Eligible_products' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_G_K_2_2_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_G_K_2_2' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_NAME_VARIATION_TYPE_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_NAME_VARIATION_TYPE_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_HALO_CODE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_HALO_CODE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_PRODUCT_NAME_VARIATION_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_PRODUCT_NAME_VARIATION' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_MASTER_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_MASTER_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_PRODUCT_NAME_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_PRODUCT_NAME' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_LICENSE_NAME_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_LICENSE_NAME' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_LICENSE_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_LICENSE_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_AUTH_COUNTRY_CODE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_AUTH_COUNTRY_CODE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_AUTH_NUM_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_AUTH_NUM' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_AUTH_STATUS_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_AUTH_STATUS_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_LICENSE_MAH_ORG_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_LICENSE_MAH_ORG' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_LICENSE_TYPE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_LICENSE_TYPE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_SUBMISSION_RECORDS_LOG_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_Submission_Records_Log' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_MASTER_ORGENTITY_DEST_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_MASTER_ORGENTITY_DEST_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_RULE_MASTER_TYPE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_RULE_MASTER_TYPE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_RULE_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_RULE_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_RULE_TITLE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_RULE_TITLE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_DUEDATE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_DUEDATE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_LICENSE_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_LICENSE' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_EVENT_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_EVENT' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_PRODUCT_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_PRODUCT' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_LOG_COMMENT_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_LOG_COMMENT' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_MAH_ORG_ID_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_MAH_ORG_ID' , p_language=>:P236_LV_LANGUAGE_CODE);
+         :P236_PRODUCT_REVISION_LABEL := GOM_GET_LOC_LABEL(p_label=> 'P236_PRODUCT_REVISION' , p_language=>:P236_LV_LANGUAGE_CODE);
+      
+      
+      
+      
+      ELSE
+         :P236_ELIGIBLE_PRODUCTS_LABEL := 'Eligible products';
+         :P236_G_K_2_2_LABEL := 'Drug name Verbatim';
+         :P236_NAME_VARIATION_TYPE_ID_LABEL := 'Name Variation Type';
+         :P236_HALO_CODE_LABEL := 'PI Halo Code';
+         :P236_PRODUCT_NAME_VARIATION_LABEL := 'Product Name Variation';
+         :P236_MASTER_ID_LABEL := 'Product Master Id';
+         :P236_PRODUCT_NAME_LABEL := 'Product Name';
+         :P236_LICENSE_NAME_LABEL := 'License Name';
+         :P236_LICENSE_ID_LABEL := 'License Id';
+         :P236_AUTH_COUNTRY_CODE_LABEL := 'Auth Country Code';
+         :P236_AUTH_NUM_LABEL := 'Auth Num';
+         :P236_AUTH_STATUS_ID_LABEL := 'Auth Status Id';
+         :P236_LICENSE_MAH_ORG_LABEL := 'License Mah Org';
+         :P236_LICENSE_TYPE_LABEL := 'License Type';
+         :P236_SUBMISSION_RECORDS_LOG_LABEL := 'Submission Records Log';
+         :P236_MASTER_ORGENTITY_DEST_ID_LABEL := 'Destination';
+         :P236_RULE_MASTER_TYPE_LABEL := 'Rule Master Type';
+         :P236_RULE_ID_LABEL := 'Rule Id';
+         :P236_RULE_TITLE_LABEL := 'Rule Title';
+         :P236_DUEDATE_LABEL := 'Due date';
+         :P236_LICENSE_LABEL := 'License';
+         :P236_EVENT_LABEL := 'Event';
+         :P236_PRODUCT_LABEL := 'Product';
+         :P236_LOG_COMMENT_LABEL := 'Log Comment';
+         :P236_MAH_ORG_ID_LABEL := 'Product Mah Org';
+         :P236_PRODUCT_REVISION_LABEL := 'Product Revision';
+      
+      
+      
+      
+      
+      
+      
+      
+      END IF;
+
+  execution: 
+    sequence: 20
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: LV_LANGUAGE_CODE ===========================
+  id: 37180682938267037
+  identification: 
+    name: LV_LANGUAGE_CODE
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: 'SELECT LOCAL_LANGUAGE_CODE into :P236_LV_LANGUAGE_CODE FROM GOM_PROCESS_MASTER WHERE MASTER_ID=:P236_MASTER_ID and revision = :P236_REVISION ;'
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Set RECORD_LANGUAGE ========================
+  id: 49546644623884807
+  identification: 
+    name: Set RECORD_LANGUAGE
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: ':RECORD_LANGUAGE := :P236_LANGUAGE;'
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request = Value
+    value: LANGUAGE_CHANGE
+
+branches: 
+- # ====== Branch: Go To Page 119 ==============================
+  id: 76571499192369320
+  identification: 
+    name: Go To Page 119
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP::&success_msg=#SUCCESS_MSG#'
+      page: 119 # View/edit record
+      clear-cache: RP
+
+  server-side-condition: 
+    type: Request is contained in Value
+    value: CANCEL,DELETE
+

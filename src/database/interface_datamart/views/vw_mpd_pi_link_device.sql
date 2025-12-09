@@ -1,0 +1,26 @@
+create or replace force editionable view interface_datamart.vw_mpd_pi_link_device (
+    mpd_pi_link_device_id,
+    mpd_pi_id,
+    mpd_device_id,
+    halo_code_pi,
+    halo_code_device,
+    created_date,
+    nullified_date,
+    last_modified_date,
+    source_rowid
+) as
+    select
+        src.mpd_pi_link_device_id,
+        src.mpd_pi_id,
+        src.mpd_device_id,
+        src.halo_code_pi,
+        src.halo_code_device,
+        src.created_date,
+        src.nullified_date,
+        src.last_modified_date,
+        src.rowid as source_rowid
+    from
+        halodb.vw_mpd_pi_link_device src;
+
+
+-- sqlcl_snapshot {"hash":"f8c478fd5291b5fc7631313e539a4cf3d9938c49","type":"VIEW","name":"VW_MPD_PI_LINK_DEVICE","schemaName":"INTERFACE_DATAMART","sxml":""}

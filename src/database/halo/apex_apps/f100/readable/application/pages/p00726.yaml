@@ -1,0 +1,3708 @@
+---
+# ====== Page: PTC - Duplicates / Cluster and PT Matrix Report
+id: 726
+identification: 
+  name: PTC - Duplicates / Cluster and PT Matrix Report
+  alias: 726-TERM-COLLECTION-DUPLICATE-SEARCH-WHODD
+  title: PTC - Duplicates / Cluster and PT Matrix Report
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    function decodeValues() {
+        let cells = document.querySelectorAll('#drugCodesMatrix td.u-tR');
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].innerHTML === '1') {
+                cells[i].innerHTML = 'Yes';
+            } else if (cells[i].innerHTML === '0') {
+                cells[i].innerHTML = 'No';
+                //cells[i].setAttribute('style', 'background-color: yellow');
+                cells[i].parentElement.firstChild.setAttribute('style', 'background-color: yellow');
+            }
+        }
+    }
+    ;
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Possible Duplicates (100%) ==================
+  id: 50978215834746616
+  identification: 
+    name: Possible Duplicates (100%)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select mems.GOM_WHODD_CLUSTER_ID as "Cluster ID", 
+             LISTAGG(DISTINCT m.master_id, ', ') as "Term Collection IDs", 
+             LISTAGG(DISTINCT m.master_title, ', ') as "Term Collections",
+             clust.term_collection_count as "Term Collections Count",
+             clust.cluster_threshold_low as "Cluster Threshold"
+        from GOM_WHODD_CLUSTERS clust
+        join GOM_WHODD_CLUSTER_MEMBERS mems ON mems.GOM_WHODD_CLUSTER_ID = clust.GOM_WHODD_CLUSTER_ID
+        join GOM_WHODD_CLUSTER_MEMBERS mems_exist ON mems_exist.GOM_WHODD_CLUSTER_ID = clust.GOM_WHODD_CLUSTER_ID
+        join gom_process_master m on mems.TERM_COLLECTION_ID = m.master_id and mems.TERM_COLLECTION_REVISION = m.revision
+       where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+         and clust.cluster_threshold_low = 100
+       group by mems.GOM_WHODD_CLUSTER_ID, clust.term_collection_count, clust.cluster_threshold_low;
+    page-items-to-submit: 
+    - P726_TYPES
+    - P726_MASTER_ID
+    - P726_REVISION
+    - P726_THRESHOLD
+
+  layout: 
+    sequence: 50
+    parent-region: Term collections # 501299609166554178
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "NVL(:P726_REVISION_MODE, 0) != '1' AND :P726_MASTER_ID is null"
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 50978351211746617
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 100000
+
+    messages: 
+      when-no-data-found: No possible duplicates found
+      when-more-data-found: Too many clusters to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 52064252001568159
+      identification: 
+        name: Primary Report
+        alias: 506314
+
+    columns: 
+    - # ====== Column: Cluster ID ==================================
+      id: 50979661445746630
+      identification: 
+        column-name: Cluster ID
+        type: Link
+
+      heading: 
+        heading: Cluster ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 'javascript:$s("P726_CLUSTER_ID",#Cluster ID#);'
+        link-text: '#Cluster ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collection IDs =========================
+      id: 50979798776746631
+      identification: 
+        column-name: Term Collection IDs
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection IDs
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections ============================
+      id: 50979886817746632
+      identification: 
+        column-name: Term Collections
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections Count ======================
+      id: 50979929972746633
+      identification: 
+        column-name: Term Collections Count
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Cluster Threshold ===========================
+      id: 50980028880746634
+      identification: 
+        column-name: Cluster Threshold
+        type: Plain Text
+
+      heading: 
+        heading: Cluster Threshold
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Possible Duplicates
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Similarity clusters on the chosen threshold =
+  id: 83417919888740197
+  identification: 
+    name: Similarity clusters on the chosen threshold
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select mems.GOM_WHODD_CLUSTER_ID as "Cluster ID", 
+             LISTAGG(DISTINCT m.master_id, ', ') as "Term Collection IDs", 
+             LISTAGG(DISTINCT m.master_title, ', ') as "Term Collections",
+             clust.term_collection_count as "Term Collections Count",
+             clust.cluster_threshold_low as "Cluster Threshold"
+        from GOM_WHODD_CLUSTERS clust
+        join GOM_WHODD_CLUSTER_MEMBERS mems ON mems.GOM_WHODD_CLUSTER_ID = clust.GOM_WHODD_CLUSTER_ID
+        join GOM_WHODD_CLUSTER_MEMBERS mems_exist ON mems_exist.GOM_WHODD_CLUSTER_ID = clust.GOM_WHODD_CLUSTER_ID
+        join gom_process_master m on mems.TERM_COLLECTION_ID = m.master_id and mems.TERM_COLLECTION_REVISION = m.revision
+       where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+         and (:P726_THRESHOLD = 0 OR clust.cluster_threshold_low = :P726_THRESHOLD)
+         and (:P726_MASTER_ID IS NULL OR (mems_exist.term_collection_id = :P726_MASTER_ID and mems_exist.term_collection_revision = :P726_REVISION))
+       group by mems.GOM_WHODD_CLUSTER_ID, clust.term_collection_count, clust.cluster_threshold_low;
+    page-items-to-submit: 
+    - P726_THRESHOLD
+    - P726_MASTER_ID
+    - P726_REVISION
+
+  layout: 
+    sequence: 60
+    parent-region: Term collections # 501299609166554178
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "NVL(:P726_REVISION_MODE, 0) != '1'"
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 83418023768740198
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 500000
+
+    messages: 
+      when-no-data-found: No clusters found
+      when-more-data-found: Too many clusters to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 83921036403540869
+      identification: 
+        name: Primary Report
+        alias: 463774
+
+    columns: 
+    - # ====== Column: Cluster ID ==================================
+      id: 83915492107518377
+      identification: 
+        column-name: Cluster ID
+        type: Link
+
+      heading: 
+        heading: Cluster ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 'javascript:$s("P726_CLUSTER_ID",#Cluster ID#);'
+        link-text: '#Cluster ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collection IDs =========================
+      id: 83915648568518378
+      identification: 
+        column-name: Term Collection IDs
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection IDs
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections ============================
+      id: 83915745923518379
+      identification: 
+        column-name: Term Collections
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Term Collections Count ======================
+      id: 97462031868987419
+      identification: 
+        column-name: Term Collections Count
+        type: Plain Text
+
+      heading: 
+        heading: Term Collections Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Cluster Threshold ===========================
+      id: 97463031533987429
+      identification: 
+        column-name: Cluster Threshold
+        type: Plain Text
+
+      heading: 
+        heading: Cluster Threshold
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Clusters (> 80% similarity)
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Possible Duplicates (100%) ==================
+  id: 96178365646629335
+  identification: 
+    name: Possible Duplicates (100%)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      with duplicates as (
+        SELECT clust.GOM_WHODD_CLUSTER_PAIRS_ID,
+               clust.master_id, 
+               clust.revision, 
+               clust.linked_master_id, 
+               clust.linked_revision,
+               gm.master_title
+          FROM GOM_WHODD_CLUSTER_PAIRS clust
+          JOIN gom_process_master gm on clust.master_id = gm.master_id AND clust.revision = gm.revision
+         WHERE gm.api_nullified_date is null
+           AND gm.master_workflow_complete = 1
+           AND clust.similarity = 1
+           AND gm.master_coreprocess = 20
+           AND gm.master_deactivated = 0
+           AND gm.current_revision = 1
+        UNION
+        SELECT clust.GOM_WHODD_CLUSTER_PAIRS_ID,
+               clust.linked_master_id as master_id, 
+               clust.linked_revision as revision, 
+               clust.master_id as linked_master_id, 
+               clust.revision as linked_revision,
+               gm_l.master_title
+          FROM GOM_WHODD_CLUSTER_PAIRS clust
+          JOIN gom_process_master gm_l on clust.linked_master_id = gm_l.master_id AND clust.linked_revision = gm_l.revision
+         WHERE gm_l.api_nullified_date is null
+           AND gm_l.master_workflow_complete = 1
+           AND clust.similarity = 1
+           AND gm_l.master_coreprocess = 20
+           AND gm_l.master_deactivated = 0
+           AND gm_l.current_revision = 1
+      )
+      select "ID", name, type, whodd_version, product_code, standard_label, scope, hierarchy, algorithm, critical_event, "Current drug code count (narrow)", "Current drug code count (broad & narrow)" 
+      from (
+          select 
+          nvl(meta.CHILD_CHAR255_2, mqc.master_title) as name, 
+          mqc.master_id as "ID",       
+          (select LV_CHARVAL1 from gom_LV where LV_REFID = 116931 and lv_numval1 = meta.CHILD_NUM_9) type,
+          meta.child_num_6 WHODD_version,
+          (select l.LV_CHARVAL1 from gom_lv l where l.lv_refid = 102845 and l.lv_numval1 = meta.CHILD_NUM_10) product_code,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102841 and lv_numval1 = meta.CHILD_NUM_8) standard_label,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102874 and lv_numval1 = meta.CHILD_NUM_11) scope,
+          (select LV_NUMVAL2 from gom_lv where lv_refid = 102876 and lv_numval1 = meta.CHILD_NUM_3) hierarchy,
+          (Select LV_CHARVAL1 from gom_lv where lv_refid = 102877 and lv_numval1 = meta.CHILD_NUM_12) algorithm,
+          decode(meta.CHILD_NUM_17, 1, 'Yes', 0, 'No', null) critical_event,
+          (select count(distinct WHO_DRUG_CODE) from GOM_COLLECTION_X_PRD_FLAT where master_id = mqc.master_id and revision = mqc.revision and nvl(INDIV_SCOPE, 2) = 2) "Current drug code count (narrow)", 
+          (select count(distinct WHO_DRUG_CODE) from GOM_COLLECTION_X_PRD_FLAT where master_id = mqc.master_id and revision = mqc.revision and INDIV_SCOPE = 1) "Current drug code count (broad & narrow)"
+          from duplicates mqc
+          join gom_process_child meta on meta.child_id = mqc.master_id 
+          and meta.child_revision = mqc.revision and meta.page_id = '299'
+          where :P726_MASTER_ID IS NULL OR (mqc.linked_master_id = :P726_MASTER_ID and mqc.linked_revision = :P726_REVISION)
+      ) tab
+      WHERE :P726_TYPES like '%'|| tab.type ||'%'
+    page-items-to-submit: 
+    - P726_TYPES
+    - P726_MASTER_ID
+    - P726_REVISION
+    - P726_THRESHOLD
+
+  layout: 
+    sequence: 40
+    parent-region: Term collections # 501299609166554178
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "NVL(:P726_REVISION_MODE, 0) != '1' AND :P726_MASTER_ID is not null"
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 96178427019629336
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 100000
+
+    messages: 
+      when-no-data-found: No possible duplicates found
+      when-more-data-found: Too many possible duplicates to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 97236050858387207
+      identification: 
+        name: Primary Report
+        alias: 474304
+
+    columns: 
+    - # ====== Column: WHODD_VERSION ===============================
+      id: 49091136313903026
+      identification: 
+        column-name: WHODD_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: WHODD Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current drug code count (narrow) ============
+      id: 49091228399903027
+      identification: 
+        column-name: Current drug code count (narrow)
+        type: Plain Text
+
+      heading: 
+        heading: Current Drug Code Count (narrow)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current drug code count (broad & narrow) ====
+      id: 49091326539903028
+      identification: 
+        column-name: Current drug code count (broad & narrow)
+        type: Plain Text
+
+      heading: 
+        heading: Current Drug Code Count (broad &amp; Narrow)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ID ==========================================
+      id: 50979506466746629
+      identification: 
+        column-name: ID
+        type: Plain Text
+
+      heading: 
+        heading: ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME ========================================
+      id: 97462183173987420
+      identification: 
+        column-name: NAME
+        type: Plain Text
+
+      heading: 
+        heading: Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TYPE ========================================
+      id: 97462277756987421
+      identification: 
+        column-name: TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_CODE ================================
+      id: 97462430719987423
+      identification: 
+        column-name: PRODUCT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STANDARD_LABEL ==============================
+      id: 97462578196987424
+      identification: 
+        column-name: STANDARD_LABEL
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SCOPE =======================================
+      id: 97462678786987425
+      identification: 
+        column-name: SCOPE
+        type: Plain Text
+
+      heading: 
+        heading: Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HIERARCHY ===================================
+      id: 97462781923987426
+      identification: 
+        column-name: HIERARCHY
+        type: Plain Text
+
+      heading: 
+        heading: Hierarchy
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ALGORITHM ===================================
+      id: 97462836055987427
+      identification: 
+        column-name: ALGORITHM
+        type: Plain Text
+
+      heading: 
+        heading: Algorithm
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRITICAL_EVENT ==============================
+      id: 97462957328987428
+      identification: 
+        column-name: CRITICAL_EVENT
+        type: Plain Text
+
+      heading: 
+        heading: Critical Event
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Possible Duplicates
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Drug Codes Matrix ===========================
+  id: 97460897954987408
+  identification: 
+    name: Drug Codes Matrix
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 'Cluster ID: ' || to_char(clust.GOM_WHODD_CLUSTER_ID) as cluster_ID, 
+             m.master_title, 
+             flat.WHO_DRUG_CODE, 
+             (select DRUG_NAME 
+                from WHODD_B_DRUG_DICT dd 
+               where dd.DRUG_RECORD_NUMBER ||' '|| dd.SEQ_NUM1 ||' '|| dd.SEQ_NUM2 = flat.WHO_DRUG_CODE
+                 --and dd.LANGUAGE_CODE = :P726_WHODD_LANGUAGE -- GK: better performance without this part, due to the unique IDX_WHODD_B_DRUG_DICT_DRN_SN12_VER_E index on the table.
+                 and dd.WHODD_B_VERSION_ID = :P726_WHODD_VERSION) as DRUG_NAME,
+             flat.drug_code_count
+      from GOM_WHODD_CLUSTER_MEMBERS clust
+      join gom_process_master m on clust.TERM_COLLECTION_ID = m.master_id and clust.TERM_COLLECTION_REVISION = m.revision
+      join GOM_COLLECTION_X_PRD_FLAT x on clust.TERM_COLLECTION_ID = x.master_id and clust.TERM_COLLECTION_REVISION = x.revision
+      join (  select x_sq.WHO_DRUG_CODE,
+                     count (distinct m_sq.master_id) as drug_code_count
+              from GOM_WHODD_CLUSTER_MEMBERS clust_sq
+              join GOM_COLLECTION_X_PRD_FLAT x_sq on clust_sq.TERM_COLLECTION_ID = x_sq.master_id and clust_sq.TERM_COLLECTION_REVISION = x_sq.revision 
+              join gom_process_master m_sq on x_sq.master_id = m_sq.master_id and x_sq.revision = m_sq.revision
+              where m_sq.master_deactivated = 0 and m_sq.current_revision = 1 and m_sq.master_coreprocess = 20 
+              and clust_sq.GOM_WHODD_CLUSTER_ID = :P726_CLUSTER_ID
+              group by x_sq.WHO_DRUG_CODE) flat
+           on x.WHO_DRUG_CODE = flat.WHO_DRUG_CODE
+      where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+      and clust.GOM_WHODD_CLUSTER_ID = :P726_CLUSTER_ID
+    page-items-to-submit: 
+    - P726_CLUSTER_ID
+    - P726_MASTER_ID
+    - P726_REVISION
+    - P726_WHODD_LANGUAGE
+    - P726_WHODD_VERSION
+
+  layout: 
+    sequence: 80
+    parent-region: Term collections # 501299609166554178
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: drugCodesMatrix
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "NVL(:P726_REVISION_MODE, 0) != '1'"
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  comments: 
+    comments: |
+      declare
+          l_timestamp VARCHAR2(200) := TO_CHAR(current_timestamp, 'DD-MON-YYYY HH24:MI');
+      begin
+      
+      return q'~
+      with src as (
+          select distinct clust.GOM_WHODD_CLUSTER_ID cluster_name, 
+                 m.master_title, 
+                 x.WHO_DRUG_CODE, 
+                 dd.DRUG_NAME
+          from GOM_WHODD_CLUSTER_MEMBERS clust
+          join GOM_COLLECTION_X_PRD_FLAT x on clust.TERM_COLLECTION_ID = x.master_id and clust.TERM_COLLECTION_REVISION = x.revision
+          join gom_process_master m on x.master_id = m.master_id and x.revision = m.revision
+          left join WHODD_B_DRUG_DICT dd on dd.DRUG_RECORD_NUMBER ||' '|| dd.SEQ_NUM1 ||' '|| dd.SEQ_NUM2 = x.WHO_DRUG_CODE
+          where m.master_deactivated = 0 and m.current_revision = 1 and m.master_coreprocess = 20 
+          and clust.GOM_WHODD_CLUSTER_ID = :P726_CLUSTER_ID
+          and NVL(x.selection_type, 'I') = 'I'
+          and dd.LANGUAGE_CODE = :P726_WHODD_LANGUAGE
+          and dd.WHODD_B_VERSION_ID = :P726_WHODD_VERSION
+      )
+      select distinct 'Report generated at ~'|| l_timestamp ||q'~.  Cluster ID: ' || cluster_name report_information, 
+             master_title, 
+             WHO_DRUG_CODE, 
+             DRUG_NAME, 
+             (select count(master_title) from src sq where sq.WHO_DRUG_CODE = src.WHO_DRUG_CODE) as drug_code_count
+      from src
+      ~';
+      
+      end;
+
+  attributes: 
+    id: 97461037594987409
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: Please choose a cluster on a 'Similarity clusters on the chosen threshold' tab
+      when-more-data-found: Too many rows to process
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 97535980935982252
+      identification: 
+        name: Primary Report
+        alias: 477303
+
+    columns: 
+    - # ====== Column: WHO_DRUG_CODE ===============================
+      id: 49091416282903029
+      identification: 
+        column-name: WHO_DRUG_CODE
+        type: Plain Text
+
+      heading: 
+        heading: WHO Drug Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_NAME ===================================
+      id: 49091536786903030
+      identification: 
+        column-name: DRUG_NAME
+        type: Plain Text
+
+      heading: 
+        heading: WHO Drug Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CLUSTER_ID ==================================
+      id: 50978165732746615
+      identification: 
+        column-name: CLUSTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Cluster ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_CODE_COUNT =============================
+      id: 50980112224746635
+      identification: 
+        column-name: DRUG_CODE_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Drug Code Count
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_TITLE ================================
+      id: 97461388004987412
+      identification: 
+        column-name: MASTER_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Term Collection Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: PT Matrix
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Possible Duplicates - Revisions only ========
+  id: 210337081566073136
+  identification: 
+    name: Possible Duplicates - Revisions only
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      col.master_title as "name",        
+      col.revision "comparator_revision",
+      meta.child_num_6 "whodd_version",
+      (select l.LV_CHARVAL1 from gom_lv l where l.lv_refid = 102845 and l.lv_numval1 = meta.CHILD_NUM_10) "product_code",
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102841 and lv_numval1 = meta.CHILD_NUM_8) "standard_label",
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102874 and lv_numval1 = meta.CHILD_NUM_11) "scope",
+      (select LV_NUMVAL2 from gom_lv where lv_refid = 102876 and lv_numval1 = meta.CHILD_NUM_3) "hierarchy",
+      (Select LV_CHARVAL1 from gom_lv where lv_refid = 102877 and lv_numval1 = meta.CHILD_NUM_12) "algorithm",
+      decode(meta.CHILD_NUM_17, 1, 'Yes', 0, 'No', null) "critical_event",
+      (SELECT LISTAGG(COALESCE(NVL2(MEMBER_COLLECTION_MASTER_ID, 'Record '||to_char(MEMBER_COLLECTION_MASTER_ID), NULL), NVL2(WHO_DRUG_CODE, 'Drug Code '||WHO_DRUG_CODE, NULL), NVL2(ATC_CODE, 'ATC Code '||ATC_CODE, NULL)) || ' (' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') 
+                  WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, COALESCE(NVL2(MEMBER_COLLECTION_MASTER_ID, 'Record '||to_char(MEMBER_COLLECTION_MASTER_ID), NULL), NVL2(WHO_DRUG_CODE, 'Drug Code '||WHO_DRUG_CODE, NULL), NVL2(ATC_CODE, 'ATC Code '||ATC_CODE, NULL)) ASC) 
+       FROM GOM_COLLECTION_X_PRD WHERE MASTER_ID = col.master_id AND REVISION = col.revision GROUP BY MASTER_ID, REVISION) "current_terms",
+      (SELECT LISTAGG(TERM_NAME || ' (' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') 
+                  WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_NAME ASC) 
+       FROM 
+          (
+              SELECT COALESCE(NVL2(MEMBER_COLLECTION_MASTER_ID, 'Record '||to_char(MEMBER_COLLECTION_MASTER_ID), NULL), NVL2(WHO_DRUG_CODE, 'Drug Code '||WHO_DRUG_CODE, NULL), NVL2(ATC_CODE, 'ATC Code '||ATC_CODE, NULL)) as TERM_NAME, SELECTION_TYPE, 1 GR FROM GOM_COLLECTION_X_PRD WHERE MASTER_ID = col.master_id AND REVISION = col.revision 
+              MINUS SELECT COALESCE(NVL2(MEMBER_COLLECTION_MASTER_ID, 'Record '||to_char(MEMBER_COLLECTION_MASTER_ID), NULL), NVL2(WHO_DRUG_CODE, 'Drug Code '||WHO_DRUG_CODE, NULL), NVL2(ATC_CODE, 'ATC Code '||ATC_CODE, NULL)), SELECTION_TYPE, 1 GR FROM GOM_COLLECTION_X_PRD WHERE MASTER_ID = :P726_MASTER_ID AND REVISION = :P726_REVISION
+          ) GROUP BY GR
+          ) "additional_terms",
+      (SELECT LISTAGG(TERM_NAME || ' (' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') 
+                  WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_NAME ASC) 
+       FROM 
+          (
+              SELECT COALESCE(NVL2(MEMBER_COLLECTION_MASTER_ID, 'Record '||to_char(MEMBER_COLLECTION_MASTER_ID), NULL), NVL2(WHO_DRUG_CODE, 'Drug Code '||WHO_DRUG_CODE, NULL), NVL2(ATC_CODE, 'ATC Code '||ATC_CODE, NULL)) as TERM_NAME, SELECTION_TYPE, 1 GR FROM GOM_COLLECTION_X_PRD WHERE MASTER_ID = :P726_MASTER_ID AND REVISION = :P726_REVISION
+              MINUS SELECT COALESCE(NVL2(MEMBER_COLLECTION_MASTER_ID, 'Record '||to_char(MEMBER_COLLECTION_MASTER_ID), NULL), NVL2(WHO_DRUG_CODE, 'Drug Code '||WHO_DRUG_CODE, NULL), NVL2(ATC_CODE, 'ATC Code '||ATC_CODE, NULL)), SELECTION_TYPE, 1 GR FROM GOM_COLLECTION_X_PRD WHERE MASTER_ID = col.master_id AND REVISION = col.revision 
+          ) GROUP BY GR
+          ) "missing_terms"
+      from gom_process_master col 
+      join gom_process_child meta on meta.child_id = col.master_id and meta.child_revision = col.revision and meta.page_id = 299
+      where col.master_id = :P726_MASTER_ID and col.revision != :P726_REVISION
+      order by col.revision desc;
+    page-items-to-submit: 
+    - P726_REVISION
+    - P726_MASTER_ID
+
+  layout: 
+    sequence: 70
+    parent-region: Term collections # 501299609166554178
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: <p><h3><strong>Current record - Revision history</strong></h3></p>
+
+  server-side-condition: 
+    type: Never
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 210337131282073137
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No previous revisions
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 210430534657363770
+      identification: 
+        name: Primary Report
+        alias: 46645
+
+    columns: 
+    - # ====== Column: hierarchy ===================================
+      id: 49091008639903025
+      identification: 
+        column-name: hierarchy
+        type: Plain Text
+
+      heading: 
+        heading: Hierarchy
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: whodd_version ===============================
+      id: 49091736981903032
+      identification: 
+        column-name: whodd_version
+        type: Plain Text
+
+      heading: 
+        heading: WHODD Version
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: name ========================================
+      id: 127966225229561743
+      identification: 
+        column-name: name
+        type: Plain Text
+
+      heading: 
+        heading: Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: comparator_revision =========================
+      id: 127966602302561744
+      identification: 
+        column-name: comparator_revision
+        type: Plain Text
+
+      heading: 
+        heading: Comparator Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: product_code ================================
+      id: 127967482668561745
+      identification: 
+        column-name: product_code
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: standard_label ==============================
+      id: 127967825414561745
+      identification: 
+        column-name: standard_label
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: scope =======================================
+      id: 127968235050561746
+      identification: 
+        column-name: scope
+        type: Plain Text
+
+      heading: 
+        heading: Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: algorithm ===================================
+      id: 127969048005561747
+      identification: 
+        column-name: algorithm
+        type: Plain Text
+
+      heading: 
+        heading: Algorithm
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: critical_event ==============================
+      id: 127969487249561747
+      identification: 
+        column-name: critical_event
+        type: Plain Text
+
+      heading: 
+        heading: Critical Event
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: current_terms ===============================
+      id: 127969818565561749
+      identification: 
+        column-name: current_terms
+        type: Plain Text
+
+      heading: 
+        heading: Current Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: additional_terms ============================
+      id: 127970208295561750
+      identification: 
+        column-name: additional_terms
+        type: Plain Text
+
+      heading: 
+        heading: Additional Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: missing_terms ===============================
+      id: 127970687385561750
+      identification: 
+        column-name: missing_terms
+        type: Plain Text
+
+      heading: 
+        heading: Missing Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Possible Duplicates - Revisions only
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Term collections ============================
+  id: 501299609166554178
+  identification: 
+    name: Term collections
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: &P726_MASTER_TITLE.  -  &P726_TYPE. =========
+  id: 579124655041989614
+  identification: 
+    name: '&P726_MASTER_TITLE.  -  &P726_TYPE.'
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P726_MASTER_ID
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 644164068445265996
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P726_CLUSTER_ID ==========================
+  id: 96179346131629363
+  identification: 
+    name: P726_CLUSTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 160
+    region: Button_region # 644164068445265996
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_MASTER_TITLE ========================
+  id: 127983982116561814
+  identification: 
+    name: P726_MASTER_TITLE
+    type: Display Only
+
+  label: 
+    label: Collection Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P726_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_REVISION ============================
+  id: 127984817373561815
+  identification: 
+    name: P726_REVISION
+    type: Select List
+
+  label: 
+    label: Collection revision
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select MAX(revision) a, MAX(revision) b from gom_process_master
+      where master_id = :P726_MASTER_ID
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: SQL
+    sql-expression: 'CASE WHEN :P726_MASTER_ID IS NOT NULL THEN GOM_CURRENT_PREC_REVISION(:P726_MASTER_ID) ELSE NULL END'
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_MASTER_ID ===========================
+  id: 127985215311561816
+  identification: 
+    name: P726_MASTER_ID
+    type: Display Only
+
+  label: 
+    label: Collection ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_WHODD_VERSION =======================
+  id: 127985639327561817
+  identification: 
+    name: P726_WHODD_VERSION
+    type: Popup LOV
+
+  label: 
+    label: WHODD Version
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 140
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT MAX(V.VERSION) as d, MAX(V.WHODD_C_VERSION_ID) as r
+      FROM   WHODD_C_VERSION V
+      WHERE  V.LANGUAGE_CODE = :P726_WHODD_LANGUAGE
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      -- Keep aligned with P299
+      SELECT NVL(:P726_WHODD_VERSION, SRC.WHODD_C_VERSION_ID)
+      FROM
+      (
+         SELECT V.VERSION, V.WHODD_C_VERSION_ID
+         FROM   WHODD_C_VERSION V
+         WHERE  NVL(V.LANGUAGE_CODE, 'EN') = COALESCE((SELECT GPM.LOCAL_LANGUAGE_CODE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = :P726_MASTER_ID AND GPM.REVISION = :P726_REVISION), :P726_WHODD_LANGUAGE, 'EN')
+         ORDER BY DECODE(V.LANGUAGE_CODE, 'EN', 1, 2), V.WHODD_C_VERSION_ID DESC
+      ) SRC
+      WHERE ROWNUM = 1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_WHODD_LANGUAGE ======================
+  id: 127985990926561818
+  identification: 
+    name: P726_WHODD_LANGUAGE
+    type: Popup LOV
+
+  label: 
+    label: WHODD Language
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 150
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: LANGUAGES # 73917418483711694
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_THRESHOLD ===========================
+  id: 127986425183561819
+  identification: 
+    name: P726_THRESHOLD
+    type: Radio Group
+
+  label: 
+    label: Revision comparison mode
+    alignment: Left
+
+  settings: 
+    number-of-columns: 6
+    page-action-on-selection: None
+
+  layout: 
+    sequence: 110
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select /*'100%' a, 100 b from dual
+      union select*/ '99.75-99.99%' a, 99.75 b from dual
+      union select '95-99.74%' a, 95 b from dual
+      union select '80-94.99%' a, 80 b from dual
+      union select '60-79.99%' a, 60 b from dual
+      union select 'all' a, 0 b from dual
+      order by b desc
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 60
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "NVL(:P726_REVISION_MODE, 0) != '1'"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_TYPES ===============================
+  id: 127986828969561820
+  identification: 
+    name: P726_TYPES
+    type: Popup LOV
+
+  label: 
+    label: Collection type(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 120
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select LV_CHARVAL1 a, LV_CHARVAL1  b from gom_LV where LV_REFID = 116931
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): "select listagg(LV_CHARVAL1 , ':') from gom_LV where LV_REFID = 116931"
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "NVL(:P726_REVISION_MODE, 0) != '1'"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P726_REVISION_MODE =======================
+  id: 127987259316561821
+  identification: 
+    name: P726_REVISION_MODE
+    type: Checkbox
+
+  label: 
+    label: Revision comparison mode
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 130
+    region: Button_region # 644164068445265996
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Never
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: GOBACK ======================================
+  id: 49806205582414629
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 80
+    region: Button_region # 644164068445265996
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 12
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--padTop
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: onChange - P726_CLUSTER_ID ==========
+  id: 49836388659414699
+  identification: 
+    name: onChange - P726_CLUSTER_ID
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P726_CLUSTER_ID
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 49836850159414700
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Drug Codes Matrix # 97460897954987408
+
+    execution: 
+      sequence: 10
+      event: onChange - P726_CLUSTER_ID # 49836388659414699
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 49837374898414700
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: document.querySelector("#SR_drugCodesMatrix_tab > a").click();
+
+    execution: 
+      sequence: 20
+      event: onChange - P726_CLUSTER_ID # 49836388659414699
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AfterRegionRefresh ==================
+  id: 49837718984414701
+  identification: 
+    name: AfterRegionRefresh
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: Drug Codes Matrix # 97460897954987408
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 49838253847414701
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: decodeValues();
+
+    execution: 
+      sequence: 20
+      event: AfterRegionRefresh # 49837718984414701
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Hide on Page Load ===================
+  id: 49838655424414701
+  identification: 
+    name: Hide on Page Load
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P726_MASTER_ID
+
+  actions: 
+  - # ====== Action: Hide ========================================
+    id: 49839025256414701
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P726_REVISION
+      - P726_MASTER_ID
+
+    execution: 
+      sequence: 10
+      event: Hide on Page Load # 49838655424414701
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshReport =======================
+  id: 49839493950414702
+  identification: 
+    name: RefreshReport
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P726_REVISION
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 49839948414414702
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates - Revisions only # 210337081566073136
+
+    execution: 
+      sequence: 10
+      event: RefreshReport # 49839493950414702
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshSearch =======================
+  id: 49840830549414702
+  identification: 
+    name: RefreshSearch
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P726_TYPES
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 49841365789414703
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates (100%) # 96178365646629335
+
+    execution: 
+      sequence: 20
+      event: RefreshSearch # 49840830549414702
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 49841861808414703
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Possible Duplicates - Revisions only # 210337081566073136
+
+    execution: 
+      sequence: 30
+      event: RefreshSearch # 49840830549414702
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 49842377285414704
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: RefreshSearch # 49840830549414702
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+    server-side-condition: 
+      type: Never
+
+- # ====== Dynamic Action: RefreshSearchThreshold ==============
+  id: 49842796583414704
+  identification: 
+    name: RefreshSearchThreshold
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P726_THRESHOLD
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 49843283788414704
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Similarity clusters on the chosen threshold # 83417919888740197
+
+    execution: 
+      sequence: 20
+      event: RefreshSearchThreshold # 49842796583414704
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 49843705999414704
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: RefreshSearchThreshold # 49842796583414704
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+    server-side-condition: 
+      type: Never
+
+processes: 
+- # ====== Process: Run GOM_CALC_SIMILARITIES_AND_ADD_TO_CLUSTER
+  id: 49834780055414697
+  identification: 
+    name: 'Run GOM_CALC_SIMILARITIES_AND_ADD_TO_CLUSTERS_WHODD_TEMP '
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+          l_master_workflow_complete  gom_process_master.master_workflow_complete%TYPE;
+      BEGIN
+          BEGIN
+              SELECT master_workflow_complete
+                INTO l_master_workflow_complete
+                FROM gom_process_master WHERE master_id = :P726_MASTER_ID AND revision = :P726_REVISION;
+          EXCEPTION
+              WHEN NO_DATA_FOUND
+              THEN
+                   RETURN;
+          END;
+          
+          IF l_master_workflow_complete = 0
+          THEN
+              HALO.GOM_CALC_SIMILARITIES_AND_ADD_TO_CLUSTERS_WHODD_TEMP (p_master_id => :P726_MASTER_ID, p_revision => :P726_REVISION);
+          END IF;
+      END;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Removing temporary clusters of the same reco
+  id: 49835126707414697
+  identification: 
+    name: Removing temporary clusters of the same record and revision
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      BEGIN
+          DELETE FROM GOM_WHODD_CLUSTER_MEMBERS
+          WHERE gom_whodd_cluster_id IN (SELECT gom_whodd_cluster_id 
+                                            FROM GOM_WHODD_CLUSTER_MEMBERS 
+                                           WHERE term_collection_id = :P726_MASTER_ID 
+                                             AND term_collection_revision = :P726_REVISION 
+                                             AND temporary_ind = 1);
+          COMMIT;
+              
+          DELETE FROM GOM_WHODD_CLUSTERS
+          WHERE gom_whodd_cluster_id IN (SELECT gom_whodd_cluster_id FROM GOM_WHODD_CLUSTERS
+                                          minus
+                                          SELECT distinct gom_whodd_cluster_id FROM GOM_WHODD_CLUSTER_MEMBERS);
+          COMMIT;
+      END;
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: GOBACK # 49806205582414629
+
+- # ====== Process: Reset Master ID ============================
+  id: 49835598858414698
+  identification: 
+    name: Reset Master ID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: ':P119_MASTER_ID := :P726_MASTER_ID;'
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Close ======================================
+  id: 49835923887414698
+  identification: 
+    name: Close
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    items-to-return-: 
+    - MASTER_ID
+    show-success-messages: false
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: GOBACK # 49806205582414629
+

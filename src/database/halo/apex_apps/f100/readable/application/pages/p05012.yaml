@@ -1,0 +1,2534 @@
+---
+# ====== Page: Sentinel Queues ===============================
+id: 5012
+identification: 
+  name: Sentinel Queues
+  alias: SENTINEL-QUEUES2
+  title: Sentinel Queues
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Follow up records on QC step ================
+  id: 441403895692695051
+  identification: 
+    name: Follow up records on QC step
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Follow up records on QC step ================
+  id: 441403920350695052
+  identification: 
+    name: Follow up records on QC step
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select distinct L.LV_CHARVAL1 as Report_type, dat.COUNTRY, count(t1.MASTER_ID) as Total_Count
+      from 
+          (
+              select distinct m.master_id, M.MASTER_WF_ID, m.revision, m.MASTER_TYPE 
+              from gom_process_master m 
+              join GOM_WF W ON M.MASTER_WF_ID = W.WF_ID
+              where lower(w.wf_name) like '%device%' 
+              and ((w.wf_name) not like ('No Device Incident') 
+              and (w.wf_name) not like ('%NOT IN USE Device Incidents Manual Intake%') 
+              and (w.wf_name) not like ('%DELETE - Device Products (and constituents)%') 
+              and (w.wf_name) not like ('%NOT IN USE Device Trend Report Follow up%') 
+              and (w.wf_name) not like ('%Negative ACK / Failed Device Incidents%'))
+              and m.revision > 1
+          ) t1
+      join GOM_WF_TASK_INSTANCE i on i.wf_id = t1.MASTER_WF_ID 
+      join GOM_WF W ON t1.MASTER_WF_ID = W.WF_ID
+      JOIN GOM_LV L ON L.LV_NUMVAL1 = t1.MASTER_TYPE
+      join MIR_CONTACT_INFO_REPORTER CID  ON CID.MASTER_ID =t1.MASTER_ID AND CID.REVISION = t1.REVISION
+      JOIN MIR_REPORTER_DETAILS dat  ON DAT.MIR_REPORTER_DETAILS_ID = CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID
+      where i.WF_TASK_INSTANCE_TASKID in (select WF_TASK_ID from GOM_WF_TASKS where WF_TASK_NAME = 'Quality Control')
+      and L.lv_refid=10
+      GROUP BY L.LV_CHARVAL1, dat.country  
+      ORDER BY L.LV_CHARVAL1
+      
+      
+      /*select g.C_1_3 as Report_type, b.C_2_R_3 as Country, count(m.master_id) as Total_Count
+      from gom_process_master m, VIEW_GOM_E2BR3_C g, GOM_E2BR3_C_2_R b, GOM_WF_TASK_INSTANCE i
+      where i.WF_TASK_INSTANCE_TASKID in (select WF_TASK_ID from GOM_WF_TASKS where WF_TASK_NAME = 'Quality Control')
+      and m.master_id in (i.WF_TASK_PROCESSRECORDID)
+      and g.master_id = b.master_id
+      and g.revision = b.revision
+      and m.master_id = g.master_id
+      and m.revision = g.revision
+      and b.C_2_R_5 = 1  
+      and m.revision > 1
+      group by g.C_1_3, b.C_2_R_3 
+      order by count(m.master_id) desc*/
+
+  layout: 
+    sequence: 10
+    parent-region: Follow up records on QC step # 441403895692695051
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 442501433641004803
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 442523144923062586
+      identification: 
+        name: Primary Report
+        alias: 1203000
+
+    columns: 
+    - # ====== Column: REPORT_TYPE =================================
+      id: 121731794243106547
+      identification: 
+        column-name: REPORT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Report Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRY =====================================
+      id: 121732171948106547
+      identification: 
+        column-name: COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121732572814106547
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Follow up records on QC step
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Reclassify ==================================
+  id: 442501835775004807
+  identification: 
+    name: Reclassify
+    type: Static Content
+
+  layout: 
+    sequence: 70
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Reclassify ==================================
+  id: 442501970414004808
+  identification: 
+    name: Reclassify
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select L.LV_CHARVAL1 as Report_type, dat.COUNTRY, count(m.MASTER_ID) as Total_Count
+      from gom_process_master m
+      join GOM_WF_TASK_INSTANCE i on i.wf_id = m.MASTER_WF_ID 
+      left join GOM_WF W ON M.MASTER_WF_ID = W.WF_ID
+      LEFT JOIN GOM_LV L ON L.LV_NUMVAL1 = M.MASTER_TYPE
+      left join MIR_CONTACT_INFO_REPORTER CID  ON CID.MASTER_ID =M.MASTER_ID AND CID.REVISION = M.REVISION
+      left JOIN MIR_REPORTER_DETAILS dat  ON DAT.MIR_REPORTER_DETAILS_ID = CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID
+      where i.WF_TASK_INSTANCE_TASKID in (select WF_TASK_ID from GOM_WF_TASKS where WF_TASK_NAME = 'Quality Control')
+      and m.revision = 1
+      and L.lv_refid=10
+      and i.WF_TASK_INSTANCE_ROUTEDBACK = 1
+      AND lower(wf_name) like '%device%' 
+      and ((wf_name) not like ('No Device Incident') 
+      and (wf_name) not like ('%NOT IN USE Device Incidents Manual Intake%') 
+      and (wf_name) not like ('%DELETE - Device Products (and constituents)%') 
+      and (wf_name) not like ('%NOT IN USE Device Trend Report Follow up%') 
+      and (wf_name) not like ('%Negative ACK / Failed Device Incidents%'))
+      GROUP BY L.LV_CHARVAL1, dat.country  -- , W.WF_NAME
+      ORDER BY L.LV_CHARVAL1 
+      
+      
+      /*select REPORT_TYPE, COUNTRY, count(MASTER_ID) as Total_Count from 
+      (select distinct g.C_1_3 as Report_type, b.C_2_R_3 as Country, m.master_id
+      from gom_process_master m, VIEW_GOM_E2BR3_C g, GOM_E2BR3_C_2_R b, GOM_WF_TASK_INSTANCE i
+      where i.WF_TASK_INSTANCE_TASKID in (select WF_TASK_ID from GOM_WF_TASKS where WF_TASK_NAME = 'Quality Control')
+      and m.master_id in (i.WF_TASK_PROCESSRECORDID)
+      and g.master_id = b.master_id
+      and g.revision = b.revision
+      and m.master_id = g.master_id
+      and m.revision = g.revision
+      and b.C_2_R_5 = 1  
+      and m.revision = 1
+      and i.WF_TASK_INSTANCE_ROUTEDBACK = 1)
+      group by REPORT_TYPE, COUNTRY*/
+
+  layout: 
+    sequence: 10
+    parent-region: Reclassify # 442501835775004807
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 442502057595004809
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 442523765102062779
+      identification: 
+        name: Primary Report
+        alias: 1203022
+
+    columns: 
+    - # ====== Column: REPORT_TYPE =================================
+      id: 121733928043106549
+      identification: 
+        column-name: REPORT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Report Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRY =====================================
+      id: 121734365484106549
+      identification: 
+        column-name: COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121734792890106549
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Reclassify
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Number of Initial reports  ==================
+  id: 550254714933010278
+  identification: 
+    name: 'Number of Initial reports '
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Number of Initial reports ===================
+  id: 550254838513010279
+  identification: 
+    name: Number of Initial reports
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select DISTINCT L.LV_CHARVAL1 as Report_type, dat.country, W.WF_NAME, COUNT(DISTINCT M.MASTER_ID) AS TOTAL_COUNT 
+      from gom_process_master M
+      left join GOM_WF W ON M.MASTER_WF_ID = W.WF_ID
+      LEFT JOIN GOM_LV L ON L.LV_NUMVAL1 = M.MASTER_TYPE
+      left join MIR_CONTACT_INFO_REPORTER CID  ON CID.MASTER_ID =M.MASTER_ID AND CID.REVISION = M.REVISION
+      left JOIN MIR_REPORTER_DETAILS dat  ON DAT.MIR_REPORTER_DETAILS_ID = CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID
+      where m.revision = 1 -- INITIAL REPORT
+      and L.lv_refid=10
+      AND lower(wf_name) like '%device%' 
+      and ((wf_name) not like ('No Device Incident') 
+      and (wf_name) not like ('%NOT IN USE Device Incidents Manual Intake%') 
+      and (wf_name) not like ('%DELETE - Device Products (and constituents)%') 
+      and (wf_name) not like ('%NOT IN USE Device Trend Report Follow up%') 
+      and (wf_name) not like ('%Negative ACK / Failed Device Incidents%'))
+      GROUP BY L.LV_CHARVAL1, dat.country, W.WF_NAME
+      ORDER BY Report_type 
+      
+      
+      
+      
+      /*select g.C_1_3 as Report_type, b.C_2_R_3 as Country, w.WF_NAME, count(m.master_id) as Total_Count
+      from gom_process_master m, GOM_WF w, VIEW_GOM_E2BR3_C g, GOM_E2BR3_C_2_R b
+      where m.MASTER_WF_ID = w.wf_id
+      and g.master_id = b.master_id
+      and g.revision = b.revision
+      and m.master_id = g.master_id
+      and m.revision = g.revision
+      and m.revision = 1
+      and m.MASTER_WF_ID in (1882, 901) -- MEDICINES
+      and b.C_2_R_5 = 1  
+      group by g.C_1_3 , b.C_2_R_3, w.WF_NAME*/
+      
+
+  layout: 
+    sequence: 10
+    parent-region: 'Number of Initial reports ' # 550254714933010278
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 550254914968010280
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 533190602584184767
+      identification: 
+        name: Primary Report
+        alias: 1203092
+
+    columns: 
+    - # ====== Column: REPORT_TYPE =================================
+      id: 121740555207106554
+      identification: 
+        column-name: REPORT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Report Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRY =====================================
+      id: 121740996419106554
+      identification: 
+        column-name: COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_NAME =====================================
+      id: 121741391859106554
+      identification: 
+        column-name: WF_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Wf Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121741792567106554
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Number of Initial reports
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Number of follow up reports =================
+  id: 550255347927010285
+  identification: 
+    name: Number of follow up reports
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Number of follow up reports =================
+  id: 550255518672010286
+  identification: 
+    name: Number of follow up reports
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select DISTINCT L.LV_CHARVAL1 as Report_type, dat.country, W.WF_NAME, COUNT(DISTINCT M.MASTER_ID) AS TOTAL_COUNT 
+      from gom_process_master M
+      left join GOM_WF W ON M.MASTER_WF_ID = W.WF_ID
+      LEFT JOIN GOM_LV L ON L.LV_NUMVAL1 = M.MASTER_TYPE
+      left join MIR_CONTACT_INFO_REPORTER CID  ON CID.MASTER_ID =M.MASTER_ID AND CID.REVISION = M.REVISION
+      left JOIN MIR_REPORTER_DETAILS dat  ON DAT.MIR_REPORTER_DETAILS_ID = CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID
+      where m.revision >1
+      and L.lv_refid=10
+      AND lower(wf_name) like '%device%' 
+      and ((wf_name) not like ('No Device Incident') 
+      and (wf_name) not like ('%NOT IN USE Device Incidents Manual Intake%') 
+      and (wf_name) not like ('%DELETE - Device Products (and constituents)%') 
+      and (wf_name) not like ('%NOT IN USE Device Trend Report Follow up%') 
+      and (wf_name) not like ('%Negative ACK / Failed Device Incidents%'))
+      GROUP BY L.LV_CHARVAL1, dat.country, W.WF_NAME
+      ORDER BY Report_type 
+      
+      
+      /*select g.C_1_3 as Report_type, b.C_2_R_3 as Country, w.WF_NAME, count(m.master_id) as Total_Count
+      from gom_process_master m, GOM_WF w, VIEW_GOM_E2BR3_C g, GOM_E2BR3_C_2_R b
+      where m.MASTER_WF_ID = w.wf_id
+      and g.master_id = b.master_id
+      and g.revision = b.revision
+      and m.master_id = g.master_id
+      and m.revision = g.revision
+      and m.MASTER_WF_ID in (1882, 901)
+      and b.C_2_R_5 = 1  
+      and m.revision > 1
+      group by g.C_1_3 , b.C_2_R_3, w.WF_NAME*/
+
+  layout: 
+    sequence: 10
+    parent-region: Number of follow up reports # 550255347927010285
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 550255547636010287
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 533191197692185130
+      identification: 
+        name: Primary Report
+        alias: 1203144
+
+    columns: 
+    - # ====== Column: REPORT_TYPE =================================
+      id: 121745778194106556
+      identification: 
+        column-name: REPORT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Report Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRY =====================================
+      id: 121746128214106557
+      identification: 
+        column-name: COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_NAME =====================================
+      id: 121746504256106557
+      identification: 
+        column-name: WF_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Wf Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121746933860106557
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Number of follow up reports
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Initial records on QC step ==================
+  id: 550256130194010292
+  identification: 
+    name: Initial records on QC step
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Initial records on QC step ==================
+  id: 550256157095010293
+  identification: 
+    name: Initial records on QC step
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select distinct L.LV_CHARVAL1 as Report_type, dat.COUNTRY, count(t1.MASTER_ID) as Total_Count
+      from 
+          (
+              select distinct m.master_id, M.MASTER_WF_ID, m.revision, m.MASTER_TYPE 
+              from gom_process_master m 
+              join GOM_WF W ON M.MASTER_WF_ID = W.WF_ID
+              where lower(w.wf_name) like '%device%' 
+              and ((w.wf_name) not like ('No Device Incident') 
+              and (w.wf_name) not like ('%NOT IN USE Device Incidents Manual Intake%') 
+              and (w.wf_name) not like ('%DELETE - Device Products (and constituents)%') 
+              and (w.wf_name) not like ('%NOT IN USE Device Trend Report Follow up%') 
+              and (w.wf_name) not like ('%Negative ACK / Failed Device Incidents%'))
+              and m.revision = 1
+          ) t1
+      join GOM_WF_TASK_INSTANCE i on i.wf_id = t1.MASTER_WF_ID 
+      join GOM_WF W ON t1.MASTER_WF_ID = W.WF_ID
+      JOIN GOM_LV L ON L.LV_NUMVAL1 = t1.MASTER_TYPE
+      join MIR_CONTACT_INFO_REPORTER CID  ON CID.MASTER_ID =t1.MASTER_ID AND CID.REVISION = t1.REVISION
+      JOIN MIR_REPORTER_DETAILS dat  ON DAT.MIR_REPORTER_DETAILS_ID = CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID
+      where i.WF_TASK_INSTANCE_TASKID in (select WF_TASK_ID from GOM_WF_TASKS where WF_TASK_NAME = 'Quality Control')
+      and L.lv_refid=10
+      GROUP BY L.LV_CHARVAL1, dat.country  
+      ORDER BY L.LV_CHARVAL1
+      
+      
+      
+      /*select g.C_1_3 as Report_type, b.C_2_R_3 as Country, count(m.master_id) as Total_Count
+      from gom_process_master m, VIEW_GOM_E2BR3_C g, GOM_E2BR3_C_2_R b, GOM_WF_TASK_INSTANCE i
+      where i.WF_TASK_INSTANCE_TASKID in (select WF_TASK_ID from GOM_WF_TASKS where WF_TASK_NAME = 'Quality Control')
+      and m.master_id in (i.WF_TASK_PROCESSRECORDID)
+      and g.master_id = b.master_id
+      and g.revision = b.revision
+      and m.master_id = g.master_id
+      and m.revision = g.revision
+      and b.C_2_R_5 = 1  
+      and m.revision = 1
+      group by g.C_1_3, b.C_2_R_3
+      order by count(m.master_id) desc*/
+
+  layout: 
+    sequence: 10
+    parent-region: Initial records on QC step # 550256130194010292
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 550256308455010294
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 533191818875185135
+      identification: 
+        name: Primary Report
+        alias: 1203044
+
+    columns: 
+    - # ====== Column: REPORT_TYPE =================================
+      id: 121736176675106551
+      identification: 
+        column-name: REPORT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Report Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRY =====================================
+      id: 121736526865106551
+      identification: 
+        column-name: COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121736912636106551
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Initial records on QC step
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Device incident correspondence record type ==
+  id: 650450512410901224
+  identification: 
+    name: Device incident correspondence record type
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Device open correspondence record ===========
+  id: 650451249259901231
+  identification: 
+    name: Device open correspondence record
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Device incident correspondence record type ==
+  id: 758235042486018906
+  identification: 
+    name: Device incident correspondence record type
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select distinct w.wf_name, l.LV_CHARVAL1 as Record_Type, count(m.master_id) as Total_Count 
+      from GOM_PROCESS_MASTER M
+      left join GOM_WF W ON M.MASTER_WF_ID = W.WF_ID
+      LEFT JOIN GOM_LV L ON L.LV_NUMVAL1 = M.MASTER_TYPE
+      where lower(wf_name) like '%device%' 
+      and ((wf_name) not like ('No Device Incident') 
+      and (wf_name) not like ('%NOT IN USE Device Incidents Manual Intake%') 
+      and (wf_name) not like ('%DELETE - Device Products (and constituents)%') 
+      and (wf_name) not like ('%NOT IN USE Device Trend Report Follow up%') 
+      and (wf_name) not like ('%Negative ACK / Failed Device Incidents%'))
+      and m.revision = 1
+      and l.LV_REFID = 10
+      group by w.WF_NAME, l.LV_CHARVAL1
+      order by count(m.master_id) DESC
+      
+      
+      
+      
+      /*select w.WF_NAME as WorkFlow, l.LV_CHARVAL1 as Record_Type, count(m.master_id) as Total_Count
+      from GOM_PROCESS_MASTER m
+      left join GOM_WF w on m.MASTER_WF_ID = w.WF_ID
+      left join GOM_LV l on l.LV_NUMVAL1 = m.master_type
+      where lower(w.wf_name) like '%medicine%'
+      and lower(w.wf_name) not in ('NOT IN USE Medicine Incident Manual Intake','NOT NEEDED Medicine Incidents Follow-up')
+      and m.revision = 1
+      and l.LV_REFID = 10
+      group by w.WF_NAME, l.LV_CHARVAL1
+      order by count(m.master_id) desc*/
+
+  layout: 
+    sequence: 10
+    parent-region: Device incident correspondence record type # 650450512410901224
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 758235208095018907
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 759200849415259733
+      identification: 
+        name: Primary Report
+        alias: 1203066
+
+    columns: 
+    - # ====== Column: WF_NAME =====================================
+      id: 116504698757054008
+      identification: 
+        column-name: WF_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Wf Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORD_TYPE =================================
+      id: 121738738886106553
+      identification: 
+        column-name: RECORD_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121739153587106553
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Device incident correspondence record type
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Device open correspondence record ===========
+  id: 758235355179018909
+  identification: 
+    name: Device open correspondence record
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select w.WF_NAME as WorkFlow, l.LV_CHARVAL1 as Record_Type,
+      case WF_WORKFLOW_ACTIONS
+          when 1 then 'Completed'
+          when 0 then 'Open'
+      end as Status,
+      count(m.master_id) as Total_Count
+      from GOM_PROCESS_MASTER m
+      left join GOM_WF w on m.MASTER_WF_ID = w.WF_ID
+      left join GOM_LV l on l.LV_NUMVAL1 = m.master_type
+      where lower(w.wf_name) like '%device incidents correspondence%'
+      and m.revision = 1
+      and l.LV_REFID = 10
+      group by w.WF_NAME, l.LV_CHARVAL1, WF_WORKFLOW_ACTIONS
+      order by count(m.master_id) desc
+      
+      
+      /*select w.WF_NAME as WorkFlow, l.LV_CHARVAL1 as Record_Type,
+      case WF_WORKFLOW_ACTIONS
+          when 1 then 'Completed'
+          when 0 then 'Open'
+      end as Status,
+      count(m.master_id) as Total_Count
+      from GOM_PROCESS_MASTER m
+      left join GOM_WF w on m.MASTER_WF_ID = w.WF_ID
+      left join GOM_LV l on l.LV_NUMVAL1 = m.master_type
+      where lower(w.wf_name) like '%medicine incident correspondence%'
+      and m.revision = 1
+      and l.LV_REFID = 10
+      group by w.WF_NAME, l.LV_CHARVAL1, WF_WORKFLOW_ACTIONS*/
+
+  layout: 
+    sequence: 10
+    parent-region: Device open correspondence record # 650451249259901231
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 758235443840018910
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 759201445642259760
+      identification: 
+        name: Primary Report
+        alias: 1203118
+
+    columns: 
+    - # ====== Column: WORKFLOW ====================================
+      id: 121743119238106555
+      identification: 
+        column-name: WORKFLOW
+        type: Plain Text
+
+      heading: 
+        heading: Workflow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORD_TYPE =================================
+      id: 121743599579106555
+      identification: 
+        column-name: RECORD_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STATUS ======================================
+      id: 121743940761106556
+      identification: 
+        column-name: STATUS
+        type: Plain Text
+
+      heading: 
+        heading: Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COUNT =================================
+      id: 121744343454106556
+      identification: 
+        column-name: TOTAL_COUNT
+        type: Plain Text
+
+      heading: 
+        heading: Total Count
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Device open correspondence record
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+

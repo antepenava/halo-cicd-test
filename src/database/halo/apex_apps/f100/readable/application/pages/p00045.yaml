@@ -1,0 +1,3939 @@
+---
+# ====== Page: Data collection programs form =================
+id: 45
+identification: 
+  name: Data collection programs form
+  title: Data collection programs detail form
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: Selected SDEAs ==============================
+  id: 28979061749860332
+  identification: 
+    name: Selected SDEAs
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT	GOM_PROCESS_CROSSREF."CROSSREF_ID",
+              GOM_PROCESS_CROSSREF."MASTER_ID",
+              (SELECT MASTER_ID FROM GOM_PROCESS_MASTER WHERE CURRENT_REVISION = 1 AND MASTER_ID = GOM_GET_PARENT_RECORD_ID(GOM_PROCESS_CROSSREF."ORGENTITY_LIST")) PARTNER,
+      	GOM_PROCESS_CROSSREF."MASTER_REVISION",
+      	GOM_PROCESS_CROSSREF."ORGENTITY_LIST",
+              GOM_PROCESS_CROSSREF."CUSTOM_1",
+              (select go.AGREEMENT_CONTRACT_NO from 
+               GOM_AGREEMENTS go where go.MASTER_ID = GOM_PROCESS_CROSSREF."ORGENTITY_LIST" AND GO.CURRENT_REVISION = 1) as "Contract No."
+      FROM GOM_PROCESS_CROSSREF
+      WHERE GOM_PROCESS_CROSSREF.MASTER_ID = :P45_CHILD_ID AND GOM_PROCESS_CROSSREF.MASTER_REVISION = :P45_CHILD_REVISION AND PAGE_ID = :P45_PAGE_ID
+    page-items-to-submit: 
+    - P45_CHILD_ID
+    - P45_CHILD_REVISION
+    - P45_PAGE_ID
+
+  layout: 
+    sequence: 40
+    parent-region: External parties # 32643705165153623
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 28979218740860333
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      select-first-row: false
+      fixed-row-height: true
+
+    pagination: 
+      type: Page
+      show-total-count: false
+
+    messages: 
+      when-no-data-found: Select an SDEA above and click the button to add a new record
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Actions Menu
+      - Reset Button
+      - Save Button
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: false
+
+    heading: 
+      fixed-to: None
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    help: 
+      help-text: Add individual organizations involved in the program including their responsibilities. You can only select territories, studies and roles which are assigned to the organization under Entities and Agreements
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 29132076798031227
+      identification: 
+        name: Primary Report
+        alias: 40008
+
+  columns: 
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 28980455776860346
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+    server-side-condition: 
+      type: Page/Region is NOT Read Only
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 28980553293860347
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: true
+
+    layout: 
+      sequence: 10
+
+    server-side-condition: 
+      type: Never
+
+  - # ====== Column: CROSSREF_ID =================================
+    id: 32643983793153626
+    identification: 
+      column-name: CROSSREF_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 60
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: CROSSREF_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: true
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: MASTER_ID ===================================
+    id: 32644066530153627
+    identification: 
+      column-name: MASTER_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 70
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MASTER_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: MASTER_REVISION =============================
+    id: 32644171234153628
+    identification: 
+      column-name: MASTER_REVISION
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 80
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MASTER_REVISION
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: ORGENTITY_LIST ==============================
+    id: 32644329832153629
+    identification: 
+      column-name: ORGENTITY_LIST
+      type: Popup LOV
+
+    heading: 
+      heading: SDEA
+      alignment: start
+
+    settings: 
+      display-as: Inline Popup
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 40
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 4000
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: SDEAS # 46491942167678377
+      display-extra-values: true
+      display-null-value: true
+
+    link: 
+      target: 
+        url: 'f?p=&APP_ID.:181:&SESSION.::&DEBUG.:RP,181:P181_MASTER_ID,P181_RETURN_PAGE,P181_RETURN_PAGE_ITEM_ID,P181_RETURN_PAGE_MASTER_ID:&ORGENTITY_LIST.,45,P45_CHILD_ID,&MASTER_ID.'
+        page: 181 # Agreements form
+        clear-cache: RP,181
+        values: 
+          p181_master_id: '&ORGENTITY_LIST.'
+          p181_return_page: 45
+          p181_return_page_item_id: P45_CHILD_ID
+          p181_return_page_master_id: '&MASTER_ID.'
+
+    source: 
+      type: Database Column
+      database-column: ORGENTITY_LIST
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: CUSTOM_1 ====================================
+    id: 32789939353875915
+    identification: 
+      column-name: CUSTOM_1
+      type: Checkbox Group
+
+    heading: 
+      heading: Roles
+      alignment: start
+
+    settings: 
+      number-of-columns: 1
+
+    multiple-values: 
+      type: Delimited List
+      separator: ':'
+
+    layout: 
+      sequence: 90
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: SDEA_PARTY_ROLES_PAGE_45 # 53696907604284635
+      display-extra-values: true
+
+    cascading-list-of-values: 
+      parent-column(s): 
+      - CROSSREF_ID
+      items-to-submit: 
+      - ORGENTITY_LIST
+      parent-required: false
+
+    source: 
+      type: Database Column
+      database-column: CUSTOM_1
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      hide: true
+
+    security: 
+      escape-special-characters: true
+
+    help: 
+      help-text: Select the role of the party. If the party is limited in the Entities and Agreements configuration, you will only be able to select the subset of roles assigned to the party. Only roles which are marked as relevant for Data collection programs in the list maintenance will be available for selection.
+
+  - # ====== Column: Contract No. ================================
+    id: 43166585256881219
+    identification: 
+      column-name: Contract No.
+      type: Display Only
+
+    heading: 
+      heading: Contract No. (Display only)
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 100
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: Contract No.
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: ORGENTITY_ID ================================
+    id: 47245519599370988
+    identification: 
+      column-name: ORGENTITY_ID
+      type: Display Only
+
+    heading: 
+      heading: SDEA ID
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 50
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: SQL Expression
+      sql-expression: select orgentity_list from dual
+      data-type: VARCHAR2
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Distinct Column
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: PARTNER =====================================
+    id: 52485200647788214
+    identification: 
+      column-name: PARTNER
+      type: Popup LOV
+
+    heading: 
+      heading: Partner
+      alignment: start
+
+    settings: 
+      display-as: Modal Dialog
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 110
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: ORGENTITIES # 36897160416066728948
+      display-extra-values: true
+      display-null-value: true
+
+    link: 
+      target: 
+        url: 'f?p=&APP_ID.:128:&SESSION.::&DEBUG.:RP,128:P128_ORGENTITIES_ID,P128_RETURN_PAGE,P128_RETURN_PAGE_ITEM_ID,P128_RETURN_PAGE_MASTER_ID:&PARTNER.,45,P45_CHILD_ID,&P45_CHILD_ID.'
+        page: 128 # Entities form
+        clear-cache: RP,128
+        values: 
+          p128_orgentities_id: '&PARTNER.'
+          p128_return_page: 45
+          p128_return_page_item_id: P45_CHILD_ID
+          p128_return_page_master_id: '&P45_CHILD_ID.'
+
+    source: 
+      type: Database Column
+      database-column: PARTNER
+      data-type: NUMBER
+      query-only: true
+      primary-key: false
+
+    column-filter: 
+      enabled: true
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+- # ====== Region: External parties ============================
+  id: 32643705165153623
+  identification: 
+    name: External parties
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: FORMS # 166341473153603546
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P45_OTHER_PARTIES
+    value: 1
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Add Partner / SDEA ==========================
+  id: 60464048360005142
+  identification: 
+    name: Add Partner / SDEA
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: External parties # 32643705165153623
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Territories =================================
+  id: 67439043697083918
+  identification: 
+    name: Territories
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Data collection programs details # 87728754124465781
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: nvl(GOM_GET_COMMON_PROFILE_VALUE('Display fields','Data collection programs > Territories'), 'Show')  <> 'Hide'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Data collection programs details ============
+  id: 87728754124465781
+  identification: 
+    name: Data collection programs details
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: FORMS # 166341473153603546
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: &P45_TITLE. - &P45_TYPE. ====================
+  id: 117474653952126111
+  identification: 
+    name: '&P45_TITLE. - &P45_TYPE.'
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: Button_region ===============================
+  id: 160763696938854373
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: FORMS =======================================
+  id: 166341473153603546
+  identification: 
+    name: FORMS
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P45_CHILD_ID, :P45_CHILD_REVISION, null, 2, NULL) = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Countries ===================================
+  id: 177736457790347925
+  identification: 
+    name: Countries
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select Gxt_territory_id, rowid, Gxt_id
+      from GOM_PROCESS_MASTER_X_TERRITORY
+      where Gxt_MASTER_ID = :P45_CHILD_ID
+      and GXT_REVISION = :P45_CHILD_REVISION
+
+  layout: 
+    sequence: 40
+    parent-region: Territories # 67439043697083918
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 177736855582347929
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No data selected
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 177756280966514879
+      identification: 
+        name: Primary Report
+        alias: 413808
+
+    columns: 
+    - # ====== Column: GXT_ID ======================================
+      id: 67461589600484125
+      identification: 
+        column-name: GXT_ID
+        type: Hidden
+
+      heading: 
+        heading: Country
+
+      layout: 
+        sequence: 50
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: GXT_TERRITORY_ID ============================
+      id: 67462034058484128
+      identification: 
+        column-name: GXT_TERRITORY_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: TERRITORIES # 36757946854939215512
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: ROWID =======================================
+      id: 67462436643484128
+      identification: 
+        column-name: ROWID
+        type: Link
+
+      heading: 
+        heading: Remove
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: "javascript:$s('P45_TERRITORY_TO_DELETE',#GXT_ID#);"
+        link-text: <span class="fa fa-trash"></span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: false
+        highlight: false
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      server-side-condition: 
+        type: Page/Region is NOT Read Only
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: Error review ================================
+  id: 352275724084867224
+  identification: 
+    name: Error review
+    type: PL/SQL Dynamic Content [Legacy]
+
+  source: 
+    pl/sql-code: "sys.htp.p(GOM_GET_PAGE_VALIDATION_BANNER (p_page_id => :APP_PAGE_ID, p_master_id => :P45_CHILD_ID, p_execute_validations => 1, p_element_item => 'P45_ELEMENT_ID', p_response_item => 'P45_ISSUE_RESPONSE'));"
+
+  layout: 
+    sequence: 50
+    parent-region: Button_region # 160763696938854373
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+page-items: 
+- # ====== Page Item: P45_TYPE =================================
+  id: 21694561056356253
+  identification: 
+    name: P45_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P45_TITLE. - &P45_TYPE.' # 117474653952126111
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P45_CHILD_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_TITLE ================================
+  id: 21694919815356253
+  identification: 
+    name: P45_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: '&P45_TITLE. - &P45_TYPE.' # 117474653952126111
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P45_CHILD_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_CHILD_ID =============================
+  id: 29434997361307293
+  identification: 
+    name: P45_CHILD_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 230
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_CHILD_REVISION =======================
+  id: 29435340955307293
+  identification: 
+    name: P45_CHILD_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 250
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_ACTION_ID ============================
+  id: 29435784773307293
+  identification: 
+    name: P45_ACTION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 270
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P45_ACTION_ID
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_CHILD_CURRENT_REVISION ===============
+  id: 29436169818307293
+  identification: 
+    name: P45_CHILD_CURRENT_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 260
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CURRENT_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_PRODUCT_FAMILIES =====================
+  id: 29446724008310109
+  identification: 
+    name: P45_PRODUCT_FAMILIES
+    type: Popup LOV
+
+  label: 
+    label: Product group(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 210
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT f.FAMILY a, f.FAMILY_ID b FROM VIEW_PRODUCT_FAMILIES f
+      join gom_process_master m 
+      on m.master_id = f.family_id where 
+      m.current_revision = 1 
+      and nvl(m.master_deactivated, 0) = 0 
+      and m.master_orgentity_id in (select master_id from VIEW_CURRENT_RECORD_SUBSCRIBED_ENTITITES)
+      order by FAMILY ASC;
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Product group(s)') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR4000_2_HELP.'
+
+- # ====== Page Item: P45_STATUS ===============================
+  id: 29448707720310111
+  identification: 
+    name: P45_STATUS
+    type: Popup LOV
+
+  label: 
+    label: Status
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SITESPROGRAMS STATUS # 82720036998632291
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_3
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Status') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_NUM_3_HELP.'
+
+- # ====== Page Item: P45_PRIMARY_CONTACT_EMAIL ================
+  id: 29449496137310111
+  identification: 
+    name: P45_PRIMARY_CONTACT_EMAIL
+    type: Text Field
+
+  label: 
+    label: Program contact
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 150
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_4
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Program contact') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR255_4_HELP.'
+
+- # ====== Page Item: P45_SP_STARTDATE =========================
+  id: 29449931974310111
+  identification: 
+    name: P45_SP_STARTDATE
+    type: Date Picker
+
+  label: 
+    label: Start date (initiated)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 160
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_DATE_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Start date (initiated)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: dd-Mon-yyyy (i.e. 12-Jan-2019)
+    help-text: '&P45_CHILD_DATE_1_HELP.'
+
+- # ====== Page Item: P45_SP_ENDDATE_EXPECTED ==================
+  id: 29450298983310112
+  identification: 
+    name: P45_SP_ENDDATE_EXPECTED
+    type: Date Picker
+
+  label: 
+    label: End date (expected)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 170
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_DATE_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'End date (expected)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_DATE_2_HELP.'
+
+- # ====== Page Item: P45_SP_ENDDATE_ACTUAL ====================
+  id: 29451109142310112
+  identification: 
+    name: P45_SP_ENDDATE_ACTUAL
+    type: Date Picker
+
+  label: 
+    label: End date (actual)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 180
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_DATE_3
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'End date (actual)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_DATE_3_HELP.'
+
+- # ====== Page Item: P45_SP_HANDLING_ORGENTITY ================
+  id: 29451910877310112
+  identification: 
+    name: P45_SP_HANDLING_ORGENTITY
+    type: Popup LOV
+
+  label: 
+    label: Responsible organizational unit
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: PROGRAM_OWNER_P45 # 38563578895627490
+    display-extra-values: false
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P45_SP_HANDLING_ORGENTITY_TYPE
+    items-to-submit: 
+    - P45_SP_HANDLING_ORGENTITY_TYPE
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_7
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Responsible organisational unit') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_NUM_7_HELP.'
+
+- # ====== Page Item: P45_HANDLING_ORG_ADD =====================
+  id: 29453135767310113
+  identification: 
+    name: P45_HANDLING_ORG_ADD
+    type: Popup LOV
+
+  label: 
+    label: Partner
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Add Partner / SDEA # 60464048360005142
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: ORGENTITIES_EXTERNAL_EXCL_AGREEMENTS # 39522854312511104
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Partner') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_CHILD_UNIQUE_ID ======================
+  id: 30508443754624341
+  identification: 
+    name: P45_CHILD_UNIQUE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 240
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_UNIQUE_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_OBJECTIVE ============================
+  id: 34152762072962211
+  identification: 
+    name: P45_OBJECTIVE
+    type: Textarea
+
+  label: 
+    label: Program objective
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 60
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+    height: 3
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Program objective') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR4000_1_HELP.'
+
+- # ====== Page Item: P45_SAFETY_INFORMATION_PROBABILITY =======
+  id: 34152869571962212
+  identification: 
+    name: P45_SAFETY_INFORMATION_PROBABILITY
+    type: Radio Group
+
+  label: 
+    label: Probability for Safety Information
+    alignment: Left
+
+  settings: 
+    number-of-columns: 5
+    page-action-on-selection: None
+
+  layout: 
+    sequence: 50
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SITES_PROGRAMS_MRP_CATEGORY # 32984560853080015
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_9
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Probability for Safety Information') = 1 and INSTR(:P45_TYPE, 'Market') > 0"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_NUM_9_HELP.'
+
+- # ====== Page Item: P45_SP_HANDLING_ORGENTITY_TYPE ===========
+  id: 35664458125934518
+  identification: 
+    name: P45_SP_HANDLING_ORGENTITY_TYPE
+    type: Select List
+
+  label: 
+    label: Activity owned by
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: PROGRAMME_OWNER_TYPE # 35704937130608894
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_8
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Activity owned by') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_NUM_8_HELP.'
+
+- # ====== Page Item: P45_OTHER_PARTIES ========================
+  id: 35665297267934526
+  identification: 
+    name: P45_OTHER_PARTIES
+    type: Radio Group
+
+  label: 
+    label: Will an external party be involved who may receive safety information?
+    alignment: Left
+
+  settings: 
+    number-of-columns: 5
+    page-action-on-selection: None
+
+  layout: 
+    sequence: 190
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: YESNO # 80266104477477544
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_21
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Will an external party be involved who may receive safety information?') = 1
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P45_CHILD_ID, :P45_CHILD_REVISION, null, 2, NULL) = 1'
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_NUM_21_HELP.'
+
+- # ====== Page Item: P45_PRODUCTS =============================
+  id: 35665683536934530
+  identification: 
+    name: P45_PRODUCTS
+    type: Popup LOV
+
+  label: 
+    label: Product
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 220
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT PRODUCT || ' (' || FAMILY || ')' a, PRODUCT_ID b FROM VIEW_SUBSCRIBED_PRODUCTS_WITH_FAMILY_FILTER
+      WHERE 
+      FAMILY_ID IN (select regexp_substr(v('P45_PRODUCT_FAMILIES'),'[^:]+', 1, level) from dual connect by regexp_substr(v('P45_PRODUCT_FAMILIES'), '[^:]+', 1, level) is not null )
+       OR v('P45_PRODUCT_FAMILIES') is null
+       ORDER BY PRODUCT ASC
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P45_PRODUCT_FAMILIES
+    items-to-submit: 
+    - P45_PRODUCT_FAMILIES
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_3
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Product') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR4000_3_HELP.'
+
+- # ====== Page Item: P45_SP_DEPARTMENT ========================
+  id: 47421144689169113
+  identification: 
+    name: P45_SP_DEPARTMENT
+    type: Text Field
+
+  label: 
+    label: Department name
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 90
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_20
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Department name') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR255_20_HELP.'
+
+- # ====== Page Item: P45_OTHER_PARTIES_ADDED ==================
+  id: 52486445898788227
+  identification: 
+    name: P45_OTHER_PARTIES_ADDED
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 200
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P45_OTHER_PARTIES
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_TWOWAY ===============================
+  id: 57414984667200546
+  identification: 
+    name: P45_TWOWAY
+    type: Popup LOV
+
+  label: 
+    label: Open for two-way communication?
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: YESNO # 80266104477477544
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_25
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Open for two-way communication?') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_NUM_25_HELP.'
+
+- # ====== Page Item: P45_ADMINISTRATOR ========================
+  id: 57415740775203430
+  identification: 
+    name: P45_ADMINISTRATOR
+    type: Text Field
+
+  label: 
+    label: Administrator (if different than owner)
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 120
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 60
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_25
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Administrator (if different than owner)') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR255_25_HELP.'
+
+- # ====== Page Item: P45_P45_SP_GLOBAL_RESP ===================
+  id: 57416610581205540
+  identification: 
+    name: P45_P45_SP_GLOBAL_RESP
+    type: Text Field
+
+  label: 
+    label: Global Brand Responsible
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 130
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_21
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Global Brand Responsible') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR255_21_HELP.'
+
+- # ====== Page Item: P45_SP_INTL_RESP =========================
+  id: 57417349531207736
+  identification: 
+    name: P45_SP_INTL_RESP
+    type: Text Field
+
+  label: 
+    label: International Business Analyst responsible
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 140
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_22
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'International Business Analyst responsible') = 1
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: '&P45_CHILD_CHAR255_22_HELP.'
+
+- # ====== Page Item: P45_PAGE_ID ==============================
+  id: 67291381284039957
+  identification: 
+    name: P45_PAGE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 300
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: PAGE_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_RETURN_PAGE ==========================
+  id: 67401228124647094
+  identification: 
+    name: P45_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 280
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_RETURN_PAGE_MASTER_ID ================
+  id: 67401495452649226
+  identification: 
+    name: P45_RETURN_PAGE_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 290
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_RETURN_PAGE_ITEM_ID ==================
+  id: 67401763302651622
+  identification: 
+    name: P45_RETURN_PAGE_ITEM_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 310
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_NEWTERRITORY =========================
+  id: 67463175661484133
+  identification: 
+    name: P45_NEWTERRITORY
+    type: Popup LOV
+
+  label: 
+    label: Add country
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Territories # 67439043697083918
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_TERRITORIES # 40398704205814223361
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_TERRITORY_TO_DELETE ==================
+  id: 67463614088484135
+  identification: 
+    name: P45_TERRITORY_TO_DELETE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Countries # 177736457790347925
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_HANDLING_ORG_ADD_SDEA ================
+  id: 71976727705018512
+  identification: 
+    name: P45_HANDLING_ORG_ADD_SDEA
+    type: Popup LOV
+
+  label: 
+    label: SDEA (Active only)
+    alignment: Left
+
+  settings: 
+    display-as: Modal Dialog
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Add Partner / SDEA # 60464048360005142
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SDEAS_P45_FILTER_ACTIVE_ONLY # 46263433361495900
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P45_HANDLING_ORG_ADD
+    items-to-submit: 
+    - P45_HANDLING_ORG_ADD
+    parent-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_HANDLING_ORG_ADD_SDEA_ROLES ==========
+  id: 75317562026876623
+  identification: 
+    name: P45_HANDLING_ORG_ADD_SDEA_ROLES
+    type: Popup LOV
+
+  label: 
+    label: Role(s) in this program
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 30
+    region: Add Partner / SDEA # 60464048360005142
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT ROLE.LV_CHARVAL1, ROLE.LV_NUMVAL1 
+      FROM GOM_LV ROLE
+      JOIN GOM_AGREEMENTS GO
+      ON (GO.MASTER_ID = :P45_HANDLING_ORG_ADD_SDEA) AND GO.CURRENT_REVISION = 1
+      AND 
+      (
+       GOM_CHECK_MULTI_VAL_LOV(GO.AGREEMENT_ROLES_DESCRIPTION, ROLE.LV_NUMVAL1) = 1 
+       OR GO.AGREEMENT_ROLES_DESCRIPTION IS NULL)
+      WHERE LV_REFID = 95
+      ORDER BY 1 ASC
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P45_HANDLING_ORG_ADD_SDEA
+    items-to-submit: 
+    - P45_HANDLING_ORG_ADD_SDEA
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Role(s) in this program') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_NUMBER_OF_PARTICIPANTS ===============
+  id: 87186097471244201
+  identification: 
+    name: P45_NUMBER_OF_PARTICIPANTS
+    type: Number Field
+
+  label: 
+    label: Expected number of participants
+    alignment: Left
+
+  settings: 
+    number-alignment: End
+    virtual-keyboard: Text
+
+  layout: 
+    sequence: 110
+    region: Data collection programs details # 87728754124465781
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_10
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GET_FIELD_DISPLAY_CONFIG(p_page_id => 45, p_workflow_id => 241, p_item_name => 'Number Of Participants') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_ELEMENT_ID ===========================
+  id: 105955789165256735
+  identification: 
+    name: P45_ELEMENT_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Error review # 352275724084867224
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P45_ISSUE_RESPONSE =======================
+  id: 105956143150256736
+  identification: 
+    name: P45_ISSUE_RESPONSE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Error review # 352275724084867224
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 29433204375307291
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Read Only
+
+  layout: 
+    sequence: 30
+    region: Button_region # 160763696938854373
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Page/Region is Read Only
+
+- # ====== Button: NEWSDEA =====================================
+  id: 46483970947548926
+  identification: 
+    button-name: NEWSDEA
+    label: Create New
+
+  layout: 
+    sequence: 50
+    region: Add Partner / SDEA # 60464048360005142
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 2
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-server-new
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: GOBACK ======================================
+  id: 67392927241544572
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 40
+    region: Button_region # 160763696938854373
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:&P45_RETURN_PAGE.:&SESSION.::&DEBUG.:RP,&P45_RETURN_PAGE.:&P45_RETURN_PAGE_ITEM_ID.:&P45_RETURN_PAGE_MASTER_ID.'
+      page: '&P45_RETURN_PAGE.'
+      clear-cache: RP,&P45_RETURN_PAGE.
+      values: 
+        &p45_return_page_item_id.: '&P45_RETURN_PAGE_MASTER_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P45_RETURN_PAGE
+
+- # ====== Button: CLOSE =======================================
+  id: 67418106007764315
+  identification: 
+    button-name: CLOSE
+    label: Return
+
+  layout: 
+    sequence: 50
+    region: Button_region # 160763696938854373
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P45_CHILD_ID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P45_CHILD_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P300_RETURN_PAGE
+
+- # ====== Button: AddSDEA =====================================
+  id: 67440677969083934
+  identification: 
+    button-name: AddSDEA
+    label: Add to program
+
+  layout: 
+    sequence: 40
+    region: Add Partner / SDEA # 60464048360005142
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 72278229964726923
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Button_region # 160763696938854373
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P45_CHILD_ID, :P45_CHILD_REVISION, null, 2, NULL) = 0
+      AND :P45_CHILD_ID IS NOT NULL
+
+dynamic-actions: 
+- # ====== Dynamic Action: Check Access ========================
+  id: 29443679802307299
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P45_CHILD_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 29444170250307299
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 29443679802307299
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 29444710071307299
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 29443679802307299
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Help ================================
+  id: 29445109969307299
+  identification: 
+    name: Help
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_DISABLED # 29433204375307291
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 29445616797307300
+    identification: 
+      action: Alert
+
+    settings: 
+      message: |
+        The record is in read-only state. This can be caused by several things:
+        
+        - The workflow task is configured to lock the record (either in the current step or on completion)
+        - Your subscribed role for the current process is marked as read-only
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Help # 29445109969307299
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: OtherPartiesInvolvedChanged =========
+  id: 35665357081934527
+  identification: 
+    name: OtherPartiesInvolvedChanged
+
+  execution: 
+    sequence: 140
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P45_OTHER_PARTIES
+
+  client-side-condition: 
+    type: Item = Value
+    item: P45_OTHER_PARTIES
+    value: 1
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 35665504395934528
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: SAVE
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: OtherPartiesInvolvedChanged # 35665357081934527
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 35665627080934529
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: SAVE
+      show-processing: true
+
+    execution: 
+      sequence: 20
+      event: OtherPartiesInvolvedChanged # 35665357081934527
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 46484401375548930
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        Begin
+          DELETE FROM GOM_PROCESS_CROSSREF
+            WHERE MASTER_ID = :P45_CHILD_ID
+            AND MASTER_REVISION = :P45_CHILD_REVISION
+            AND PAGE_ID = V('APP_PAGE_ID');
+        End;
+
+    execution: 
+      sequence: 10
+      event: OtherPartiesInvolvedChanged # 35665357081934527
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: DeleteTerritory =====================
+  id: 66422853756198337
+  identification: 
+    name: DeleteTerritory
+
+  execution: 
+    sequence: 210
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P45_TERRITORY_TO_DELETE
+
+  actions: 
+  - # ====== Action: Confirm =====================================
+    id: 66422985431198338
+    identification: 
+      action: Confirm
+
+    settings: 
+      message: Please confirm that you want to delete the selected territory?
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: DeleteTerritory # 66422853756198337
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 66423304195198341
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: 'delete from gom_process_master_x_territory where gxt_id = :P45_TERRITORY_TO_DELETE;'
+      items-to-submit: 
+      - P45_TERRITORY_TO_DELETE
+
+    execution: 
+      sequence: 30
+      event: DeleteTerritory # 66422853756198337
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 67440435468083931
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Countries # 177736457790347925
+
+    execution: 
+      sequence: 40
+      event: DeleteTerritory # 66422853756198337
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AddTerritory ========================
+  id: 67440145287083929
+  identification: 
+    name: AddTerritory
+
+  execution: 
+    sequence: 230
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P45_NEWTERRITORY
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 66422701475198335
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        DECLARE
+           resultString varchar2(2000);
+           singleLovValueNum NUMBER;
+           lovs    apex_t_varchar2;
+        BEGIN
+        
+         lovs := apex_string.split (:P45_NEWTERRITORY, ':');
+          for i in 1..lovs.count LOOP
+        
+             #OWNER#.GOM_PROCESS_MASTER_X_TERRITORY_ADD(
+             p_TERRITORY_ID =>   lovs(i),
+             p_MASTER_ID =>   :P45_CHILD_ID
+             );
+        
+          End loop; 
+        
+        END;
+      items-to-submit: 
+      - P45_NEWTERRITORY
+
+    execution: 
+      sequence: 10
+      event: AddTerritory # 67440145287083929
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 67440470625083932
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Countries # 177736457790347925
+
+    execution: 
+      sequence: 20
+      event: AddTerritory # 67440145287083929
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AddSDEAtoPRogram ====================
+  id: 67440740343083935
+  identification: 
+    name: AddSDEAtoPRogram
+
+  execution: 
+    sequence: 240
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: AddSDEA # 67440677969083934
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 67440919569083936
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        if :P45_HANDLING_ORG_ADD_SDEA is not null then
+                INSERT INTO GOM_PROCESS_CROSSREF
+                (MASTER_ID, MASTER_REVISION, ORGENTITY_LIST, CROSSREF_ID, PAGE_ID, CUSTOM_1)
+                VALUES
+                (:P45_CHILD_ID, :P45_CHILD_REVISION, :P45_HANDLING_ORG_ADD_SDEA, GOM_PROCESS_CROSSREF_SEQ.NEXTVAL, 45, :P45_HANDLING_ORG_ADD_SDEA_ROLES);
+        end if;
+      items-to-submit: 
+      - P45_HANDLING_ORG_ADD_SDEA
+      - P45_HANDLING_ORG_ADD_SDEA_ROLES
+
+    execution: 
+      sequence: 10
+      event: AddSDEAtoPRogram # 67440740343083935
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Submit Page =================================
+    id: 67440997682083937
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 30
+      event: AddSDEAtoPRogram # 67440740343083935
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+computations: 
+- # ====== Computation: P45_PRIMARY_CONTACT_EMAIL ==============
+  id: 46749957071827556
+  identification: 
+    item-name: P45_PRIMARY_CONTACT_EMAIL
+
+  execution: 
+    sequence: 10
+    point: After Submit
+
+  computation: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ":P45_PRIMARY_CONTACT_EMAIL || GOM_GET_COMMON_PROFILE_VALUE('Customer configuration', 'Email extension')"
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "INSTR(:P45_PRIMARY_CONTACT_EMAIL, '@') = 0"
+
+processes: 
+- # ====== Process: New - Save Interactive Grid Data ===========
+  id: 28980689997860348
+  identification: 
+    name: New - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Selected SDEAs # 28979061749860332
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 60
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: CheckMasterID ==============================
+  id: 29441700048307298
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Make sure that the ID actually exists in the child record.
+      -- If not then the ID sent to the page is overwritten with null, to force creation of a new PK
+      begin
+        select CHILD_UNIQUE_ID into :P45_CHILD_UNIQUE_ID
+        from GOM_PROCESS_CHILD where CHILD_ID = :P45_CHILD_ID AND CHILD_REVISION = NVL(:P45_CHILD_REVISION, GOM_CURRENT_PREC_REVISION(:P45_CHILD_ID)) AND PAGE_ID = :APP_PAGE_ID;
+        exception when no_data_found then 
+           :P45_CHILD_ID := NULL;
+           :P45_CHILD_UNIQUE_ID := NULL;
+           :P45_CHILD_REVISION := NULL;
+           :P45_CHILD_CURRENT_REVISION := NULL;
+           
+      end;
+
+  execution: 
+    sequence: 20
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: AuditLog ===================================
+  id: 29442121712307298
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_PROCESS_CHILD_AUD_PROC(P_MASTER_ID => :P45_CHILD_ID);
+      End;
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Fetch Row from GOM_PROCESS_CHILD ===========
+  id: 29442530046307298
+  identification: 
+    name: Fetch Row from GOM_PROCESS_CHILD
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P45_CHILD_UNIQUE_ID
+
+  execution: 
+    sequence: 40
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process Row of GOM_CHILD ===================
+  id: 29443320778307298
+  identification: 
+    name: Process Row of GOM_CHILD
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P45_CHILD_UNIQUE_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is NOT contained in Value
+    value: DELETE
+
+- # ====== Process: SetStatus ==================================
+  id: 32645996631153646
+  identification: 
+    name: SetStatus
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+        status number;
+      begin
+         if :P45_SP_ENDDATE_ACTUAL < current_date then status := 3;
+           elsif :P45_SP_ENDDATE_ACTUAL is null and :P45_SP_STARTDATE <= current_date then status := 2;
+           else status := 1;
+         end if;
+        
+        update gom_process_child set child_num_3 = status where child_id = :P45_CHILD_ID and child_revision = :P45_CHILD_REVISION and child_num_3 <> 4;
+      
+      end;
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Create new records =========================
+  id: 33705753349114801
+  identification: 
+    name: Create new records
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P45_CHILD_UNIQUE_ID is null then
+              select :P119_MASTER_ID, :P119_REVISION, :P119_CURRENT_REVISION, GOM_PROCESS_CHILD_UNIQUE_ID_SEQ.NEXTVAL
+                into :P45_CHILD_ID, :P45_CHILD_REVISION, :P45_CHILD_CURRENT_REVISION, :P45_CHILD_UNIQUE_ID
+                from sys.dual;
+              GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :P119_MASTER_ID, P_PAGE_ID => V('APP_PAGE_ID'), P_CHILD_UNIQUE_ID => :P45_CHILD_UNIQUE_ID);
+          end if;
+      end;
+
+  execution: 
+    sequence: 30
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: SyncProcessDuedate =========================
+  id: 34263476488527625
+  identification: 
+    name: SyncProcessDuedate
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      if :P45_SP_ENDDATE_EXPECTED is not null then
+        update gom_process_master
+        set master_duedate = :P45_SP_ENDDATE_EXPECTED
+        where master_id = :P45_CHILD_ID and current_revision = 1;
+      end if;
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+branches: 
+- # ====== Branch: New SDEA ====================================
+  id: 46487163893548958
+  identification: 
+    name: New SDEA
+
+  execution: 
+    sequence: 30
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:105:&SESSION.::&DEBUG.:RP,105:P105_MASTER_PARENT_ID,P105_DCP_MASTER_ID:&P45_HANDLING_ORG_ADD.,&P45_CHILD_ID.&success_msg=#SUCCESS_MSG#'
+      page: 105 # Details of the new Partner and SDEA
+      clear-cache: RP,105
+      values: 
+        p105_master_parent_id: '&P45_HANDLING_ORG_ADD.'
+        p105_dcp_master_id: '&P45_CHILD_ID.'
+
+  server-side-condition: 
+    when-button-pressed: NEWSDEA # 46483970947548926
+

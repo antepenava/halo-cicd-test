@@ -1,0 +1,410 @@
+---
+# ====== Page: Risk Tree =====================================
+id: 22
+identification: 
+  name: Risk Tree
+  title: Risk Tree
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 800
+  height: 640
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: View selection ==============================
+  id: 126936582980076918
+  identification: 
+    name: View selection
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Risk management tree view ===================
+  id: 147341110894794092
+  identification: 
+    name: Risk management tree view
+    type: Tree
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+          CASE
+              WHEN CONNECT_BY_ISLEAF = 1 THEN 0
+              WHEN level = 1             THEN 1
+              ELSE -1
+          END AS status,
+          level,
+          vt.TITLE || ' (' || vt.type || ')' AS name,
+          NULL ICON,
+          vt.MASTER_ID AS value,
+        NULL AS tooltip,
+        'f?p=&APP_ID.:119:'
+          ||:app_session
+          || '::::P119_MASTER_ID:'
+             || vt.MASTER_ID AS link
+      FROM VIEW_LINKED_RECORDS vt
+      START WITH vt.PARENT_MASTER_ID is NULL AND VT.MASTER_WF_ID = NVL(:P22_START_WITH, 281)
+      CONNECT BY 
+          PRIOR MASTER_ID = vt.PARENT_MASTER_ID
+      order siblings by vt.TITLE
+      
+      
+      
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: Risk Strategy > Safety Concerns > Activities
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      node-label-column: NAME
+      node-value-column: VALUE
+      hierarchy: Not Computed
+      node-status-column: STATUS
+      hierarchy-level-column: LEVEL
+      tooltip: None
+      activate-node-link-with: Single Click
+      link-column: LINK
+      icon-css-class-column: ICON
+      icon-type-css-class: fa
+
+    performance: 
+      lazy-loading: true
+
+page-items: 
+- # ====== Page Item: P22_START_WITH ===========================
+  id: 126936672643076919
+  identification: 
+    name: P22_START_WITH
+    type: Popup LOV
+
+  label: 
+    label: Start the tree with..
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: View selection # 126936582980076918
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: SELECT WF_NAME, WF_ID FROM GOM_WF WHERE WF_ENABLED = 1 AND WF_COREPROCESS = 4 order by wf_name asc /* Risk */
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Return ======================================
+  id: 44316709253034897
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapBottom
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:106:&SESSION.::&DEBUG.:::'
+      page: 106 # Core process overview
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: CONTRACT_ALL ================================
+  id: 48923892681661145
+  identification: 
+    button-name: CONTRACT_ALL
+    label: Collapse All
+
+  layout: 
+    sequence: 10
+    region: Risk management tree view # 147341110894794092
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: EXPAND_ALL ==================================
+  id: 48924343409661145
+  identification: 
+    button-name: EXPAND_ALL
+    label: Expand All
+
+  layout: 
+    sequence: 10
+    region: Risk management tree view # 147341110894794092
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: Refresh =====================================
+  id: 126936706603076920
+  identification: 
+    button-name: Refresh
+    label: Refresh
+
+  layout: 
+    sequence: 20
+    region: View selection # 126936582980076918
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--padTop
+    icon: fa-refresh
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: CONTRACT_ALL ========================
+  id: 48924757977661146
+  identification: 
+    name: CONTRACT_ALL
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CONTRACT_ALL # 48923892681661145
+
+  actions: 
+  - # ====== Action: Collapse Tree ===============================
+    id: 48925181700661146
+    identification: 
+      action: Collapse Tree
+
+    affected-elements: 
+      selection-type: Region
+      region: Risk management tree view # 147341110894794092
+
+    execution: 
+      sequence: 10
+      event: CONTRACT_ALL # 48924757977661146
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: EXPAND_ALL ==========================
+  id: 48925621991661146
+  identification: 
+    name: EXPAND_ALL
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: EXPAND_ALL # 48924343409661145
+
+  actions: 
+  - # ====== Action: Expand Tree =================================
+    id: 48926071612661147
+    identification: 
+      action: Expand Tree
+
+    affected-elements: 
+      selection-type: Region
+      region: Risk management tree view # 147341110894794092
+
+    execution: 
+      sequence: 10
+      event: EXPAND_ALL # 48925621991661146
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

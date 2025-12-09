@@ -1,0 +1,23 @@
+create or replace force editionable view halodb.vw_mir_trend_delete_log (
+    pk,
+    mir_trend_id,
+    deleted_rowid,
+    deleted_by,
+    session_id,
+    deleted_timestamp
+) as
+    select
+        src.pk,
+        src.mir_trend_id,
+        src.deleted_rowid,
+        src.deleted_by,
+        src.session_id,
+        src.deleted_timestamp
+    from
+        halodb.mir_trend_delete_log src
+    where
+        src.entity_id = 1
+        or src.entity_id = sys_context('halo_ctx', 'HALO_ENTITY_ID');
+
+
+-- sqlcl_snapshot {"hash":"db7619914e607eca6cb027b2b55b30224dc34dc4","type":"VIEW","name":"VW_MIR_TREND_DELETE_LOG","schemaName":"HALODB","sxml":""}

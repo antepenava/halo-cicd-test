@@ -1,0 +1,1651 @@
+---
+# ====== Page: Batch SAE review ==============================
+id: 5002
+identification: 
+  name: Batch SAE review
+  alias: BATCH-SAE-REVIEW
+  title: Batch SAE review
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Batch SAE review ============================
+  id: 95352940638119765
+  identification: 
+    name: Batch SAE review
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      gm.MASTER_ID as MASTER_ID,
+          gm.REVISION as REVISION,
+          gm.MASTER_STATUS as REVIEW_STATUS,
+          gm.MASTER_STATUS_COMMENTS as REVIEW_COMMENTS,
+           gm.MASTER_TITLE as MASTER_TITLE,
+      -- Review comments child form (P65)
+      (select CHILD_CHAR4000_1 from gom_process_child where child_id = gm.MASTER_ID and child_revision = gm.REVISION and page_id = 65) REVIEW_NOTES_P65,
+      (select CHILD_CHAR255_10 from gom_process_child where child_id = gm.MASTER_ID and child_revision = gm.REVISION and page_id = 65) REVIEW_USER_P65,
+      -- MIR SAE level
+      (select (STATUS) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  STATUS,
+      (select (SAE_BATCH_ID) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  CI_NUMBER,
+      (select (SUBJECT_ID) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  SUBJECT_ID,
+      (select (PATIENT_ONSET_AGE) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  AGE_OF_PATIENT_AT_ONSET,
+      (select (SAE_ID_CODE) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as SAE_ID_CODE,
+      (select (PROCEDURE_SPONSOR_ASSESSMENT) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  PROCEDURE_SPONSOR_ASSESSMENT,
+      (select (PROCEDURE_INV_ASSESSMENT) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  PROCEDURE_INVESTIGATOR_ASSESSMENT,
+      (select (DEVICE_SPONSOR_ASSESSMENT) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  DEVICE_SPONSOR_ASSESSMENT,
+      (select (DEVICE_INV_ASSESSMENT) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  DEVICE_INVESTIGATOR_ASSESSMENT,
+      (select (INVESTIGATION_ARM) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  INVESTIGATION_ARM,
+      (select (COUNTRY_CODE) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  COUNTRY_CODE,
+      (select (EVENT_STATUS) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  EVENT_STATUS,
+      (select (UNANTICIPATED_SADE) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  UNANTICIPATED_SADE,
+      (select (DEVICE_DEFICIENCY) from MIR_SAE where gm.MASTER_ID=MIR_SAE.MASTER_ID and gm.REVISION = MIR_SAE.REVISION) as  DEVICE_DEFICIENCY,
+      
+       
+         -- Device admin level
+            (select (ADVERSE_EVENT_DATE_FROM) from MIR_ADMIN_INFO where gm.MASTER_ID=MIR_ADMIN_INFO.MASTER_ID and gm.REVISION = MIR_ADMIN_INFO.REVISION) as  ADVERSE_EVENT_DATE_FROM,
+      
+      -- Event level
+       (select (EVENT_DESCRIPTION_NARRATIVE) from MIR_CLINICAL_EVENT_INFO where gm.MASTER_ID=MIR_CLINICAL_EVENT_INFO.MASTER_ID and gm.REVISION =MIR_CLINICAL_EVENT_INFO.REVISION) as EVENT_DESCRIPTION_NARRATIVE
+      
+       from GOM_PROCESS_MASTER gm 
+       where  gm.MASTER_WF_ID = :P5002_WF_SELECT
+        AND gm.CURRENT_REVISION = 1
+      --  AND  (:P5001_SHOW_CREATED_SINCE is null or master_lastchanged > NVL (:P118_SHOW_CREATED_SINCE, current_date - 10000))    
+      
+      -- Filters on top of screen
+      --AND (:P5001_SHOW_CREATED_SINCE is null or gm.master_lastchanged > NVL (:P118_SHOW_CREATED_SINCE, current_date - 10000))
+      --AND ((:P5001_SHOW_COMPLETED  = 'Y' and nvl(gm.master_approved_revision, 0) = 1) OR nvl(gm.master_approved_revision, 0) = 0)
+      --AND ((:P5001_SHOW_NULLIFIED  = 'Y' AND nvl(gm.master_deactivated, 0) = 1) OR nvl(master_deactivated, 0) = 0)          
+      --AND (:P5001_SHOW_ASSIGNED = 'Y' OR (gm.master_user_id = :APP_USER OR gm.master_user_id IS NULL))
+      -- Check org. data access
+      --AND (gm.MASTER_ORGENTITY_ID in (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER) OR gm.MASTER_ORGENTITY_ID is null)
+                          
+                 
+      AND :P5002_MASTER_ID = gm.MASTER_PARENT_ID
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 95353414085119766
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: true
+
+    appearance: 
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Scroll
+      show-total-count: true
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Actions Menu
+      - Reset Button
+      - Save Button
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - PDF
+      - Excel
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 95353891224119767
+      identification: 
+        name: Primary Report
+        alias: 939210
+
+  columns: 
+  - # ====== Column: MASTER_ID ===================================
+    id: 94956754934580035
+    identification: 
+      column-name: MASTER_ID
+      type: Display Only
+
+    heading: 
+      heading: Master Id
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 40
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MASTER_ID
+      data-type: NUMBER
+      query-only: true
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: REVISION ====================================
+    id: 94956868077580036
+    identification: 
+      column-name: REVISION
+      type: Display Only
+
+    heading: 
+      heading: Revision
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 50
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: REVISION
+      data-type: NUMBER
+      query-only: true
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: REVIEW_STATUS ===============================
+    id: 94956913484580037
+    identification: 
+      column-name: REVIEW_STATUS
+      type: Popup LOV
+
+    heading: 
+      heading: Review Status
+      alignment: start
+
+    settings: 
+      display-as: Inline Popup
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 60
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: STATUS (MASTER RECORD) # 93473745545312147
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: REVIEW_STATUS
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: REVIEW_COMMENTS =============================
+    id: 95359110068122988
+    identification: 
+      column-name: REVIEW_COMMENTS
+      type: Textarea
+
+    heading: 
+      heading: Review Comments
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 70
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 4000
+
+    source: 
+      type: Database Column
+      database-column: REVIEW_COMMENTS
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: MASTER_TITLE ================================
+    id: 95359329654122990
+    identification: 
+      column-name: MASTER_TITLE
+      type: Display Only
+
+    heading: 
+      heading: Master Title
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 90
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: MASTER_TITLE
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: STATUS ======================================
+    id: 95359440309122991
+    identification: 
+      column-name: STATUS
+      type: Display Only
+
+    heading: 
+      heading: Status
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 100
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: STATUS
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Distinct Column
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: CI_NUMBER ===================================
+    id: 95359561895122992
+    identification: 
+      column-name: CI_NUMBER
+      type: Display Only
+
+    heading: 
+      heading: Ci Number
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 110
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: CI_NUMBER
+      data-type: NUMBER
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: SUBJECT_ID ==================================
+    id: 95359603042122993
+    identification: 
+      column-name: SUBJECT_ID
+      type: Display Only
+
+    heading: 
+      heading: Subject Id
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 120
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: SUBJECT_ID
+      data-type: NUMBER
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: AGE_OF_PATIENT_AT_ONSET =====================
+    id: 95359718292122994
+    identification: 
+      column-name: AGE_OF_PATIENT_AT_ONSET
+      type: Display Only
+
+    heading: 
+      heading: Age Of Patient At Onset
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 130
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: AGE_OF_PATIENT_AT_ONSET
+      data-type: NUMBER
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: SAE_ID_CODE =================================
+    id: 95359862490122995
+    identification: 
+      column-name: SAE_ID_CODE
+      type: Display Only
+
+    heading: 
+      heading: Sae Id Code
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 140
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: SAE_ID_CODE
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: PROCEDURE_SPONSOR_ASSESSMENT ================
+    id: 95359998021122996
+    identification: 
+      column-name: PROCEDURE_SPONSOR_ASSESSMENT
+      type: Display Only
+
+    heading: 
+      heading: Procedure Sponsor Assessment
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 150
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: PROCEDURE_SPONSOR_ASSESSMENT
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: PROCEDURE_INVESTIGATOR_ASSESSMENT ===========
+    id: 95360058173122997
+    identification: 
+      column-name: PROCEDURE_INVESTIGATOR_ASSESSMENT
+      type: Display Only
+
+    heading: 
+      heading: Procedure Investigator Assessment
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 160
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: PROCEDURE_INVESTIGATOR_ASSESSMENT
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: DEVICE_SPONSOR_ASSESSMENT ===================
+    id: 95360139301122998
+    identification: 
+      column-name: DEVICE_SPONSOR_ASSESSMENT
+      type: Display Only
+
+    heading: 
+      heading: Device Sponsor Assessment
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 170
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: DEVICE_SPONSOR_ASSESSMENT
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: DEVICE_INVESTIGATOR_ASSESSMENT ==============
+    id: 95360208816122999
+    identification: 
+      column-name: DEVICE_INVESTIGATOR_ASSESSMENT
+      type: Display Only
+
+    heading: 
+      heading: Device Investigator Assessment
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 180
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: DEVICE_INVESTIGATOR_ASSESSMENT
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: INVESTIGATION_ARM ===========================
+    id: 95360392999123000
+    identification: 
+      column-name: INVESTIGATION_ARM
+      type: Display Only
+
+    heading: 
+      heading: Investigation Arm
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 190
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: INVESTIGATION_ARM
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: COUNTRY_CODE ================================
+    id: 95360460598123001
+    identification: 
+      column-name: COUNTRY_CODE
+      type: Display Only
+
+    heading: 
+      heading: Country Code
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 200
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: COUNTRY_CODE
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: EVENT_STATUS ================================
+    id: 95360514705123002
+    identification: 
+      column-name: EVENT_STATUS
+      type: Display Only
+
+    heading: 
+      heading: Event Status
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 210
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: EVENT_STATUS
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: UNANTICIPATED_SADE ==========================
+    id: 95360673573123003
+    identification: 
+      column-name: UNANTICIPATED_SADE
+      type: Display Only
+
+    heading: 
+      heading: Unanticipated Sade
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 220
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: UNANTICIPATED_SADE
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: ADVERSE_EVENT_DATE_FROM =====================
+    id: 95360801121123004
+    identification: 
+      column-name: ADVERSE_EVENT_DATE_FROM
+      type: Display Only
+
+    heading: 
+      heading: Adverse Event Date From
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 230
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    appearance: 
+      format-mask: DD-MON-YYYY
+
+    source: 
+      type: Database Column
+      database-column: ADVERSE_EVENT_DATE_FROM
+      data-type: DATE
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: Distinct Column
+      date-ranges: All
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: EVENT_DESCRIPTION_NARRATIVE =================
+    id: 95360819876123005
+    identification: 
+      column-name: EVENT_DESCRIPTION_NARRATIVE
+      type: Display Only
+
+    heading: 
+      heading: Event Description Narrative
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 240
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: EVENT_DESCRIPTION_NARRATIVE
+      data-type: CLOB
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      hide: true
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 95360914615123006
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 95361039309123007
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 10
+
+  - # ====== Column: DEVICE_DEFICIENCY ===========================
+    id: 104519092404139935
+    identification: 
+      column-name: DEVICE_DEFICIENCY
+      type: Display Only
+
+    heading: 
+      heading: Device Deficiency
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 250
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: DEVICE_DEFICIENCY
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: REVIEW_NOTES_P65 ============================
+    id: 128037652562755831
+    identification: 
+      column-name: REVIEW_NOTES_P65
+      type: Textarea
+
+    heading: 
+      heading: Review Notes
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 260
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 4000
+
+    source: 
+      type: Database Column
+      database-column: REVIEW_NOTES_P65
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: REVIEW_USER_P65 =============================
+    id: 128037758203755832
+    identification: 
+      column-name: REVIEW_USER_P65
+      type: Display Only
+
+    heading: 
+      heading: Review User
+      alignment: start
+
+    settings: 
+      format: Plain Text
+      based-on: Item Value
+
+    layout: 
+      sequence: 270
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: REVIEW_USER_P65
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+      page-header-text: Batch SAE review
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Batch review of  Device SAEs ================
+  id: 95361362313123010
+  identification: 
+    name: Batch review of  Device SAEs
+    type: Static Content
+
+  source: 
+    html-code: Showing records with child association to &P5002_MASTER_TITLE. (&P5002_MASTER_ID.)
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5002_MASTER_ID ==========================
+  id: 95361496169123011
+  identification: 
+    name: P5002_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Batch review of  Device SAEs # 95361362313123010
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5002_REVISION ===========================
+  id: 95361571455123012
+  identification: 
+    name: P5002_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Batch review of  Device SAEs # 95361362313123010
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5002_WF_SELECT ==========================
+  id: 95361944235123016
+  identification: 
+    name: P5002_WF_SELECT
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Batch review of  Device SAEs # 95361362313123010
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5002_WF_COREPROCESS =====================
+  id: 95362018435123017
+  identification: 
+    name: P5002_WF_COREPROCESS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Batch review of  Device SAEs # 95361362313123010
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5002_WF_NAME ============================
+  id: 95362201235123018
+  identification: 
+    name: P5002_WF_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Batch review of  Device SAEs # 95361362313123010
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5002_MASTER_TITLE =======================
+  id: 95552861296107002
+  identification: 
+    name: P5002_MASTER_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Batch review of  Device SAEs # 95361362313123010
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+processes: 
+- # ====== Process: Custom Save IG Data ========================
+  id: 128037371263755828
+  identification: 
+    name: Custom Save IG Data
+    type: Execute Code
+    execution-chain: None
+    editable-region: Batch SAE review # 95352940638119765
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+      v_cnt number;
+      begin
+          if :APEX$ROW_STATUS = 'U' then
+              
+              update gom_process_master set  
+                     MASTER_STATUS_COMMENTS = :REVIEW_COMMENTS,
+                     MASTER_STATUS = :REVIEW_STATUS
+               where MASTER_ID = :MASTER_ID
+      		   and REVISION = :REVISION;
+      		
+      		 select count(1) into v_cnt from gom_process_child where child_id = :MASTER_ID and child_revision = :REVISION and page_id = 65;   
+      		 if v_cnt > 0 then
+      			update gom_process_child set 
+      			CHILD_CHAR4000_1 = :REVIEW_NOTES_P65,
+      			CHILD_CHAR255_10 = V('APP_USER')
+      			where 
+      			child_id = :MASTER_ID 
+      			and child_revision = :REVISION 
+      			and page_id = 65;
+      			GOM_PROCESS_CHILD_AUD_PROC(P_MASTER_ID => :MASTER_ID);
+      		 else
+      			GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :MASTER_ID, P_CHILD_REVISION => :REVISION, P_PAGE_ID => 65, P_CHILD_CHAR4000_1 => :REVIEW_NOTES_P65, P_CHILD_CHAR255_10 => V('APP_USER'));
+      			GOM_PROCESS_CHILD_AUD_PROC(P_MASTER_ID => :MASTER_ID);
+      		 end if;
+          end if;
+      end;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+

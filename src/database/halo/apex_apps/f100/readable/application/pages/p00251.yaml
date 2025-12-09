@@ -1,0 +1,4131 @@
+---
+# ====== Page: Request Term Collection =======================
+id: 251
+identification: 
+  name: Request Term Collection
+  alias: REQUEST-TERM-COLLECTION
+  title: Request Term Collection
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1200
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+read-only: 
+  type: Expression
+  language: PL/SQL
+  pl/sql-expression: |
+    GOM_PROCESS_LOCK_STATE(:P251_CHILD_ID, :P251_CHILD_REVISION, null, 2, NULL) = 1
+    AND :P251_CHILD_ID IS NOT NULL
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: Term Collection Details =====================
+  id: 117680594045506665
+  identification: 
+    name: Term Collection Details
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: FORMS # 505233617201034973
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_WF_CURRENT_TASK_ID(:P251_CHILD_ID) = 4312'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Accept or Reject Request ====================
+  id: 198865644599921994
+  identification: 
+    name: Accept or Reject Request
+    type: Static Content
+
+  layout: 
+    sequence: 100
+    parent-region: FORMS # 505233617201034973
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: "select 1 from dual where GOM_WF_TASK_NAME(GOM_WF_CURRENT_TASK_INST_ID(:P251_CHILD_ID)) = 'Assess Request' or GOM_WF_TASK_NAME(GOM_WF_CURRENT_TASK_INST_ID(:P251_CHILD_ID)) is null"
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Error review ================================
+  id: 218190546369400659
+  identification: 
+    name: Error review
+    type: PL/SQL Dynamic Content [Legacy]
+
+  source: 
+    pl/sql-code: "sys.htp.p(GOM_GET_PAGE_VALIDATION_BANNER (p_page_id => :APP_PAGE_ID, p_master_id => :MASTER_ID, p_execute_validations => 1, p_element_item => 'P251_ELEMENT_ID', p_response_item => 'P251_ISSUE_RESPONSE', p_pk => :P251_ID));"
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+- # ====== Region: Request Details =============================
+  id: 370923883132257831
+  identification: 
+    name: Request Details
+    type: Static Content
+
+  layout: 
+    sequence: 90
+    parent-region: Term Collection Details # 117680594045506665
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Metadata ====================================
+  id: 381618895162610254
+  identification: 
+    name: Metadata
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 499655840986285800
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: FORMS =======================================
+  id: 505233617201034973
+  identification: 
+    name: FORMS
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P251_CHILD_ID, :P251_CHILD_REVISION, null, 2, NULL) = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P251_WORKFLOW_TYP ========================
+  id: 32294832122769293
+  identification: 
+    name: P251_WORKFLOW_TYP
+    type: Popup LOV
+
+  label: 
+    label: Workflow Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select WF_NAME a, wf_id b from gom_wf where wf_id in (2586,3716)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_11
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select type of query to be updated/created.
+    help-text: '&5902_CHILD_NUM_4_HELP.'
+
+- # ====== Page Item: P251_CATEGORY_NUM_12 =====================
+  id: 32295115777769296
+  identification: 
+    name: P251_CATEGORY_NUM_12
+    type: Popup LOV
+
+  label: 
+    label: Category
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 115434 order by LV_CHARVAL1
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_12
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ":P119_MASTER_TYPE = 103130 and GOM_FIELD_DISPLAY_FILTER (P_ITEMNAME => 'P251_APPROVED_CATEGORY_NUM_13', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select the Category associated with the selected type.
+    help-text: '&5902_CHILD_NUM_3_HELP. '
+
+- # ====== Page Item: P251_APPROVED_CATEGORY_NUM_13 ============
+  id: 32295296792769297
+  identification: 
+    name: P251_APPROVED_CATEGORY_NUM_13
+    type: Popup LOV
+
+  label: 
+    label: Approved Category
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 115434 order by LV_CHARVAL1
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_13
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_CATEGORY_NUM_12
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_FIELD_DISPLAY_FILTER (P_ITEMNAME => 'P251_APPROVED_CATEGORY_NUM_13', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+      and :P251_REQUEST_MASTER_TYP = 103130
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select the Product Code associated with the selected CMQ.
+    help-text: '&5902_CHILD_NUM_3_HELP. '
+
+- # ====== Page Item: P251_ELEMENT_ID ==========================
+  id: 76318053717596791
+  identification: 
+    name: P251_ELEMENT_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Error review # 218190546369400659
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_ISSUE_RESPONSE ======================
+  id: 76318322596596792
+  identification: 
+    name: P251_ISSUE_RESPONSE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Error review # 218190546369400659
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_CHILD_ID ============================
+  id: 76319039318596795
+  identification: 
+    name: P251_CHILD_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_CHILD_UNIQUE_ID =====================
+  id: 76319449971596796
+  identification: 
+    name: P251_CHILD_UNIQUE_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_UNIQUE_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_CHILD_SEQUENCE_NO ===================
+  id: 76319849991596796
+  identification: 
+    name: P251_CHILD_SEQUENCE_NO
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_SEQUENCE_NO
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_CHILD_REVISION ======================
+  id: 76320212227596796
+  identification: 
+    name: P251_CHILD_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_CHILD_CURRENT_REVISION ==============
+  id: 76320640685596796
+  identification: 
+    name: P251_CHILD_CURRENT_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CURRENT_REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_ACTION_ID ===========================
+  id: 76321099665596797
+  identification: 
+    name: P251_ACTION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Item
+    item: P251_ACTION_ID
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_RETURN_PAGE =========================
+  id: 76321450597596797
+  identification: 
+    name: P251_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_RETURN_PAGE_MASTER_ID ===============
+  id: 76321873175596798
+  identification: 
+    name: P251_RETURN_PAGE_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_RETURN_PAGE_ITEM_ID =================
+  id: 76322250801596798
+  identification: 
+    name: P251_RETURN_PAGE_ITEM_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Metadata # 381618895162610254
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_QUERY_TYP_NUM_4 =====================
+  id: 76325519971596803
+  identification: 
+    name: P251_QUERY_TYP_NUM_4
+    type: Popup LOV
+
+  label: 
+    label: Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select LV_CHARVAL1 as A, LV_NUMVAL1 as B
+      from gom_LV
+      where LV_REFID = 102840
+      and LV_NUMVAL2 = :P251_WORKFLOW_TYP
+      -- Even if the SMQ LOV is set to hidden, we have to show the smq in query type for the complete record
+      and (exists (
+              select 1
+              from gom_process_master gm
+              where gm.master_id =:P291_CHILD_ID and gm.revision=:P291_CHILD_REVISION and gm.master_workflow_complete = 1
+          )
+        or
+        -- Otherwise, display only the values that are configured to be shown in the LOV
+         nvl(LV_NUMVAL5, 1) != 0
+      )
+      union
+      SELECT LV_CHARVAL1 AS A, LV_NUMVAL1 AS B
+      FROM   GOM_LV
+      WHERE  LV_REFID = 116931
+      and LV_NUMVAL2 = :P251_WORKFLOW_TYP
+      -- Even if the SDG LOV is set to hidden, we have to show the SDG in query type for the complete record
+      and (exists (
+              select 1
+              from gom_process_master gm
+              where gm.master_id =:P291_CHILD_ID and gm.revision=:P291_CHILD_REVISION and gm.master_workflow_complete = 1
+          )
+        or
+        -- Otherwise, display only the values that are configured to be shown in the LOV
+         nvl(LV_NUMVAL5, 1) != 0
+      );
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P251_WORKFLOW_TYP
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_4
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select type of query to be updated/created.
+    help-text: '&5902_CHILD_NUM_4_HELP.'
+
+- # ====== Page Item: P251_QUERY_NAME_CHAR255_6 ================
+  id: 76326475941596804
+  identification: 
+    name: P251_QUERY_NAME_CHAR255_6
+    type: Text Field
+
+  label: 
+    label: Term Collection Name
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_6
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: |
+      select 1 from gom_process_master gm, view_master_types vt
+      where gm.master_id = :P251_CHILD_ID 
+      AND gm.revision = :P251_CHILD_REVISION
+      and gm.master_type = vt.type_id
+      and gm.master_wf_id = vt.wf_id
+      and instr(upper(vt.type),'CREATE')>0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Enter proposed name of new query
+    help-text: '&5902_CHILD_CHAR255_6_HELP.'
+
+- # ====== Page Item: P251_SELECT_QUERY_NUM_9 ==================
+  id: 76327347654596804
+  identification: 
+    name: P251_SELECT_QUERY_NUM_9
+    type: Popup LOV
+
+  label: 
+    label: Select Term Collection
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Required - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select master_title || ' (' || master_id || ')' || 
+      case when lv_numval4 = gm.master_wf_id then ' [RETIRED]' else ' [ACTIVE]'  end a, master_id b 
+      from gom_process_master gm
+      
+      join gom_lv l /* Dictionary-Terms-Query Type */
+      on (
+              (
+              l.lv_numval2 = gm.master_wf_id /* Term workflow */ 
+              and not exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          or (
+              l.lv_numval4 = gm.master_wf_id /* Retired workflow */
+              and exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          ) 
+      and LV_REFID = 102840 and LV_NUMVAL1 = :P251_QUERY_TYP_NUM_4 /* NMQs */ 
+      and gm.current_revision = 1
+      and nvl(gm.master_deactivated,0) = 0
+      and (gm.master_workflow_complete = 1 or lv_numval4 = gm.master_wf_id /* Retired */)
+      and (Select LV_CHARVAL1 from gom_LV where LV_REFID = 102840 and lv_numval1 = :P251_QUERY_TYP_NUM_4) /* Current selected type */  = 
+          (Select LV_CHARVAL1 from gom_lv where LV_REFID = 102840 and lv_numval1 = (select child_num_9 from gom_process_child where page_id = 291 and child_id = gm.master_id and child_revision = gm.revision)) /* Collection type */
+      union 
+      select master_title || ' (' || master_id || ')' || 
+      case when lv_numval4 = gm.master_wf_id then ' [RETIRED]' else ' [ACTIVE]'  end a, master_id b 
+      from gom_process_master gm
+      
+      join gom_lv l /* Dictionary-Terms-Query Type */
+      on (
+              (
+              l.lv_numval2 = gm.master_wf_id /* Term workflow */ 
+              and not exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          or (
+              l.lv_numval4 = gm.master_wf_id /* Retired workflow */
+              and exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          ) 
+      and LV_REFID = 116931 and LV_NUMVAL1 = :P251_QUERY_TYP_NUM_4 /* NMQs */ 
+      and gm.current_revision = 1
+      and nvl(gm.master_deactivated,0) = 0
+      and (gm.master_workflow_complete = 1 or lv_numval4 = gm.master_wf_id /* Retired */)
+      and (Select LV_CHARVAL1 from gom_LV where LV_REFID = 116931 and lv_numval1 = :P251_QUERY_TYP_NUM_4) /* Current selected type */  = 
+          (Select LV_CHARVAL1 from gom_lv where LV_REFID = 116931 and lv_numval1 = (select child_num_9 from gom_process_child where page_id = 299 and child_id = gm.master_id and child_revision = gm.revision)) /* Collection type */
+      --order by master_title asc
+      
+      
+      
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P251_QUERY_TYP_NUM_4
+    items-to-submit: 
+    - P251_QUERY_TYP_NUM_4
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_9
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: No Rows returned
+    sql-query: |
+      select 1 from gom_process_master gm, view_master_types vt
+      where gm.master_id = :P251_CHILD_ID 
+      AND gm.revision = :P251_CHILD_REVISION
+      and gm.master_type = vt.type_id
+      and gm.master_wf_id = vt.wf_id
+      and instr(upper(vt.type),'CREATE')>0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Ensure Query Type is selected, then select name of query to be updated.
+    help-text: '&5902_CHILD_NUM_9_HELP. '
+
+- # ====== Page Item: P251_STANDARD_LABEL_NUM_2 ================
+  id: 76328237487596805
+  identification: 
+    name: P251_STANDARD_LABEL_NUM_2
+    type: Popup LOV
+
+  label: 
+    label: Standard Label
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102841 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ":P119_MASTER_TYPE = 103130 and GOM_FIELD_DISPLAY_FILTER (P_ITEMNAME => 'P251_STANDARD_LABEL_NUM_2', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select the Standard Label associated with the selected type.
+    help-text: '&5902_CHILD_NUM_2_HELP. '
+
+- # ====== Page Item: P251_PRODUCT_CODE_NUM_3 ==================
+  id: 76329181449596806
+  identification: 
+    name: P251_PRODUCT_CODE_NUM_3
+    type: Popup LOV
+
+  label: 
+    label: Product Code
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102845 order by LV_CHARVAL1
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_3
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ":P119_MASTER_TYPE = 103130 and GOM_FIELD_DISPLAY_FILTER (P_ITEMNAME => 'P251_PRODUCT_CODE_NUM_3', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select the Product Code associated with the selected type.
+    help-text: '&5902_CHILD_NUM_3_HELP. '
+
+- # ====== Page Item: P251_QUERY_NOTES_CHAR4000_1 ==============
+  id: 76330036962596807
+  identification: 
+    name: P251_QUERY_NOTES_CHAR4000_1
+    type: Textarea
+
+  label: 
+    label: Description
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: true
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 100
+    region: Term Collection Details # 117680594045506665
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Please provide details regarding the query to be created/updated i.e. Informative Notes (that details the description, Special notes, References, inclusion/exclusion criteria, source, to be documented etc.).
+    help-text: '&5902_CHILD_CHAR4000_1_HELP. '
+
+  comments: 
+    comments: 'This allows user to enter notes about what the query should be. '
+
+- # ====== Page Item: P251_REQUESTER_CHAR255_2 =================
+  id: 76331273051596809
+  identification: 
+    name: P251_REQUESTER_CHAR255_2
+    type: Popup LOV
+
+  label: 
+    label: Requester
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_USERS # 49929770444145298
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_2
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): select user_id from gom_users where user_login_id =  v('APP_USER')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: This is the user that created the request.
+    help-text: '&5902_CHILD_CHAR255_2_HELP.'
+
+- # ====== Page Item: P251_REQUESTED_ON_BEHALF_OF_CHAR255_4 ====
+  id: 76332144399596810
+  identification: 
+    name: P251_REQUESTED_ON_BEHALF_OF_CHAR255_4
+    type: Popup LOV
+
+  label: 
+    label: Requested on behalf of
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_USERS # 49929770444145298
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_4
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: If this request was raised on behalf of someone else, please select their name.
+    help-text: '&5902_CHILD_CHAR255_2_HELP. This is the user that asked the requester to create the request.'
+
+- # ====== Page Item: P251_ASSIGN_TO_DESIGNEE_CHAR255_9 ========
+  id: 76333019474596811
+  identification: 
+    name: P251_ASSIGN_TO_DESIGNEE_CHAR255_9
+    type: Popup LOV
+
+  label: 
+    label: Assign to/Designee(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 40
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_USERS # 49929770444145298
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_9
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): |
+      Select (select user_id from gom_users where user_login_id =  gm.master_created_by) from gom_process_master gm
+      where gm.master_id = :P251_CHILD_ID AND gm.revision = :P251_CHILD_REVISION
+      
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: The user that will create or update the query
+    help-text: '&5902_CHILD_CHAR255_1_HELP.'
+
+- # ====== Page Item: P251_REQUEST_DATE_TIMESTAMP_1 ============
+  id: 76333987713596812
+  identification: 
+    name: P251_REQUEST_DATE_TIMESTAMP_1
+    type: Display Only
+
+  label: 
+    label: Request Creation Date
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "Select to_char(master_createtime, 'DDMonYYYY') from gom_process_master where master_id = :P251_CHILD_ID AND revision = :P251_CHILD_REVISION"
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): Select to_char(sysdate, 'DDMonYYYY') from dual
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Date Request Created
+    help-text: '&5902_CHILD_CHAR255_1_HELP.'
+
+- # ====== Page Item: P251_REQUEST_NO_NUM_1 ====================
+  id: 76334824654596813
+  identification: 
+    name: P251_REQUEST_NO_NUM_1
+    type: Display Only
+
+  label: 
+    label: Request Number/ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'Select master_id from gom_process_master where master_id = :P251_CHILD_ID AND revision = :P251_CHILD_REVISION'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: This is the unique Request number
+    help-text: '&5902_CHILD_NUM_1_HELP. '
+
+- # ====== Page Item: P251_REQUEST_MASTER_TYP ==================
+  id: 76335778861596814
+  identification: 
+    name: P251_REQUEST_MASTER_TYP
+    type: Display Only
+
+  label: 
+    label: Request Type
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Display Value of List of Values
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 80
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1 a, LV_NUMVAL1 b 
+      FROM GOM_lv 
+      WHERE LV_REFID = 10
+      ORDER BY LV_SORTORDER ASC, LV_CHARVAL1 ASC
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'Select master_type from gom_process_master where master_id = :P251_CHILD_ID AND revision = :P251_CHILD_REVISION'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Description of request required e.g. update or create.
+    help-text: '&5902_CHILD_NUM_4_HELP.'
+
+- # ====== Page Item: P251_REQUEST_TYP_NUM_2 ===================
+  id: 76336658241596815
+  identification: 
+    name: P251_REQUEST_TYP_NUM_2
+    type: Select List
+
+  label: 
+    label: Request Type
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Request Details # 370923883132257831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as ID, LV_CHARVAL1 as value from gom_LV where LV_REFID = 102936 order by LV_CHARVAL1
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_2
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Type of request required. Does the requester want to create a new query or update an existing query?
+    help-text: '&P251_CHILD_DATE_1_HELP.'
+
+- # ====== Page Item: P251_APPROVED_QUERY_TYP_NUM_5 ============
+  id: 76337876873596817
+  identification: 
+    name: P251_APPROVED_QUERY_TYP_NUM_5
+    type: Popup LOV
+
+  label: 
+    label: Approved Query Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select LV_CHARVAL1 as A, LV_NUMVAL1 as B
+      from gom_LV
+      where LV_REFID = 102840
+      and LV_NUMVAL2 = :P251_WORKFLOW_TYP
+      -- Even if the SMQ LOV is set to hidden, we have to show the smq in query type for the complete record
+      and (exists (
+              select 1
+              from gom_process_master gm
+              where gm.master_id =:P291_CHILD_ID and gm.revision=:P291_CHILD_REVISION and gm.master_workflow_complete = 1
+          )
+        or
+        -- Otherwise, display only the values that are configured to be shown in the LOV
+         nvl(LV_NUMVAL5, 1) != 0
+      )
+      union
+      SELECT LV_CHARVAL1 AS A, LV_NUMVAL1 AS B
+      FROM   GOM_LV
+      WHERE  LV_REFID = 116931
+      and LV_NUMVAL2 = :P251_WORKFLOW_TYP
+      -- Even if the SDG LOV is set to hidden, we have to show the SDG in query type for the complete record
+      and (exists (
+              select 1
+              from gom_process_master gm
+              where gm.master_id =:P291_CHILD_ID and gm.revision=:P291_CHILD_REVISION and gm.master_workflow_complete = 1
+          )
+        or
+        -- Otherwise, display only the values that are configured to be shown in the LOV
+         nvl(LV_NUMVAL5, 1) != 0
+      )
+      --Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102840 and LV_NUMVAL1 <> 1 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P251_WORKFLOW_TYP
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_5
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_QUERY_TYP_NUM_4
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select type of the query to be updated/created.
+    help-text: '&5902_CHILD_NUM_5_HELP.'
+
+- # ====== Page Item: P251_APPROVED_QUERY_NAME_CHAR255_7 =======
+  id: 76338789750596818
+  identification: 
+    name: P251_APPROVED_QUERY_NAME_CHAR255_7
+    type: Text Field
+
+  label: 
+    label: Approved New Query Name-Concatenated
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_7
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P251_REQUEST_MASTER_TYP = 103130'
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Enter approved proposed name of new query
+    help-text: '&5902_CHILD_CHAR255_7_HELP.'
+
+- # ====== Page Item: P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8
+  id: 76339642783596818
+  identification: 
+    name: P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8
+    type: Text Field
+
+  label: 
+    label: 'Approved New Query Name '
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_8
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_QUERY_NAME_CHAR255_6
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P251_REQUEST_MASTER_TYP = 103130'
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Enter approved proposed name of new query
+    help-text: '&5902_CHILD_CHAR255_8_HELP. Text entered here will become part of the Approved concatenated Query name- which is a combination of Approved Query Name, standard label (if NMQ) or Product Code (if CMQ) and Query Type'
+
+- # ====== Page Item: P251_APPROVED_SELECT_QUERY_NUM_10 ========
+  id: 76340553317596822
+  identification: 
+    name: P251_APPROVED_SELECT_QUERY_NUM_10
+    type: Popup LOV
+
+  label: 
+    label: Approved Select Query
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select master_title || ' (' || master_id || ')' || 
+      case when lv_numval4 = gm.master_wf_id then ' [RETIRED]' else ' [ACTIVE]'  end a, master_id b 
+      from gom_process_master gm
+      
+      join gom_lv l /* Dictionary-Terms-Query Type */
+      on (
+              (
+              l.lv_numval2 = gm.master_wf_id /* Term workflow */ 
+              and not exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          or (
+              l.lv_numval4 = gm.master_wf_id /* Retired workflow */
+              and exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          ) 
+      and LV_REFID = 102840 and LV_NUMVAL1 = :P251_APPROVED_QUERY_TYP_NUM_5 /* NMQs */ 
+      and gm.current_revision = 1
+      and nvl(gm.master_deactivated,0) = 0
+      and (gm.master_workflow_complete = 1 or lv_numval4 = gm.master_wf_id /* Retired */)
+      and (Select LV_CHARVAL1 from gom_LV where LV_REFID = 102840 and lv_numval1 = :P251_APPROVED_QUERY_TYP_NUM_5) /* Current selected type */  = 
+          (Select LV_CHARVAL1 from gom_lv where LV_REFID = 102840 and lv_numval1 = (select child_num_9 from gom_process_child where page_id = 291 and child_id = gm.master_id and child_revision = gm.revision)) /* Collection type */
+      union 
+      select master_title || ' (' || master_id || ')' || 
+      case when lv_numval4 = gm.master_wf_id then ' [RETIRED]' else ' [ACTIVE]'  end a, master_id b 
+      from gom_process_master gm
+      
+      join gom_lv l /* Dictionary-Terms-Query Type */
+      on (
+              (
+              l.lv_numval2 = gm.master_wf_id /* Term workflow */ 
+              and not exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          or (
+              l.lv_numval4 = gm.master_wf_id /* Retired workflow */
+              and exists (select 1 from gom_process_master where master_type = 103110 /* Reactivate query */ and current_Revision = 1 and master_id = :P251_CHILD_ID)        
+              )
+          ) 
+      and LV_REFID = 116931 and LV_NUMVAL1 = :P251_QUERY_TYP_NUM_4 /* NMQs */ 
+      and gm.current_revision = 1
+      and nvl(gm.master_deactivated,0) = 0
+      and (gm.master_workflow_complete = 1 or lv_numval4 = gm.master_wf_id /* Retired */)
+      and (Select LV_CHARVAL1 from gom_LV where LV_REFID = 116931 and lv_numval1 = :P251_QUERY_TYP_NUM_4) /* Current selected type */  = 
+          (Select LV_CHARVAL1 from gom_lv where LV_REFID = 116931 and lv_numval1 = (select child_num_9 from gom_process_child where page_id = 299 and child_id = gm.master_id and child_revision = gm.revision)) /* Collection type */
+      --order by master_title asc
+      
+      
+      
+      
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P251_APPROVED_QUERY_TYP_NUM_5
+    items-to-submit: 
+    - P251_APPROVED_QUERY_TYP_NUM_5
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_10
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_SELECT_QUERY_NUM_9
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: No Rows returned
+    sql-query: |
+      select 1 from gom_process_master gm, view_master_types vt
+      where gm.master_id = :P251_CHILD_ID 
+      AND gm.revision = :P251_CHILD_REVISION
+      and gm.master_type = vt.type_id
+      and gm.master_wf_id = vt.wf_id
+      and instr(upper(vt.type),'CREATE')>0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select a query here, if you are proposing an alternative query otherwise do not edit
+    help-text: '&5902_CHILD_NUM_10_HELP. '
+
+- # ====== Page Item: P251_APPROVED_STANDARD_LABEL_NUM_6 =======
+  id: 76341407548596822
+  identification: 
+    name: P251_APPROVED_STANDARD_LABEL_NUM_6
+    type: Popup LOV
+
+  label: 
+    label: Approved Standard Label
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102841 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_6
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_STANDARD_LABEL_NUM_2
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P251_REQUEST_MASTER_TYP = 103130'
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Standard Label associated with NMQ.
+    help-text: '&5902_CHILD_NUM_6_HELP. '
+
+- # ====== Page Item: P251_APPROVED_PRODUCT_CODE_NUM_7 =========
+  id: 76342323365596823
+  identification: 
+    name: P251_APPROVED_PRODUCT_CODE_NUM_7
+    type: Popup LOV
+
+  label: 
+    label: Approved Product Code
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102845 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_7
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_PRODUCT_CODE_NUM_3
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      :P251_REQUEST_MASTER_TYP = 103130 and 
+      GOM_FIELD_DISPLAY_FILTER (P_ITEMNAME => 'P251_PRODUCT_CODE_NUM_3', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Product Code associated with the selected CMQ.
+    help-text: '&5902_CHILD_NUM_7_HELP. '
+
+- # ====== Page Item: P251_APPROVED_QUERY_REQUEST_NOTES_CHAR4000
+  id: 76343245255596824
+  identification: 
+    name: P251_APPROVED_QUERY_REQUEST_NOTES_CHAR4000_2
+    type: Textarea
+
+  label: 
+    label: Approved Query Details/Request Notes
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: true
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 100
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 4
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR4000_2
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Item
+    item: P251_QUERY_NOTES_CHAR4000_1
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Please provide reason for rejection, approval or changes made
+    help-text: '&5902_CHILD_CHAR255_2_HELP.'
+
+  comments: 
+    comments: CID 5000
+
+- # ====== Page Item: P251_ASSESSMENT_REASON_CHAR255_5 =========
+  id: 76344198982596824
+  identification: 
+    name: P251_ASSESSMENT_REASON_CHAR255_5
+    type: Textarea
+
+  label: 
+    label: Assessment Reason
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: true
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 110
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_5
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Provide a reason for rejection or notes on approval
+    help-text: '&5902_CHILD_CHAR255_5_HELP.'
+
+- # ====== Page Item: P251_REQUEST_ASSESSMENT_NUM_8 ============
+  id: 76345047503596825
+  identification: 
+    name: P251_REQUEST_ASSESSMENT_NUM_8
+    type: Popup LOV
+
+  label: 
+    label: Request Assessment/Status
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 120
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select a,b from (
+      Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV 
+      where LV_REFID = 103112 and LV_CHARVAL2 =1
+      UNION
+      Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV 
+      where LV_REFID = 103112 and exists (select 1 from gom_process_master 
+      									where master_id = :MASTER_ID 
+                                          and revision = :P251_CHILD_CURRENT_REVISION
+      									and MASTER_WORKFLOW_COMPLETE = 1)
+      )
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_NUM_8
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: This is the unique Request number
+    help-text: '&5902_CHILD_NUM_8_HELP.'
+
+- # ====== Page Item: P251_ASSESSED_BY_CHAR255_3 ===============
+  id: 76345997991596826
+  identification: 
+    name: P251_ASSESSED_BY_CHAR255_3
+    type: Popup LOV
+
+  label: 
+    label: Assessed by
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 130
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_USERS # 49929770444145298
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_3
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): select user_id from gom_users where user_login_id =  v('APP_USER')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: The query manager that assessed the request.
+    help-text: '&5902_CHILD_CHAR255_3_HELP.'
+
+- # ====== Page Item: P251_DESIGNEE_CHAR255_1 ==================
+  id: 76346829310596826
+  identification: 
+    name: P251_DESIGNEE_CHAR255_1
+    type: Popup LOV
+
+  label: 
+    label: Assign to/Designee(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 140
+    region: Accept or Reject Request # 198865644599921994
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_USERS # 49929770444145298
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: CHILD_CHAR255_1
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): |
+      Select (select user_id from gom_users where user_login_id =  gm.master_created_by) from gom_process_master gm
+      where gm.master_id = :P251_CHILD_ID AND gm.revision = :P251_CHILD_REVISION
+      
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: The user that will create or update the query
+    help-text: '&5902_CHILD_CHAR255_1_HELP.'
+
+- # ====== Page Item: P251_TYPE ================================
+  id: 76347775766596831
+  identification: 
+    name: P251_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P251_CHILD_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P251_TITLE ===============================
+  id: 76348121811596831
+  identification: 
+    name: P251_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: No Parent
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P251_CHILD_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 76323001705596799
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Button_region # 499655840986285800
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Page/Region is NOT Read Only
+
+- # ====== Button: CREATE ======================================
+  id: 76323332698596800
+  identification: 
+    button-name: CREATE
+    label: Create Request
+
+  layout: 
+    sequence: 20
+    region: Button_region # 499655840986285800
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P119_MASTER_ID, :P119_REVISION, null, 2, NULL) = 0
+      AND :P251_CHILD_ID IS NULL
+
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 76323710965596800
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Read Only
+
+  layout: 
+    sequence: 50
+    region: Button_region # 499655840986285800
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Page/Region is Read Only
+
+- # ====== Button: GOBACK ======================================
+  id: 76324175096596801
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 60
+    region: Button_region # 499655840986285800
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:&P251_RETURN_PAGE.:&SESSION.::&DEBUG.:RP,&P251_RETURN_PAGE.:&P251_RETURN_PAGE_ITEM_ID.:&P251_RETURN_PAGE_MASTER_ID.'
+      page: '&P251_RETURN_PAGE.'
+      clear-cache: RP,&P251_RETURN_PAGE.
+      values: 
+        &p251_return_page_item_id.: '&P251_RETURN_PAGE_MASTER_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P251_RETURN_PAGE
+
+- # ====== Button: CLOSE =======================================
+  id: 76324524055596801
+  identification: 
+    button-name: CLOSE
+    label: Return
+
+  layout: 
+    sequence: 70
+    region: Button_region # 499655840986285800
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID,P119_REVISION:&P251_CHILD_ID.,&P251_CHILD_REVISION.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P251_CHILD_ID.'
+        p119_revision: '&P251_CHILD_REVISION.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P251_RETURN_PAGE
+
+dynamic-actions: 
+- # ====== Dynamic Action: Refresh workflow ====================
+  id: 32294972867769294
+  identification: 
+    name: Refresh workflow
+
+  execution: 
+    sequence: 180
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_WORKFLOW_TYP
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 32295026586769295
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_QUERY_TYP_NUM_4
+
+    execution: 
+      sequence: 10
+      event: Refresh workflow # 32294972867769294
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: UPDATE_QUERY_NAME ===================
+  id: 76351394253596836
+  identification: 
+    name: UPDATE_QUERY_NAME
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8
+    - P251_APPROVED_QUERY_TYP_NUM_5
+    - P251_APPROVED_PRODUCT_CODE_NUM_7
+    - P251_APPROVED_STANDARD_LABEL_NUM_6
+    - P251_APPROVED_CATEGORY_NUM_13
+
+  actions: 
+  - # ====== Action: RecalculateName =============================
+    id: 76351887032596837
+    identification: 
+      name: RecalculateName
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        declare
+        l_type number;
+        l_code VARCHAR2(255);
+        l_qtype VARCHAR2(255);
+        l_label VARCHAR2(255);
+        l_category VARCHAR2(255);
+        begin
+        
+            if :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 is not null then
+        
+                -- Get name default components
+                begin
+                    select master_type into l_type from gom_process_master where current_revision = 1 and master_id = :P251_CHILD_ID;
+                    exception when others then l_type := null;
+                end;
+                begin
+                    Select LV_CHARVAL1 into l_code from gom_LV where LV_REFID = 102845 and lv_numval1 = :P251_APPROVED_PRODUCT_CODE_NUM_7;
+                    exception when others then l_code := null;
+                end;
+                begin
+                    Select LV_CHARVAL1 into l_label from gom_LV where LV_REFID = 102841 and lv_numval1 = :P251_APPROVED_STANDARD_LABEL_NUM_6;
+                    exception when others then l_label := null;
+                end;
+                begin
+                     Select LV_CHARVAL1 into l_qtype from (select LV_CHARVAL1 from gom_lv  where LV_REFID = 102840 
+        		                                             and lv_numval1 = :P251_APPROVED_QUERY_TYP_NUM_5
+        	                                               union 
+        	                                               select LV_CHARVAL1 from gom_lv  where LV_REFID = 116931 
+        		                                             and lv_numval1 = :P251_APPROVED_QUERY_TYP_NUM_5
+        	                                               );
+                    exception when others then l_qtype := null;
+                end;
+                begin
+        		Select LV_CHARVAL1 into l_category from gom_lv where LV_REFID = 115434 and lv_numval1 = :P251_APPROVED_CATEGORY_NUM_13;
+                    exception when others then l_category := null;
+                end;
+        
+                -- Set default name based on type (only set if master type is Create Query..)
+                if :P251_APPROVED_QUERY_TYP_NUM_5 IN (102842,2) /* CMQ */ and l_type = 103130 then
+                    :P251_APPROVED_QUERY_NAME_CHAR255_7 := :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 || ' (' || l_code ||' '||l_category|| ') '  || l_qtype;
+                elsif :P251_APPROVED_QUERY_TYP_NUM_5 IN (102868,117583) /* NMQ */ and l_type = 103130  then
+                    :P251_APPROVED_QUERY_NAME_CHAR255_7 := :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 || ' (' || l_label ||' '||l_category|| ') '  || l_qtype;    
+                
+                end if;
+        
+            end if;
+        end;
+        
+      items-to-submit: 
+      - P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8
+      - P251_APPROVED_QUERY_TYP_NUM_5
+      - P251_APPROVED_PRODUCT_CODE_NUM_7
+      - P251_APPROVED_STANDARD_LABEL_NUM_6
+      - P251_APPROVED_CATEGORY_NUM_13
+      items-to-return: 
+      - P251_APPROVED_QUERY_NAME_CHAR255_7
+      suppress-change-event: false
+
+    execution: 
+      sequence: 10
+      event: UPDATE_QUERY_NAME # 76351394253596836
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Check Access ========================
+  id: 76352299623596838
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P251_CHILD_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 76352746557596839
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 76352299623596838
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 76353218916596839
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 76352299623596838
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Help ================================
+  id: 76353665107596839
+  identification: 
+    name: Help
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_DISABLED # 76323710965596800
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 76354160975596839
+    identification: 
+      action: Alert
+
+    settings: 
+      message: |
+        The record is in read-only state. This can be caused by several things:
+        
+        - The workflow task is configured to lock the record (either in the current step or on completion)
+        - Your subscribed role for the current process is marked as read-only
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Help # 76353665107596839
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: DA_HIDE_Fields_if_NMQ_and_NDG =======
+  id: 76355998707596840
+  identification: 
+    name: DA_HIDE_Fields_if_NMQ_and_NDG
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_QUERY_TYP_NUM_4
+
+  client-side-condition: 
+    type: Item is in list
+    item: P251_QUERY_TYP_NUM_4
+    list: 
+    - 102868
+    - ' 117583'
+
+  actions: 
+  - # ====== Action: DA_SHOW_Fields_if_NMQ_and_NDG ===============
+    id: 7188870132795020
+    identification: 
+      name: DA_SHOW_Fields_if_NMQ_and_NDG
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_STANDARD_LABEL_NUM_2
+
+    execution: 
+      sequence: 30
+      event: DA_HIDE_Fields_if_NMQ_and_NDG # 76355998707596840
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: DA_SHOW_Fields_if_not_NMQ_and_NDG ===========
+    id: 7188999035795021
+    identification: 
+      name: DA_SHOW_Fields_if_not_NMQ_and_NDG
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_PRODUCT_CODE_NUM_3
+      - ' P251_CATEGORY_NUM_12'
+
+    execution: 
+      sequence: 20
+      event: DA_HIDE_Fields_if_NMQ_and_NDG # 76355998707596840
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: DA_HIDE_Fields_if_not_NMQ_and_NDG ===========
+    id: 7189035089795022
+    identification: 
+      name: DA_HIDE_Fields_if_not_NMQ_and_NDG
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_STANDARD_LABEL_NUM_2
+
+    execution: 
+      sequence: 10
+      event: DA_HIDE_Fields_if_NMQ_and_NDG # 76355998707596840
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: DA_Clear_Fields_if_NMQ_and_NDG ==============
+    id: 7189220936795023
+    identification: 
+      name: DA_Clear_Fields_if_NMQ_and_NDG
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_PRODUCT_CODE_NUM_3
+      - P251_CATEGORY_NUM_12
+
+    execution: 
+      sequence: 20
+      event: DA_HIDE_Fields_if_NMQ_and_NDG # 76355998707596840
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: DA_Clear_Fields_if_not_NMQ_and_NDG ==========
+    id: 7189261856795024
+    identification: 
+      name: DA_Clear_Fields_if_not_NMQ_and_NDG
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_STANDARD_LABEL_NUM_2
+
+    execution: 
+      sequence: 40
+      event: DA_HIDE_Fields_if_NMQ_and_NDG # 76355998707596840
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+  - # ====== Action: DA_HIDE_Fields_if_NMQ_and_NDG ===============
+    id: 76356406392596841
+    identification: 
+      name: DA_HIDE_Fields_if_NMQ_and_NDG
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_PRODUCT_CODE_NUM_3
+      - ' P251_CATEGORY_NUM_12'
+
+    execution: 
+      sequence: 10
+      event: DA_HIDE_Fields_if_NMQ_and_NDG # 76355998707596840
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: DA_CopyTo_Approval ==================
+  id: 76357342449596841
+  identification: 
+    name: DA_CopyTo_Approval
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_QUERY_TYP_NUM_4
+
+  server-side-condition: 
+    type: Never
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 76357814243596842
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_SELECT_QUERY_NUM_9
+
+    execution: 
+      sequence: 10
+      event: DA_CopyTo_Approval # 76357342449596841
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Set Value ===================================
+    id: 76358394777596842
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P251_QUERY_TYP_NUM_4'
+      items-to-submit: 
+      - P251_QUERY_TYP_NUM_4
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_QUERY_TYP_NUM_5
+
+    execution: 
+      sequence: 20
+      event: DA_CopyTo_Approval # 76357342449596841
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Clear =======================================
+    id: 76358809745596842
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_SELECT_QUERY_NUM_9
+      - P251_STANDARD_LABEL_NUM_2
+      - P251_PRODUCT_CODE_NUM_3
+
+    execution: 
+      sequence: 40
+      event: DA_CopyTo_Approval # 76357342449596841
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: DA_Copy_Name_To_App =================
+  id: 76359295962596842
+  identification: 
+    name: DA_Copy_Name_To_App
+
+  execution: 
+    sequence: 120
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_QUERY_NAME_CHAR255_6
+
+  server-side-condition: 
+    type: Never
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 76359711975596843
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P251_QUERY_NAME_CHAR255_6'
+      items-to-submit: 
+      - P251_QUERY_NAME_CHAR255_6
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_QUERY_NAME_CHAR255_7
+
+    execution: 
+      sequence: 10
+      event: DA_Copy_Name_To_App # 76359295962596842
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: DA_Copy_QSel_To_App =================
+  id: 76360154088596843
+  identification: 
+    name: DA_Copy_QSel_To_App
+
+  execution: 
+    sequence: 130
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_SELECT_QUERY_NUM_9
+
+  server-side-condition: 
+    type: Never
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 76360690438596843
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P251_SELECT_QUERY_NUM_9'
+      items-to-submit: 
+      - P251_SELECT_QUERY_NUM_9
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_SELECT_QUERY_NUM_10
+
+    execution: 
+      sequence: 10
+      event: DA_Copy_QSel_To_App # 76360154088596843
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: DA_Copy_Lbl_To_App ==================
+  id: 76361066006596843
+  identification: 
+    name: DA_Copy_Lbl_To_App
+
+  execution: 
+    sequence: 140
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_STANDARD_LABEL_NUM_2
+
+  server-side-condition: 
+    type: Never
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 76361587888596844
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P251_STANDARD_LABEL_NUM_2'
+      items-to-submit: 
+      - P251_STANDARD_LABEL_NUM_2
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_STANDARD_LABEL_NUM_6
+
+    execution: 
+      sequence: 10
+      event: DA_Copy_Lbl_To_App # 76361066006596843
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: DA_Copy_PC_To_App ===================
+  id: 76361998467596844
+  identification: 
+    name: DA_Copy_PC_To_App
+
+  execution: 
+    sequence: 150
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_PRODUCT_CODE_NUM_3
+
+  server-side-condition: 
+    type: Never
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 76362460247596844
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P251_PRODUCT_CODE_NUM_3'
+      items-to-submit: 
+      - P251_PRODUCT_CODE_NUM_3
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_PRODUCT_CODE_NUM_7
+
+    execution: 
+      sequence: 10
+      event: DA_Copy_PC_To_App # 76361998467596844
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: DA_Copy_QNot_To_App =================
+  id: 76362846993596844
+  identification: 
+    name: DA_Copy_QNot_To_App
+
+  execution: 
+    sequence: 160
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_QUERY_NOTES_CHAR4000_1
+
+  server-side-condition: 
+    type: Never
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 76363310602596845
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: ':P251_QUERY_NOTES_CHAR4000_1'
+      items-to-submit: 
+      - P251_QUERY_NOTES_CHAR4000_1
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_QUERY_REQUEST_NOTES_CHAR4000_2
+
+    execution: 
+      sequence: 10
+      event: DA_Copy_QNot_To_App # 76362846993596844
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: DA-HIDE_Non_CMQ_fields_when_CMQ =====
+  id: 76363740416596845
+  identification: 
+    name: DA-HIDE_Non_CMQ_fields_when_CMQ
+
+  execution: 
+    sequence: 170
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P251_APPROVED_QUERY_TYP_NUM_5
+
+  client-side-condition: 
+    type: Item is in list
+    item: P251_APPROVED_QUERY_TYP_NUM_5
+    list: 
+    - 102842
+    - ' 2'
+
+  actions: 
+  - # ====== Action: DA_HIDE_Standard_Label_when_CMQ =============
+    id: 76364214506596845
+    identification: 
+      name: DA_HIDE_Standard_Label_when_CMQ
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_STANDARD_LABEL_NUM_6
+
+    execution: 
+      sequence: 10
+      event: DA-HIDE_Non_CMQ_fields_when_CMQ # 76363740416596845
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: DA_SHOW_Standard_Label_when_NMQ =============
+    id: 76364760100596846
+    identification: 
+      name: DA_SHOW_Standard_Label_when_NMQ
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_STANDARD_LABEL_NUM_6
+
+    execution: 
+      sequence: 10
+      event: DA-HIDE_Non_CMQ_fields_when_CMQ # 76363740416596845
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: DA_CLEAR_hidden_fields_if_Query_TYP_changes =
+    id: 76365300229596846
+    identification: 
+      name: DA_CLEAR_hidden_fields_if_Query_TYP_changes
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_STANDARD_LABEL_NUM_6
+
+    execution: 
+      sequence: 20
+      event: DA-HIDE_Non_CMQ_fields_when_CMQ # 76363740416596845
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: DA_HIDE_Product_Code_when_NMQ ===============
+    id: 76365739971596846
+    identification: 
+      name: DA_HIDE_Product_Code_when_NMQ
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_PRODUCT_CODE_NUM_7
+
+    execution: 
+      sequence: 20
+      event: DA-HIDE_Non_CMQ_fields_when_CMQ # 76363740416596845
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: DA_SHOW_Product_Code_when_CMQ ===============
+    id: 76366204114596847
+    identification: 
+      name: DA_SHOW_Product_Code_when_CMQ
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_PRODUCT_CODE_NUM_7
+
+    execution: 
+      sequence: 30
+      event: DA-HIDE_Non_CMQ_fields_when_CMQ # 76363740416596845
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: DA_CLEAR_Product_Code_when_NMQ ==============
+    id: 76366776912596847
+    identification: 
+      name: DA_CLEAR_Product_Code_when_NMQ
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P251_APPROVED_PRODUCT_CODE_NUM_7
+
+    execution: 
+      sequence: 30
+      event: DA-HIDE_Non_CMQ_fields_when_CMQ # 76363740416596845
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+processes: 
+- # ====== Process: CopyDesignees ==============================
+  id: 76269587808879626
+  identification: 
+    name: CopyDesignees
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+      
+      v_count number;
+      
+      begin
+      
+      -- check if record is in step 'Enter Query Request Details'
+      select count(1) into v_count from gom_wf_task_instance where WF_TASK_INSTANCE_ID = GOM_WF_CURRENT_TASK_INST_ID(:P251_CHILD_ID) and 
+      WF_TASK_INSTANCE_TASKID in (select wf_task_id from gom_wf_tasks where wf_id = 2584 and nvl(wf_task_disabled,0) = 0 and wf_task_name = 'Enter Query Request Details');
+      
+      if v_count > 0 then
+      
+          update gom_process_child set CHILD_CHAR255_1 = CHILD_CHAR255_9 where CHILD_UNIQUE_ID = :P251_CHILD_UNIQUE_ID;
+      
+      end if;
+      
+      end;
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: SAVE_CONTINUE # 76323001705596799
+
+- # ====== Process: AuditLog ===================================
+  id: 76348553029596832
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_PROCESS_CHILD_AUD_PROC(P_MASTER_ID => :P251_CHILD_ID);
+        GOM_PROCESS_MASTER_AUD_PROC(P_MASTER_ID => :P251_CHILD_ID);
+      End;
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Create new records =========================
+  id: 76348943145596833
+  identification: 
+    name: Create new records
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P251_CHILD_UNIQUE_ID is null then
+              select :P119_MASTER_ID, :P119_REVISION, :P119_CURRENT_REVISION, GOM_PROCESS_CHILD_UNIQUE_ID_SEQ.NEXTVAL, GOM_PROCESS_CHILD_SEQUENCE_NO_SEQ.NEXTVAL
+                into :P251_CHILD_ID, :P251_CHILD_REVISION, :P251_CHILD_CURRENT_REVISION, :P251_CHILD_UNIQUE_ID, :P251_CHILD_SEQUENCE_NO
+                from sys.dual;
+              GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :P119_MASTER_ID, P_PAGE_ID => V('APP_PAGE_ID'), P_CHILD_UNIQUE_ID => :P251_CHILD_UNIQUE_ID, P_CHILD_SEQUENCE_NO => :P251_CHILD_SEQUENCE_NO );
+          end if;
+      end;
+
+  execution: 
+    sequence: 20
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: CheckMasterID ==============================
+  id: 76349381629596833
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Make sure that the ID actually exists in the child record.
+      -- If not then the ID sent to the page is overwritten with null, to force creation of a new PK
+      begin
+        select CHILD_UNIQUE_ID into :P251_CHILD_UNIQUE_ID
+        from GOM_PROCESS_CHILD where CHILD_ID = :P251_CHILD_ID AND CHILD_REVISION = NVL(:P251_CHILD_REVISION, GOM_CURRENT_PREC_REVISION(:P251_CHILD_ID)) AND PAGE_ID = :APP_PAGE_ID;
+        exception when no_data_found then 
+           :P251_CHILD_ID := NULL;
+           :P251_CHILD_UNIQUE_ID := NULL;
+           :P251_CHILD_REVISION := NULL;
+           :P251_CHILD_CURRENT_REVISION := NULL;   
+      end;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Fetch Row from GOM_PROCESS_CHILD ===========
+  id: 76349775635596833
+  identification: 
+    name: Fetch Row from GOM_PROCESS_CHILD
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P251_CHILD_UNIQUE_ID
+
+  execution: 
+    sequence: 30
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process Row of GOM_CHILD ===================
+  id: 76350106773596834
+  identification: 
+    name: Process Row of GOM_CHILD
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_PROCESS_CHILD
+    primary-key-column-: CHILD_UNIQUE_ID
+    primary-key-item: P251_CHILD_UNIQUE_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request is NOT contained in Value
+    value: DELETE
+
+- # ====== Process: SyncTitle ==================================
+  id: 76350572769596834
+  identification: 
+    name: SyncTitle
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+          l_type VARCHAr2(255);
+          l_code VARCHAR2(255);
+          l_qtype VARCHAR2(255);
+          l_label VARCHAR2(255);
+      
+      begin
+      
+          if :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 is not null then
+      
+              -- Get name default components
+              begin
+                  select type into l_type from view_master_types where type_id = (select master_type from gom_process_master where current_revision = 1 
+                  and master_id = :P251_CHILD_ID);
+                  exception when others then l_type := null;
+              end;
+              begin
+                  Select LV_CHARVAL1 into l_code from gom_LV where LV_REFID = 102845 and lv_numval1 = :P251_APPROVED_PRODUCT_CODE_NUM_7;
+                  exception when others then l_code := null;
+              end;
+              begin
+                  Select LV_CHARVAL1 into l_label from gom_LV where LV_REFID = 102841 and lv_numval1 = :P251_APPROVED_STANDARD_LABEL_NUM_6;
+                  exception when others then l_label := null;
+              end;
+              begin
+                  Select LV_CHARVAL1 into l_qtype from gom_lv where LV_REFID = 102840 and lv_numval1 = :P251_APPROVED_QUERY_TYP_NUM_5;
+                  exception when others then l_qtype := null;
+              end;
+      
+              -- Set default name based on type (only set if master type is Create Query..)
+              if :P251_APPROVED_QUERY_TYP_NUM_5 = 102842 /* CMQ */ and l_type = 'Create Query' then
+                  :P251_APPROVED_QUERY_NAME_CHAR255_7 := :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 || ' (' || l_code || ') '  || l_qtype;
+              elsif :P251_APPROVED_QUERY_TYP_NUM_5 = 102868 /* NMQ */ and l_type = 'Create Query'  then
+                  :P251_APPROVED_QUERY_NAME_CHAR255_7 := :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 || ' (' || l_label || ') '  || l_qtype;    
+              
+              end if;
+      
+          end if;
+      
+          if :P251_APPROVED_QUERY_NAME_CHAR255_7 is not null and :P251_APPROVED_QUERY_NAME_PARTIAL_CHAR255_8 is not null then 
+              update gom_process_master set master_title = :P251_APPROVED_QUERY_NAME_CHAR255_7
+              where master_id = :P251_CHILD_ID and revision = :P251_CHILD_REVISION;
+          end if;
+      end;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Title aligned
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: SAVE_CONTINUE # 76323001705596799
+
+- # ====== Process: Validation =================================
+  id: 76350971957596835
+  identification: 
+    name: Validation
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      GOM_VALIDATE_ELEMENTS(p_page_id => 251, p_master_id => :P251_CHILD_ID,p_task_id=>GOM_WF_CURRENT_TASK_ID(:P251_CHILD_ID));
+      
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+

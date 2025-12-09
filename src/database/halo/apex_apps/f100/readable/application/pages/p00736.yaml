@@ -1,0 +1,7013 @@
+---
+# ====== Page: WHO Browser C3 Drugs Tree =====================
+id: 736
+identification: 
+  name: WHO Browser C3 Drugs Tree
+  alias: WHO-BROWSER-C3-DRUGS-TREE
+  title: WHO Browser C3 Drugs Tree
+
+appearance: 
+  page-mode: Normal
+  page-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: false
+
+javascript: 
+  execute-when-page-loads: window.resizeTo(1400,1000);
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: P736_FTREE_ATC_DRUG =========================
+  id: 7350663597953106
+  identification: 
+    name: P736_FTREE_ATC_DRUG
+    title: Drugs by ATC
+    type: APEX Fancy Tree
+
+  source: 
+    sql-query: |
+      SELECT
+         T.WHODD_C_TREE_ID AS ID,
+         T.PARENT_TREE_ID AS PARENT_ID,
+         T.DRUG_CODE || ' ' || T.DRUG_NAME AS TITLE,
+         T.DRUG_CODE AS VALUE,
+         T.TREE_LEVEL AS TYPE,
+         T.DRUG_CODE || ' ' || T.DRUG_NAME AS TOOLTIP,
+         CASE WHEN T.TREE_LEVEL <= 4 THEN 'fa fa-folder-o' ELSE 'fa fa-file-o' END AS ICON,
+         0 AS SELECTED,
+         CASE WHEN T.TREE_LEVEL = 0 THEN 1 ELSE 0 END AS EXPANDED,
+         0 AS CHECKBOX,
+         0 AS UNSELECTABLE,
+         'javascript:$s(P736_SELECTED_DRUG_CODE,' || T.DRUG_CODE || ')' AS LINK
+      FROM WHODD_C_TREE T
+      START WITH T.PARENT_TREE_ID = 0
+      CONNECT BY PRIOR T.WHODD_C_TREE_ID = T.PARENT_TREE_ID;
+
+  layout: 
+    sequence: 30
+    parent-region: Search WHO Drug # 260190394442464766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      configjson: |
+        {
+          "animationDuration": 200,
+          "autoExpand2Level": 0,
+          "checkbox": "fa-square-o",
+          "checkboxSelected": "fa-check-square",
+          "checkboxUnknown": "fa-square",
+          "enableCheckBox": true,
+          "forceSelectionSet": true,
+          "forceRefreshEventOnStart": false,
+          "iconExpanderOpen": "fa-caret-down",
+          "iconExpanderClosed": "fa-caret-right",
+          "markNodesWithChildren": false,
+          "markerModifier": "fam-plus fam-is-info",
+          "openParentOfActiveNode": true,
+          "openParentOfSelected": true,
+          "refresh": 0,
+          "search": {
+            "autoExpand": true,
+            "leavesOnly": false,
+            "highlight": true,
+            "counter": true,
+            "hideUnmatched": true,
+            "debounce": {
+              "enabled": true,
+              "time": 400
+            }
+          },
+          "selectMode": 2,
+          "setActiveNode": true,
+          "setItemsOnInit": false,
+          "typeSettings": [
+            {
+              "id": 10,
+              "storeItem": "P15_TYPE_10",
+              "icon": "fa-folder-o"
+            }, {
+              "id": 20,
+              "storeItem": "P15_TYPE_20",
+              "icon": "fa-file-o"
+            }
+          ]
+        }
+      when-error-occured: Error occured! Please check browser console for more information.
+      use-client-side-caching: false
+
+- # ====== Region: ALPHABET_STRIP ==============================
+  id: 86024815291489024
+  identification: 
+    name: ALPHABET_STRIP
+    type: Dynamic Content
+
+  source: 
+    language: PL/SQL
+    pl/sql-function-body-returning-a-clob: |
+      DECLARE
+         v_this_letter   VARCHAR2(5 CHAR);
+         v_out           VARCHAR2(4000 CHAR);
+      BEGIN
+          v_out := 'Preferred name starts with: <h1>';
+          FOR c_AZ IN 0..25
+          LOOP
+              v_this_letter := CHR(ASCII('A') + c_AZ);
+              v_out := v_out || '<a onclick=''apex.item("P736_DRUG_NAME_BEGINS").setValue("' || v_this_letter || '");''>';
+              IF :P736_DRUG_NAME_BEGINS = v_this_letter THEN
+                  v_out := v_out || '<b>' || v_this_letter || '</b>';
+              ELSE
+                  v_out := v_out || v_this_letter;
+              END IF;
+              v_out := v_out || '</a>&nbsp;|&nbsp;';
+          END LOOP;
+          v_out := v_out || '<a onclick=''apex.item("P736_DRUG_NAME_BEGINS").setValue("");''>';
+          IF :P736_DRUG_NAME_BEGINS IS NULL THEN
+              v_out := v_out || '<b>All</b>';
+          ELSE
+              v_out := v_out || 'All';
+          END IF;
+          v_out := v_out || '</a></h1>';
+          v_out := v_out || '<p>&nbsp;</p>';
+          RETURN v_out;
+      END;
+      
+    page-items-to-submit: 
+    - P736_DRUG_NAME_BEGINS
+
+  layout: 
+    sequence: 50
+    parent-region: Search WHO Drug # 260190394442464766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+
+- # ====== Region: P736_SELECTED_DRUG_TITLE_REGION =============
+  id: 86025412802489030
+  identification: 
+    name: P736_SELECTED_DRUG_TITLE_REGION
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Search WHO Drug # 260190394442464766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form--xlarge
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: WHO Drug Dictionary aggregated results ======
+  id: 89132896014304230
+  identification: 
+    name: WHO Drug Dictionary aggregated results
+    type: Static Content
+
+  source: 
+    html-code: |
+      <p>These search results are grouped at the level of the 11 digit WHO Drug Code, which is comprised of Drug Number + Seq Num 1 + Seq Num 2.  
+          This corresponds to a distinct Drug Name and scientific composition, including Substance variants.  This grouping hides the underlying products
+          which are unique by Strength, Pharmaceutical/Dosage Form, MAH/Company and Country.  To see those, click select and they will be listed in grid
+          at the bottom of the page.</p>
+
+  layout: 
+    sequence: 60
+    parent-region: Search WHO Drug # 260190394442464766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - js-showMaximizeButton
+    - t-Region--scrollBody
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: WHO Drug Dictionary unique drug records =====
+  id: 89132917558304231
+  identification: 
+    name: WHO Drug Dictionary unique drug records
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: WHO Drugs Tree # 95030786737025509
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - js-showMaximizeButton
+    - t-Region--scrollBody
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P736_SELECTED_DRUG_CODE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: WHO Drugs Tree ==============================
+  id: 95030786737025509
+  identification: 
+    name: WHO Drugs Tree
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Tabs menu # 578309735906738839
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Product filter ==============================
+  id: 151395372711248032
+  identification: 
+    name: Product filter
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Search WHO Drug # 260190394442464766
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Collapsible_slim
+    template-options: 
+    - '#DEFAULT#'
+    - is-collapsed
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Full product list ===========================
+  id: 152905376143069961
+  identification: 
+    name: Full product list
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: Function Body returning SQL Query
+    language: PL/SQL
+    pl/sql-function-body-returning-sql-query: |
+      RETURN
+      'SELECT /*+ NO_STATEMENT_QUEUING */ ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.MED_PROD_ID) AS SELECT_LINK, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.MED_PROD_ID) AS MED_PROD_ID, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.DRUG_RECORD_NUM) AS DRUG_RECORD_NUM, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.SEQ_NUM1) AS SEQ_NUM1, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.SEQ_NUM2) AS SEQ_NUM2, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.SEQ_NUM3) AS SEQ_NUM3, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.SEQ_NUM4) AS SEQ_NUM4, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.DRUG_CODE_L2) AS DRUG_CODE_L2, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.DRUG_CODE_L3) AS DRUG_CODE_L3, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.DRUG_CODE_L4) AS DRUG_CODE_L4, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.DRUG_CODE_L5) AS DRUG_CODE_L5, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.MED_ID) AS MED_ID, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.GENERIC) AS GENERIC, ' || CHR(13) || CHR(10) ||
+      '    UPPER(MAX(MP.DRUG_NAME)) AS DRUG_NAME, ' || CHR(13) || CHR(10) ||
+      '    MAX(PF.FORM_TEXT) AS PHARM_FORM, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.NAME_SPECIFIER) AS NAME_SPECIFIER, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.MARKETING_AUTH_NUM) AS MARKETING_AUTH_NUM, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.MARKETING_AUTH_DATE) AS MARKETING_AUTH_DATE, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.MARKETING_AUTH_WITHDRAWAL_DATE) AS MARKETING_AUTH_WITHDRAWAL_DATE, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT C.COUNTRY_NAME, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY C.COUNTRY_NAME) AS COUNTRIES, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.COMPANY) AS COMPANY, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT O.NAME, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY O.NAME) AS MAH, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.REFERENCE_CODE) AS REFERENCE_CODE, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.SOURCE_COUNTRY) AS SOURCE_COUNTRY, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.REFERENCE_YEAR) AS REFERENCE_YEAR, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.PRODUCT_TYPE) AS PRODUCT_TYPE, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.PRODUCT_GROUP) AS PRODUCT_GROUP, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.INGS) AS INGS, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.INGS_STR) AS INGS_STR, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.INGS_PHF) AS INGS_PHF, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.INGS_STR_PHF) AS INGS_STR_PHF, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.STR_ONLY) AS STR_ONLY, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.CREATE_DATE) AS CREATE_DATE, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.DATE_CHANGED) AS DATE_CHANGED, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.LANGUAGE_CODE) AS LANGUAGE_CODE, ' || CHR(13) || CHR(10) ||
+      '    MAX(TO_NUMBER(PP.NUM_OF_ING)) AS COUNT_ING,  ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT S.SUBSTANCE_NAME, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY S.SUBSTANCE_NAME) AS INGREDIENT_NAMES, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT ''S'' || S.SUBSTANCE_ID, '';'' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY S.SUBSTANCE_NAME) AS INGREDIENT_TOKENS, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT S.CAS_NUMBER, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY S.CAS_NUMBER) AS INGREDIENT_CAS_NUMS, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT A.ATC_CODE || '' ('' || A.ATC_TEXT || '')'', ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY A.ATC_CODE) AS ATC_NAMES, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT ST.STRENGTH_TEXT, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY ST.STRENGTH_TEXT) AS STRENGTH_TEXT, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT KR_MPID.KR_STD_PROD_CODE, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY KR_MPID.KR_STD_PROD_CODE) AS KR_MPID, ' || CHR(13) || CHR(10) ||
+      '    LISTAGG(DISTINCT KR_SUB.KR_SUBSTANCE_CODE, ''; '' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY KR_SUB.KR_SUBSTANCE_CODE) AS KR_SUB_CODES, ' || CHR(13) || CHR(10) ||
+      '    MAX(MP.LAST_MODIFIED_DATE) AS LAST_MODIFIED_DATE ' || CHR(13) || CHR(10) ||
+      'FROM WHODD_C_MED_PROD MP ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_PHARMA_PROD PP ON MP.MED_PROD_ID = PP.MED_PROD_ID AND MP.LANGUAGE_CODE = PP.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_PROD_TYPE PT ON MP.PRODUCT_TYPE = PT.PRD_TYPE_ID AND MP.LANGUAGE_CODE = PT.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_COUNTRIES C ON MP.COUNTRY = C.COUNTRY_CODE AND MP.LANGUAGE_CODE = C.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_ORGANIZATION O ON MP.MARKETING_AUTH_HOLDER = O.ORGANIZATION_ID AND MP.LANGUAGE_CODE = O.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_STRENGTH ST ON MP.STRENGTH_ID = ST.STRENGTH_ID AND MP.LANGUAGE_CODE = ST.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_PHARM_FORM PF ON PP.PHARMA_FORM_ID = PF.PHARMA_FORM_ID AND PP.LANGUAGE_CODE = PF.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_INGREDIENT I ON MP.MED_PROD_ID = I.MED_PROD_ID AND MP.LANGUAGE_CODE = I.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_SUBSTANCE S ON I.SUBSTANCE_ID = S.SUBSTANCE_ID AND I.LANGUAGE_CODE = S.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_THG_GRP TG ON MP.MED_PROD_ID = TG.MED_PROD_ID AND MP.LANGUAGE_CODE = TG.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'JOIN WHODD_C_ATC A ON TG.ATC_CODE = A.ATC_CODE AND TG.LANGUAGE_CODE = A.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      'LEFT JOIN WHODD_C_LINK_KOREA_MPID KR_MPID ON MP.MED_PROD_ID = KR_MPID.MED_PROD_ID ' || CHR(13) || CHR(10) ||
+      'LEFT JOIN WHODD_C_LINK_KOREA_CAS KR_SUB ON S.CAS_NUMBER = KR_SUB.CAS_NUM ' || CHR(13) || CHR(10) ||
+      'WHERE MP.DRUG_CODE_L5 LIKE q''[' || :P736_SELECTED_DRUG_CODE || '%' || ']'' ' || CHR(13) || CHR(10) ||
+      'AND   NVL(MP.LANGUAGE_CODE, ''EN'') = q''[' || NVL(:P736_LANGUAGE_FILTER, 'EN') || ']'' ' || CHR(13) || CHR(10) ||
+      'GROUP BY ' || CHR(13) || CHR(10) ||
+      '    MP.MED_PROD_ID, ' || CHR(13) || CHR(10) ||
+      '    MP.LANGUAGE_CODE ' || CHR(13) || CHR(10) ||
+      --'    MP.DRUG_RECORD_NUM, ' || CHR(13) || CHR(10) ||
+      --'    MP.SEQ_NUM1, ' || CHR(13) || CHR(10) ||
+      --'    MP.SEQ_NUM2, ' || CHR(13) || CHR(10) ||
+      --'    MP.SEQ_NUM3, ' || CHR(13) || CHR(10) ||
+      --'    MP.SEQ_NUM4, ' || CHR(13) || CHR(10) ||
+      --'    MP.DRUG_CODE_L2, ' || CHR(13) || CHR(10) ||
+      --'    MP.DRUG_CODE_L3, ' || CHR(13) || CHR(10) ||
+      --'    MP.DRUG_CODE_L4, ' || CHR(13) || CHR(10) ||
+      --'    MP.DRUG_CODE_L5 ' || CHR(13) || CHR(10) ||
+      '';
+    page-items-to-submit: 
+    - P736_SELECTED_DRUG_CODE
+    - P736_LANGUAGE_FILTER
+    optimizer-hint: 'NO_STATEMENT_QUEUING '
+
+  layout: 
+    sequence: 10
+    parent-region: WHO Drug Dictionary unique drug records # 89132917558304231
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 153908471630120944
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000
+
+    messages: 
+      when-no-data-found: No results found.
+      when-more-data-found: More records found.
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: false
+      highlight: false
+      compute: false
+      aggregate: false
+      chart: false
+      group-by: false
+      pivot: false
+      flashback: false
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    advanced: 
+      oracle-text-index-column: DRUG_NAME
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 153982980492293918
+      identification: 
+        name: Primary Report
+        alias: 648697
+
+    columns: 
+    - # ====== Column: INGS ========================================
+      id: 68702368276176312
+      identification: 
+        column-name: INGS
+        type: Plain Text
+
+      heading: 
+        heading: Ings
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGS_STR ====================================
+      id: 68702487581176313
+      identification: 
+        column-name: INGS_STR
+        type: Plain Text
+
+      heading: 
+        heading: Ings Str
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 430
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGS_PHF ====================================
+      id: 68702538281176314
+      identification: 
+        column-name: INGS_PHF
+        type: Plain Text
+
+      heading: 
+        heading: Ings Phf
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 440
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGS_STR_PHF ================================
+      id: 68702658923176315
+      identification: 
+        column-name: INGS_STR_PHF
+        type: Plain Text
+
+      heading: 
+        heading: Ings Str Phf
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 450
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STR_ONLY ====================================
+      id: 68702750538176316
+      identification: 
+        column-name: STR_ONLY
+        type: Plain Text
+
+      heading: 
+        heading: Str Only
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 460
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MED_ID ======================================
+      id: 89114065810041342
+      identification: 
+        column-name: MED_ID
+        type: Plain Text
+
+      heading: 
+        heading: Med Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_RECORD_NUM =============================
+      id: 89114513813041343
+      identification: 
+        column-name: DRUG_RECORD_NUM
+        type: Plain Text
+
+      heading: 
+        heading: Drug Record Num
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM1 ====================================
+      id: 89114832252041343
+      identification: 
+        column-name: SEQ_NUM1
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num1
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM2 ====================================
+      id: 89115261784041344
+      identification: 
+        column-name: SEQ_NUM2
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num2
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM3 ====================================
+      id: 89115624014041344
+      identification: 
+        column-name: SEQ_NUM3
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num3
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM4 ====================================
+      id: 89116104362041344
+      identification: 
+        column-name: SEQ_NUM4
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num4
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GENERIC =====================================
+      id: 89116507085041345
+      identification: 
+        column-name: GENERIC
+        type: Plain Text
+
+      heading: 
+        heading: Generic
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_NAME ===================================
+      id: 89116867591041345
+      identification: 
+        column-name: DRUG_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Drug Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PHARM_FORM ==================================
+      id: 89117298134041346
+      identification: 
+        column-name: PHARM_FORM
+        type: Plain Text
+
+      heading: 
+        heading: Pharm Form
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME_SPECIFIER ==============================
+      id: 89117657491041346
+      identification: 
+        column-name: NAME_SPECIFIER
+        type: Plain Text
+
+      heading: 
+        heading: Name Specifier
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MARKETING_AUTH_NUM ==========================
+      id: 89118046280041347
+      identification: 
+        column-name: MARKETING_AUTH_NUM
+        type: Plain Text
+
+      heading: 
+        heading: Marketing Auth Num
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MARKETING_AUTH_DATE =========================
+      id: 89118485335041347
+      identification: 
+        column-name: MARKETING_AUTH_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Marketing Auth Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MARKETING_AUTH_WITHDRAWAL_DATE ==============
+      id: 89118824958041347
+      identification: 
+        column-name: MARKETING_AUTH_WITHDRAWAL_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Marketing Auth Withdrawal Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRIES ===================================
+      id: 89119221226041348
+      identification: 
+        column-name: COUNTRIES
+        type: Plain Text
+
+      heading: 
+        heading: Countries
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANY =====================================
+      id: 89119713935041348
+      identification: 
+        column-name: COMPANY
+        type: Plain Text
+
+      heading: 
+        heading: Company
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MAH =========================================
+      id: 89120037775041349
+      identification: 
+        column-name: MAH
+        type: Plain Text
+
+      heading: 
+        heading: Mah
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REFERENCE_CODE ==============================
+      id: 89120516530041349
+      identification: 
+        column-name: REFERENCE_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Reference Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE_COUNTRY ==============================
+      id: 89120838444041350
+      identification: 
+        column-name: SOURCE_COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Source Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REFERENCE_YEAR ==============================
+      id: 89121274868041350
+      identification: 
+        column-name: REFERENCE_YEAR
+        type: Plain Text
+
+      heading: 
+        heading: Reference Year
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_TYPE ================================
+      id: 89121670104041351
+      identification: 
+        column-name: PRODUCT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Product Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_GROUP ===============================
+      id: 89122096759041351
+      identification: 
+        column-name: PRODUCT_GROUP
+        type: Plain Text
+
+      heading: 
+        heading: Product Group
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CREATE_DATE =================================
+      id: 89122443975041352
+      identification: 
+        column-name: CREATE_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Create Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DATE_CHANGED ================================
+      id: 89122817796041352
+      identification: 
+        column-name: DATE_CHANGED
+        type: Plain Text
+
+      heading: 
+        heading: Date Changed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LANGUAGE_CODE ===============================
+      id: 89123276419041353
+      identification: 
+        column-name: LANGUAGE_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Language Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGREDIENT_NAMES ============================
+      id: 89124056646041353
+      identification: 
+        column-name: INGREDIENT_NAMES
+        type: Plain Text
+
+      heading: 
+        heading: Ingredient Names
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGREDIENT_TOKENS ===========================
+      id: 89124494560041354
+      identification: 
+        column-name: INGREDIENT_TOKENS
+        type: Plain Text
+
+      heading: 
+        heading: Ingredient Tokens
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ATC_NAMES ===================================
+      id: 89124903599041354
+      identification: 
+        column-name: ATC_NAMES
+        type: Plain Text
+
+      heading: 
+        heading: Atc Names
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STRENGTH_TEXT ===============================
+      id: 89125230661041356
+      identification: 
+        column-name: STRENGTH_TEXT
+        type: Plain Text
+
+      heading: 
+        heading: Strength Text
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_MODIFIED_DATE ==========================
+      id: 89125692967041356
+      identification: 
+        column-name: LAST_MODIFIED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Modified Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MED_PROD_ID =================================
+      id: 89126052139041357
+      identification: 
+        column-name: MED_PROD_ID
+        type: Plain Text
+
+      heading: 
+        heading: Med Prod Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_LINK =================================
+      id: 89126439096041357
+      identification: 
+        column-name: SELECT_LINK
+        type: Link
+
+      heading: 
+        heading: Select Link
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:731:&SESSION.::&DEBUG.::P731_SELECTED_DRUG_CODE,P731_SELECTED_DRUG_NAME,P731_PRODUCT_NAME_FILTER_WHO,P731_ATC_NAME_FILTER,P731_INGREDIENTS_FILTER,P731_DRUG_CODE_FILTER,P731_COUNTRY_FILTER,P731_PRODUCT_TYPE_FILTER_WHO,P731_CHK_EXACT_MATCH,P731_CHK_PREFERRED,P731_CHK_UMBRELLA,P731_CHK_EXPAND:\#DRUG_CODE_L5#\,\#DRUG_NAME#\,\&P731_PRODUCT_NAME_FILTER_WHO.\,\&P731_ATC_NAME_FILTER.\,\&P731_INGREDIENTS_FILTER.\,\&P731_DRUG_CODE_FILTER.\,\&P731_COUNTRY_FILTER.\,\&P731_PRODUCT_TYPE_FILTER_WHO.\,\&P731_CHK_EXACT_MATCH.\,\&P731_CHK_PREFERRED.\,\&P731_CHK_UMBRELLA.\,\&P731_CHK_EXPAND.\'
+          page: 731 # WHO Drug Dictionary by ATC
+          values: 
+            p731_selected_drug_code: '#DRUG_CODE_L5#'
+            p731_selected_drug_name: '#DRUG_NAME#'
+            p731_product_name_filter_who: '&P731_PRODUCT_NAME_FILTER_WHO.'
+            p731_atc_name_filter: '&P731_ATC_NAME_FILTER.'
+            p731_ingredients_filter: '&P731_INGREDIENTS_FILTER.'
+            p731_drug_code_filter: '&P731_DRUG_CODE_FILTER.'
+            p731_country_filter: '&P731_COUNTRY_FILTER.'
+            p731_product_type_filter_who: '&P731_PRODUCT_TYPE_FILTER_WHO.'
+            p731_chk_exact_match: '&P731_CHK_EXACT_MATCH.'
+            p731_chk_preferred: '&P731_CHK_PREFERRED.'
+            p731_chk_umbrella: '&P731_CHK_UMBRELLA.'
+            p731_chk_expand: '&P731_CHK_EXPAND.'
+
+        link-text: <span class="btn btn-success">Select</span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_CODE_L2 ================================
+      id: 89133073315304232
+      identification: 
+        column-name: DRUG_CODE_L2
+        type: Plain Text
+
+      heading: 
+        heading: Drug Code L2
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_CODE_L3 ================================
+      id: 89133171279304233
+      identification: 
+        column-name: DRUG_CODE_L3
+        type: Plain Text
+
+      heading: 
+        heading: Drug Code L3
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_CODE_L4 ================================
+      id: 89133233633304234
+      identification: 
+        column-name: DRUG_CODE_L4
+        type: Plain Text
+
+      heading: 
+        heading: Drug Code L4
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_CODE_L5 ================================
+      id: 89133409877304235
+      identification: 
+        column-name: DRUG_CODE_L5
+        type: Plain Text
+
+      heading: 
+        heading: Drug Code L5
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNT_ING ===================================
+      id: 93778320275257816
+      identification: 
+        column-name: COUNT_ING
+        type: Plain Text
+
+      heading: 
+        heading: Count Ing
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGREDIENT_CAS_NUMS =========================
+      id: 93778444694257817
+      identification: 
+        column-name: INGREDIENT_CAS_NUMS
+        type: Plain Text
+
+      heading: 
+        heading: Ingredient Cas Nums
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: KR_MPID =====================================
+      id: 93778579369257818
+      identification: 
+        column-name: KR_MPID
+        type: Plain Text
+
+      heading: 
+        heading: Kr Mpid
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: KR_SUB_CODES ================================
+      id: 93778644883257819
+      identification: 
+        column-name: KR_SUB_CODES
+        type: Plain Text
+
+      heading: 
+        heading: Kr Sub Codes
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Full product list
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Search WHO Drug =============================
+  id: 260190394442464766
+  identification: 
+    name: Search WHO Drug
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: WHO Drugs Tree # 95030786737025509
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: PRODUCTS LOOKUP WHO =========================
+  id: 260191047359464773
+  identification: 
+    name: PRODUCTS LOOKUP WHO
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: Function Body returning SQL Query
+    language: PL/SQL
+    pl/sql-function-body-returning-sql-query: |
+      RETURN
+      'SELECT /*+ NO_STATEMENT_QUEUING */ ' || CHR(13) || CHR(10) ||
+      '   F.DRUG_CODE AS SELECT_LINK, ' || CHR(13) || CHR(10) ||
+      '   F.DRUG_CODE, ' || CHR(13) || CHR(10) ||
+      '   F.MED_ID, ' || CHR(13) || CHR(10) ||
+      '   F.DRUG_RECORD_NUM, ' || CHR(13) || CHR(10) ||
+      '   F.SEQ_NUM1, ' || CHR(13) || CHR(10) ||
+      '   F.SEQ_NUM2, ' || CHR(13) || CHR(10) ||
+      '   F.SEQ_NUM3, ' || CHR(13) || CHR(10) ||
+      '   F.SEQ_NUM4, ' || CHR(13) || CHR(10) ||
+      '   F.GENERIC, ' || CHR(13) || CHR(10) ||
+      '   F.DRUG_NAME, ' || CHR(13) || CHR(10) ||
+      '   F.PREFERRED_NAME, ' || CHR(13) || CHR(10) ||
+      '   F.PHARM_FORM, ' || CHR(13) || CHR(10) ||
+      '   F.NAME_SPECIFIER, ' || CHR(13) || CHR(10) ||
+      '   F.MARKETING_AUTH_NUM, ' || CHR(13) || CHR(10) ||
+      '   F.MARKETING_AUTH_DATE, ' || CHR(13) || CHR(10) ||
+      '   F.MARKETING_AUTH_WITHDRAWAL_DATE, ' || CHR(13) || CHR(10) ||
+      '   F.COUNTRIES, ' || CHR(13) || CHR(10) ||
+      '   F.COMPANY, ' || CHR(13) || CHR(10) ||
+      '   F.MAH, ' || CHR(13) || CHR(10) ||
+      '   F.REFERENCE_CODE, ' || CHR(13) || CHR(10) ||
+      '   F.SOURCE_COUNTRY, ' || CHR(13) || CHR(10) ||
+      '   F.REFERENCE_YEAR, ' || CHR(13) || CHR(10) ||
+      '   F.PRODUCT_TYPE, ' || CHR(13) || CHR(10) ||
+      '   F.PRODUCT_GROUP, ' || CHR(13) || CHR(10) ||
+      '   F.CREATE_DATE, ' || CHR(13) || CHR(10) ||
+      '   F.DATE_CHANGED, ' || CHR(13) || CHR(10) ||
+      '   F.LANGUAGE_CODE, ' || CHR(13) || CHR(10) ||
+      '   F.INGREDIENT_NAMES, ' || CHR(13) || CHR(10) ||
+      '   F.INGREDIENT_TOKENS, ' || CHR(13) || CHR(10) ||
+      '   F.INGS, ' || CHR(13) || CHR(10) ||
+      '   F.INGS_STR, ' || CHR(13) || CHR(10) ||
+      '   F.INGS_PHF, ' || CHR(13) || CHR(10) ||
+      '   F.INGS_STR_PHF, ' || CHR(13) || CHR(10) ||
+      '   F.STR_ONLY, ' || CHR(13) || CHR(10) ||
+      '   F.COUNT_ING, ' || CHR(13) || CHR(10) ||
+      '   F.COUNT_PRODUCTS, ' || CHR(13) || CHR(10) ||
+      '   F.KR_MPID, ' || CHR(13) || CHR(10) ||
+      '   F.KR_SUBSTANCE_CODE, ' || CHR(13) || CHR(10) ||
+      '   F.ATC_NAMES, ' || CHR(13) || CHR(10) ||
+      '   F.STRENGTH_TEXT, ' || CHR(13) || CHR(10) ||
+      '   F.LAST_MODIFIED_DATE ' || CHR(13) || CHR(10) ||
+      'FROM WHODD_C_FULL F ' || CHR(13) || CHR(10) ||
+      'WHERE (1=1) ' || CHR(13) || CHR(10) ||
+      'AND NVL(F.LANGUAGE_CODE, q''[' || NVL(:P736_LANGUAGE_FILTER, 'EN') || ']'') = q''[' || NVL(:P736_LANGUAGE_FILTER, 'EN') || ']'' ' || CHR(13) || CHR(10) ||
+      CASE WHEN :P736_PRODUCT_NAME_FILTER_WHO IS NOT NULL THEN
+         CASE WHEN TO_NUMBER(:P736_CHK_EXACT_MATCH) = 1 THEN
+            'AND F.DRUG_NAME = q''[' || UPPER(:P736_PRODUCT_NAME_FILTER_WHO) || ']'' ' || CHR(13) || CHR(10)
+         ELSE
+            'AND CONTAINS(F.DRUG_NAME, q''[' || :P736_PRODUCT_NAME_FILTER_WHO || ']'') > 0 ' || CHR(13) || CHR(10)
+         END
+      END ||
+      CASE WHEN :P736_DRUG_NAME_BEGINS IS NOT NULL THEN
+          'AND F.PREFERRED_NAME LIKE q''[' || :P736_DRUG_NAME_BEGINS || '%' || ']'' ' || CHR(13) || CHR(10)
+      END ||
+      CASE WHEN (TO_NUMBER(:P736_CHK_EXPAND) = 1) AND (:P736_INGREDIENTS_FILTER IS NOT NULL) THEN
+         'AND DRUG_RECORD_NUM IN ' || CHR(13) || CHR(10) ||
+         '( ' || CHR(13) || CHR(10) ||
+         '   SELECT /*+ NO_STATEMENT_QUEUING */ DISTINCT DRN.DRUG_RECORD_NUM ' || CHR(13) || CHR(10) ||
+         '   FROM   WHODD_C_FULL DRN ' || CHR(13) || CHR(10) ||
+         '   WHERE  CONTAINS(DRN.INGREDIENT_TOKENS, q''[' || :P736_INGREDIENTS_FILTER || ']'') > 0  ' || CHR(13) || CHR(10) ||
+         ') ' || CHR(13) || CHR(10)
+      ELSE
+          CASE WHEN :P736_INGREDIENTS_FILTER IS NOT NULL THEN
+             'AND CONTAINS(F.INGREDIENT_TOKENS, q''[' || :P736_INGREDIENTS_FILTER || ']'') > 0 ' || CHR(13) || CHR(10)
+          END
+      END ||
+      CASE WHEN TO_NUMBER(:P736_CHK_PREFERRED) = 1 THEN
+         'AND F.SEQ_NUM2 = ''001'' ' || CHR(13) || CHR(10)
+      END ||
+      CASE WHEN TO_NUMBER(:P736_CHK_UMBRELLA) = 1 THEN
+         --'AND F.SEQ_NUM1 = ''01'' ' || CHR(13) || CHR(10)
+         'AND F.DRUG_RECORD_NUM LIKE ''9%'' ' || CHR(13) || CHR(10)   -- DL: Someone said Umbrella records begin with a 9, and looking at the data it seems true.
+      END ||
+      CASE WHEN :P736_SELECTED_DRUG_CODE IS NOT NULL THEN
+         'AND F.DRUG_CODE LIKE q''[' || :P736_SELECTED_DRUG_CODE || ']'' || ''%''' || CHR(13) || CHR(10)
+      END ||
+      CASE WHEN :P736_DRUG_CODE_FILTER IS NOT NULL THEN
+         'AND F.DRUG_CODE_SEARCH LIKE REPLACE(q''[' || :P736_DRUG_CODE_FILTER || '%' || ']'', '' '', '''') ' || CHR(13) || CHR(10)
+      END ||
+      CASE WHEN :P736_COUNTRY_FILTER IS NOT NULL THEN
+         'AND CONTAINS(F.COUNTRIES, q''[' || :P736_COUNTRY_FILTER || ']'') > 0 ' || CHR(13) || CHR(10)
+      END ||
+      CASE WHEN :P736_PRODUCT_TYPE_FILTER_WHO IS NOT NULL THEN
+         'AND TO_NUMBER(F.PRODUCT_TYPE) = ' || :P736_PRODUCT_TYPE_FILTER_WHO || ' ' || CHR(13) || CHR(10)
+      END;
+    page-items-to-submit: 
+    - P736_LANGUAGE_FILTER
+    - P736_PRODUCT_NAME_FILTER_WHO
+    - P736_ATC_NAME_FILTER
+    - P736_PRODUCT_TYPE_FILTER_WHO
+    - P736_CHK_EXACT_MATCH
+    - P736_CHK_PREFERRED
+    - P736_CHK_UMBRELLA
+    - P736_INGREDIENTS_FILTER
+    - P736_DRUG_CODE_FILTER
+    - P736_COUNTRY_FILTER
+    - P736_CHK_EXPAND
+    - P736_SELECTED_DRUG_CODE
+    - P736_SELECTED_DRUG_NAME
+    - P736_SELECTED_ATC_CODE
+    - P736_DRUG_NAME_BEGINS
+    optimizer-hint: NO_STATEMENT_QUEUING
+
+  layout: 
+    sequence: 10
+    parent-region: WHO Drug Dictionary aggregated results # 89132896014304230
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form--leftLabels
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 260191158393464774
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 10000
+
+    messages: 
+      when-no-data-found: No results found.
+      when-more-data-found: More records found.
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+      maximum-rows-per-page: 50
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: false
+      highlight: false
+      compute: false
+      aggregate: false
+      chart: false
+      group-by: false
+      pivot: false
+      flashback: false
+      save-report: true
+      save-public-report: true
+      save-public-report-authorization: MODEL.LOV.MUST_NOT_BE_PUBLIC_USER
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    advanced: 
+      oracle-text-index-column: DRUG_NAME
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 260234878015536363
+      identification: 
+        name: Primary Report
+        alias: 917999
+
+    columns: 
+    - # ====== Column: INGS ========================================
+      id: 68703321207176322
+      identification: 
+        column-name: INGS
+        type: Plain Text
+
+      heading: 
+        heading: Ings
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGS_STR ====================================
+      id: 68703468733176323
+      identification: 
+        column-name: INGS_STR
+        type: Plain Text
+
+      heading: 
+        heading: Ings Str
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGS_PHF ====================================
+      id: 68703564608176324
+      identification: 
+        column-name: INGS_PHF
+        type: Plain Text
+
+      heading: 
+        heading: Ings Phf
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGS_STR_PHF ================================
+      id: 68703676561176325
+      identification: 
+        column-name: INGS_STR_PHF
+        type: Plain Text
+
+      heading: 
+        heading: Ings Str Phf
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STR_ONLY ====================================
+      id: 68703783617176326
+      identification: 
+        column-name: STR_ONLY
+        type: Plain Text
+
+      heading: 
+        heading: Str Only
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MED_ID ======================================
+      id: 87625602596219549
+      identification: 
+        column-name: MED_ID
+        type: Plain Text
+
+      heading: 
+        heading: Med Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_RECORD_NUM =============================
+      id: 87625986062219550
+      identification: 
+        column-name: DRUG_RECORD_NUM
+        type: Plain Text
+
+      heading: 
+        heading: Drug Record Num
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GENERIC =====================================
+      id: 87626387704219550
+      identification: 
+        column-name: GENERIC
+        type: Plain Text
+
+      heading: 
+        heading: Generic
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_NAME ===================================
+      id: 87626816306219551
+      identification: 
+        column-name: DRUG_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Drug Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME_SPECIFIER ==============================
+      id: 87627196866219551
+      identification: 
+        column-name: NAME_SPECIFIER
+        type: Plain Text
+
+      heading: 
+        heading: Name Specifier
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_TYPE ================================
+      id: 87627605259219552
+      identification: 
+        column-name: PRODUCT_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Product Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGREDIENT_NAMES ============================
+      id: 87627973772219552
+      identification: 
+        column-name: INGREDIENT_NAMES
+        type: Plain Text
+
+      heading: 
+        heading: Ingredient Names
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ATC_NAMES ===================================
+      id: 87628355455219553
+      identification: 
+        column-name: ATC_NAMES
+        type: Plain Text
+
+      heading: 
+        heading: Atc Names
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MAH =========================================
+      id: 87628794192219553
+      identification: 
+        column-name: MAH
+        type: Plain Text
+
+      heading: 
+        heading: MAH
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PREFERRED_NAME ==============================
+      id: 87629122730219553
+      identification: 
+        column-name: PREFERRED_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Preferred Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PHARM_FORM ==================================
+      id: 87629615138219554
+      identification: 
+        column-name: PHARM_FORM
+        type: Plain Text
+
+      heading: 
+        heading: Pharm Form
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRIES ===================================
+      id: 87630004139219554
+      identification: 
+        column-name: COUNTRIES
+        type: Plain Text
+
+      heading: 
+        heading: Countries
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DRUG_CODE ===================================
+      id: 87630396708219554
+      identification: 
+        column-name: DRUG_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Drug Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STRENGTH_TEXT ===============================
+      id: 87630741966219555
+      identification: 
+        column-name: STRENGTH_TEXT
+        type: Plain Text
+
+      heading: 
+        heading: Strength Text
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM1 ====================================
+      id: 87631172126219555
+      identification: 
+        column-name: SEQ_NUM1
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num1
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM2 ====================================
+      id: 87631519491219555
+      identification: 
+        column-name: SEQ_NUM2
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num2
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM3 ====================================
+      id: 87631998555219556
+      identification: 
+        column-name: SEQ_NUM3
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num3
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ_NUM4 ====================================
+      id: 87632358549219556
+      identification: 
+        column-name: SEQ_NUM4
+        type: Plain Text
+
+      heading: 
+        heading: Seq Num4
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MARKETING_AUTH_NUM ==========================
+      id: 87632758693219557
+      identification: 
+        column-name: MARKETING_AUTH_NUM
+        type: Plain Text
+
+      heading: 
+        heading: Marketing Auth Num
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MARKETING_AUTH_DATE =========================
+      id: 87633143863219557
+      identification: 
+        column-name: MARKETING_AUTH_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Marketing Auth Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MARKETING_AUTH_WITHDRAWAL_DATE ==============
+      id: 87633602183219558
+      identification: 
+        column-name: MARKETING_AUTH_WITHDRAWAL_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Marketing Auth Withdrawal Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANY =====================================
+      id: 87633970536219559
+      identification: 
+        column-name: COMPANY
+        type: Plain Text
+
+      heading: 
+        heading: Company
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REFERENCE_CODE ==============================
+      id: 87634358165219560
+      identification: 
+        column-name: REFERENCE_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Reference Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE_COUNTRY ==============================
+      id: 87634744786219560
+      identification: 
+        column-name: SOURCE_COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Source Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REFERENCE_YEAR ==============================
+      id: 87635140951219561
+      identification: 
+        column-name: REFERENCE_YEAR
+        type: Plain Text
+
+      heading: 
+        heading: Reference Year
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_GROUP ===============================
+      id: 87635580529219562
+      identification: 
+        column-name: PRODUCT_GROUP
+        type: Plain Text
+
+      heading: 
+        heading: Product Group
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CREATE_DATE =================================
+      id: 87635988702219562
+      identification: 
+        column-name: CREATE_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Create Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DATE_CHANGED ================================
+      id: 87636355873219563
+      identification: 
+        column-name: DATE_CHANGED
+        type: Plain Text
+
+      heading: 
+        heading: Date Changed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LANGUAGE_CODE ===============================
+      id: 87636784301219563
+      identification: 
+        column-name: LANGUAGE_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Language Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_MODIFIED_DATE ==========================
+      id: 87637150161219564
+      identification: 
+        column-name: LAST_MODIFIED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Modified Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_LINK =================================
+      id: 87637596796219565
+      identification: 
+        column-name: SELECT_LINK
+        type: Link
+
+      heading: 
+        heading: Selector
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:731:&SESSION.::&DEBUG.::P731_SELECTED_DRUG_CODE,P731_SELECTED_DRUG_NAME,P731_PRODUCT_NAME_FILTER_WHO,P731_INGREDIENTS_FILTER,P731_DRUG_CODE_FILTER,P731_COUNTRY_FILTER,P731_PRODUCT_TYPE_FILTER_WHO,P731_CHK_EXACT_MATCH,P731_CHK_PREFERRED,P731_CHK_UMBRELLA,P731_CHK_EXPAND,P731_ATC_NAME_FILTER:\#DRUG_CODE#\,\#DRUG_NAME#\,\&P731_PRODUCT_NAME_FILTER_WHO.\,\&P731_INGREDIENTS_FILTER.\,\&P731_DRUG_CODE_FILTER.\,\&P731_COUNTRY_FILTER.\,\&P731_PRODUCT_TYPE_FILTER_WHO.\,\&P731_CHK_EXACT_MATCH.\,\&P731_CHK_PREFERRED.\,\&P731_CHK_UMBRELLA.\,\&P731_CHK_EXPAND.\,\&P731_ATC_NAME_FILTER.\'
+          page: 731 # WHO Drug Dictionary by ATC
+          values: 
+            p731_selected_drug_code: '#DRUG_CODE#'
+            p731_selected_drug_name: '#DRUG_NAME#'
+            p731_product_name_filter_who: '&P731_PRODUCT_NAME_FILTER_WHO.'
+            p731_ingredients_filter: '&P731_INGREDIENTS_FILTER.'
+            p731_drug_code_filter: '&P731_DRUG_CODE_FILTER.'
+            p731_country_filter: '&P731_COUNTRY_FILTER.'
+            p731_product_type_filter_who: '&P731_PRODUCT_TYPE_FILTER_WHO.'
+            p731_chk_exact_match: '&P731_CHK_EXACT_MATCH.'
+            p731_chk_preferred: '&P731_CHK_PREFERRED.'
+            p731_chk_umbrella: '&P731_CHK_UMBRELLA.'
+            p731_chk_expand: '&P731_CHK_EXPAND.'
+            p731_atc_name_filter: '&P731_ATC_NAME_FILTER.'
+
+        link-text: <span class="btn btn-success">Select</span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INGREDIENT_TOKENS ===========================
+      id: 89133819794304240
+      identification: 
+        column-name: INGREDIENT_TOKENS
+        type: Plain Text
+
+      heading: 
+        heading: Ingredient Tokens
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNT_ING ===================================
+      id: 89133996306304241
+      identification: 
+        column-name: COUNT_ING
+        type: Plain Text
+
+      heading: 
+        heading: Count Ing
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNT_PRODUCTS ==============================
+      id: 89134062909304242
+      identification: 
+        column-name: COUNT_PRODUCTS
+        type: Plain Text
+
+      heading: 
+        heading: Count Products
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: KR_MPID =====================================
+      id: 89134153771304243
+      identification: 
+        column-name: KR_MPID
+        type: Plain Text
+
+      heading: 
+        heading: Kr Mpid
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: KR_SUBSTANCE_CODE ===========================
+      id: 89134246095304244
+      identification: 
+        column-name: KR_SUBSTANCE_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Kr Substance Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: PRODUCTS LOOKUP WHO
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Selected Product ============================
+  id: 324475635225822745
+  identification: 
+    name: Selected Product
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: WHO Drugs Tree # 95030786737025509
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P736_SELECTED_DRUG_NAME
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 524415004585627831
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: WHO Drugs Tree # 95030786737025509
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tabs menu ===================================
+  id: 578309735906738839
+  identification: 
+    name: Tabs menu
+    type: List
+
+  source: 
+    list: WHO_Browser_Tab_List # 67820003978069749
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - t-TabsRegion-mod--simple
+    - t-TabsRegion-mod--large
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      list-template: Tabs
+      template-options: 
+      - '#DEFAULT#'
+      - t-Tabs--simple
+
+page-items: 
+- # ====== Page Item: P736_SHOW_THIS_TAB =======================
+  id: 66992035627381347
+  identification: 
+    name: P736_SHOW_THIS_TAB
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 140
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_SELECTED_ATC_CODE ===================
+  id: 86034820245489064
+  identification: 
+    name: P736_SELECTED_ATC_CODE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 100
+    region: Product filter # 151395372711248032
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_DRUG_NAME_BEGINS ====================
+  id: 86035391374489070
+  identification: 
+    name: P736_DRUG_NAME_BEGINS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 110
+    region: Product filter # 151395372711248032
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_SELECTED_DRUG_TITLE =================
+  id: 86053239150489110
+  identification: 
+    name: P736_SELECTED_DRUG_TITLE
+    type: Display Only
+
+  label: 
+    label: Selected ATC Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: P736_SELECTED_DRUG_TITLE_REGION # 86025412802489030
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Label Heading
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_PRODUCT_NAME_FILTER_WHO =============
+  id: 87615220662219532
+  identification: 
+    name: P736_PRODUCT_NAME_FILTER_WHO
+    type: Text Field with autocomplete
+
+  label: 
+    label: Product Name contains
+    alignment: Left
+
+  settings: 
+    fetch-on-type: true
+    use-cache: true
+    maximum-values-in-list: 7
+
+  search: 
+    match-type: Exact & Ignore Case
+    minimum-characters: 3
+
+  layout: 
+    sequence: 10
+    region: Search WHO Drug # 260190394442464766
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+    - margin-left-sm
+    - margin-right-sm
+    icon: fa-audio-description
+    width: 4000
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT UPPER(DRUG_NAME) AS DRUG_NAME
+      FROM   WHODD_C_FULL
+      --WHERE  LANGUAGE_CODE='EN'
+      ORDER BY DRUG_NAME;
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Item
+    item: ':DIC_SEARCH_TERM'
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: |
+      Searches whole words by default.<br/>
+      Use % for begins/ends/contains.<br/>
+      Use | for either/or.<br/>
+      Use ! for sounds like.<br/>
+      
+    help-text: |
+      Searches whole words by default.<br/>
+      ACETYL% searches for words beginning with ACETYL.<br/>
+      %HYDROCHLORIDE searches for words ending HYDROCHLORIDE.<br/>
+      IBUPROFEN|ASPRIN searches for either IBUPROFEN and/or ASPRIN.<br/>
+      !CAFFEINE searches for words which sound like CAFFEINE.<br/>
+
+- # ====== Page Item: P736_ATC_NAME_FILTER =====================
+  id: 87616158905219541
+  identification: 
+    name: P736_ATC_NAME_FILTER
+    type: Text Field with autocomplete
+
+  label: 
+    label: '   ATC code/name contains'
+    alignment: Left
+
+  settings: 
+    fetch-on-type: true
+    use-cache: true
+    maximum-values-in-list: 7
+
+  search: 
+    match-type: Contains & Ignore Case
+    minimum-characters: 3
+
+  layout: 
+    sequence: 20
+    region: Search WHO Drug # 260190394442464766
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+    - margin-left-sm
+    - margin-right-sm
+    icon: fa-pyramid-chart
+    width: 4000
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT ATC_CODE || ', ' || ATC_TEXT AS ATC
+      FROM   WHODD_C_ATC
+      WHERE  LANGUAGE_CODE='EN'
+      ORDER BY ATC_CODE || ', ' || ATC_TEXT;
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: |
+      Searches whole words by default.<br/>
+      Use % for begins/ends/contains.<br/>
+      Use | for either/or.<br/>
+      Use ! for sounds like.<br/>
+      
+    help-text: |
+      Searches whole words by default.<br/>
+      ACETYL% searches for words beginning with ACETYL.<br/>
+      %HYDROCHLORIDE searches for words ending HYDROCHLORIDE.<br/>
+      IBUPROFEN|ASPRIN searches for either IBUPROFEN and/or ASPRIN.<br/>
+      !CAFFEINE searches for words which sound like CAFFEINE.<br/>
+
+- # ====== Page Item: P736_INGREDIENTS_FILTER ==================
+  id: 87632645135219588
+  identification: 
+    name: P736_INGREDIENTS_FILTER
+    type: Popup LOV
+
+  label: 
+    label: '   Active Ingredients'
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: Delimited List
+    separator: '&'
+
+  layout: 
+    sequence: 10
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 1
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - margin-left-sm
+    - margin-right-sm
+    icon: fa-flask
+    width: 4000
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT SUBSTANCE_NAME AS A, 'S' || SUBSTANCE_ID AS B
+      FROM   WHODD_C_SUBSTANCE S
+      WHERE  LANGUAGE_CODE='EN'
+      ORDER BY SUBSTANCE_NAME;
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Any
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Containing Active Ingredient(s)
+
+- # ====== Page Item: P736_DRUG_CODE_FILTER ====================
+  id: 87632965080219589
+  identification: 
+    name: P736_DRUG_CODE_FILTER
+    type: Text Field
+
+  label: 
+    label: Drug Code
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: Upper
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 20
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 5
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+    - margin-left-sm
+    - margin-right-sm
+    icon: fa-barcode
+    width: 4000
+
+  validation: 
+    value-required: false
+    maximum-length: 20
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Drug Code begins
+
+- # ====== Page Item: P736_PRODUCT_TYPE_FILTER_WHO =============
+  id: 87633442015219590
+  identification: 
+    name: P736_PRODUCT_TYPE_FILTER_WHO
+    type: Popup LOV
+
+  label: 
+    label: Product Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 10
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+    - margin-left-sm
+    - margin-right-sm
+    icon: fa-syringe
+    width: 4000
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LK_MPD_PRODUCT_TYPE_NAME A, LK_MPD_PRODUCT_TYPE_ID B
+      FROM   HALO.VW_LK_MPD_PRODUCT_TYPE
+      ORDER BY LK_MPD_PRODUCT_TYPE_ID;
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Any
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Filter by Medicines / Devices etc
+
+- # ====== Page Item: P736_COUNTRY_FILTER ======================
+  id: 87633849153219590
+  identification: 
+    name: P736_COUNTRY_FILTER
+    type: Popup LOV
+
+  label: 
+    label: Country
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: 3
+
+  multiple-values: 
+    type: Delimited List
+    separator: ','
+
+  layout: 
+    sequence: 50
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 7
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+    - margin-left-sm
+    - margin-right-sm
+    icon: fa-flag
+    width: 4000
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT UPPER(COUNTRY_NAME) AS COUNTRY_NAME
+      FROM   WHODD_C_COUNTRIES
+      WHERE  LANGUAGE_CODE='EN'
+      ORDER BY UPPER(COUNTRY_NAME);
+    display-extra-values: false
+    display-null-value: true
+    null-display-value: Any
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Filter by Country
+
+- # ====== Page Item: P736_CHK_EXACT_MATCH =====================
+  id: 87634193918219590
+  identification: 
+    name: P736_CHK_EXACT_MATCH
+    type: Checkbox
+
+  label: 
+    label: Exact match only
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 60
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_CHK_PREFERRED =======================
+  id: 87634591601219591
+  identification: 
+    name: P736_CHK_PREFERRED
+    type: Checkbox
+
+  label: 
+    label: Preferred / Generic term only
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 70
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_CHK_UMBRELLA ========================
+  id: 87634973032219591
+  identification: 
+    name: P736_CHK_UMBRELLA
+    type: Checkbox
+
+  label: 
+    label: Umbrella records only
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 80
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_CHK_EXPAND ==========================
+  id: 87635395713219591
+  identification: 
+    name: P736_CHK_EXPAND
+    type: Checkbox
+
+  label: 
+    label: Expand to base and salts
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 90
+    region: Product filter # 151395372711248032
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_ID ==================================
+  id: 87643489874219602
+  identification: 
+    name: P736_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_RETURN_PAGE =========================
+  id: 87643963533219603
+  identification: 
+    name: P736_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_TABLE ===============================
+  id: 87644350571219603
+  identification: 
+    name: P736_TABLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_MASTER_TITLE ========================
+  id: 87644768012219603
+  identification: 
+    name: P736_MASTER_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_COLUMN ==============================
+  id: 87645127367219603
+  identification: 
+    name: P736_COLUMN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_SELECTED_DRUG_CODE ==================
+  id: 87645315864219606
+  identification: 
+    name: P736_SELECTED_DRUG_CODE
+    type: Display Only
+
+  label: 
+    label: Selected Drug Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Selected Product # 324475635225822745
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_VERSION_COLUMN ======================
+  id: 87645519118219604
+  identification: 
+    name: P736_VERSION_COLUMN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_SELECTED_DRUG_NAME ==================
+  id: 87645740657219606
+  identification: 
+    name: P736_SELECTED_DRUG_NAME
+    type: Display Only
+
+  label: 
+    label: Selected Drug Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Selected Product # 324475635225822745
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  comments: 
+    comments: HALO_CODE
+
+- # ====== Page Item: P736_RETURN_SELECTED_ITEM ================
+  id: 87645919756219604
+  identification: 
+    name: P736_RETURN_SELECTED_ITEM
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_SHOWSELECTOR ========================
+  id: 87646290298219604
+  identification: 
+    name: P736_SHOWSELECTOR
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Button_region # 524415004585627831
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_VERSION =============================
+  id: 93349070854836764
+  identification: 
+    name: P736_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: false
+    send-on-page-submit: false
+
+  layout: 
+    sequence: 130
+    region: Button_region # 524415004585627831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 9
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P736_LANGUAGE_FILTER =====================
+  id: 93349346113847256
+  identification: 
+    name: P736_LANGUAGE_FILTER
+    type: Select List
+
+  label: 
+    label: Language
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 120
+    region: Button_region # 524415004585627831
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 7
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--stretchInputs
+    icon: fa-pyramid-chart
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LK.A, LK.B
+      FROM   LK_LANGUAGE_ISO2 LK
+      WHERE EXISTS
+      (
+         SELECT 1
+         FROM  WHODD_C_PROD_TYPE W
+         WHERE W.LANGUAGE_CODE = LK.B
+      );
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 21195402760240938
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Select and close
+
+  layout: 
+    sequence: 100
+    region: Button_region # 524415004585627831
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 2
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-check
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P736_SELECTED_DRUG_NAME
+
+- # ====== Button: GOBACK ======================================
+  id: 21195790989240939
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 110
+    region: Button_region # 524415004585627831
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Never
+
+- # ====== Button: P736_CLOSE ==================================
+  id: 21196120029240939
+  identification: 
+    button-name: P736_CLOSE
+    label: Close
+
+  layout: 
+    sequence: 140
+    region: Button_region # 524415004585627831
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 12
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--stretch
+    - t-Button--gapTop
+    icon: fa-times
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: P736_CLEAR_SELECTED =========================
+  id: 21200278723240946
+  identification: 
+    button-name: P736_CLEAR_SELECTED
+    label: Clear
+
+  layout: 
+    sequence: 40
+    region: Selected Product # 324475635225822745
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 12
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--stretch
+    - t-Button--padLeft
+    - t-Button--padRight
+    - t-Button--gapTop
+    icon: fa-eraser
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: P736_SEARCH_WHO =============================
+  id: 21201614252240948
+  identification: 
+    button-name: P736_SEARCH_WHO
+    label: Search
+
+  layout: 
+    sequence: 30
+    region: Search WHO Drug # 260190394442464766
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 10
+    new-column: true
+    column-span: 2
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--stretch
+    - t-Button--gapLeft
+    - t-Button--padRight
+    - t-Button--gapTop
+    icon: fa-search
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: P736_CLEAR ==================================
+  id: 21202030496240948
+  identification: 
+    button-name: P736_CLEAR
+    label: Clear
+
+  layout: 
+    sequence: 40
+    region: Search WHO Drug # 260190394442464766
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 12
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--iconLeft
+    - t-Button--stretch
+    - t-Button--padLeft
+    - t-Button--padRight
+    - t-Button--gapTop
+    icon: fa-eraser
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: P736_CLOSE_CLICK ====================
+  id: 21238130514241022
+  identification: 
+    name: P736_CLOSE_CLICK
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: P736_CLOSE # 21196120029240939
+
+  actions: 
+  - # ====== Action: P736_CLOSE_CLICK_ACTION =====================
+    id: 21238642556241023
+    identification: 
+      name: P736_CLOSE_CLICK_ACTION
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: P736_CLOSE_CLICK # 21238130514241022
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Select (P640) =======================
+  id: 21239083610241023
+  identification: 
+    name: Select (P640)
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 21195402760240938
+
+  server-side-condition: 
+    type: Item = Value
+    item: P736_RETURN_SELECTED_ITEM
+    value: P640
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 21239582805241023
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        opener.apex.item("P640_MPID_TARGET_OVERRIDE").setValue($v("P736_SELECTED_DRUG_CODE"));
+        opener.apex.item("P640_DRUG_NAME_OVERRIDE").setValue($v("P736_SELECTED_DRUG_NAME"));
+        opener.apex.item("P640_TRIGGER_SUBMIT").setValue(1);
+        apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: Select (P640) # 21239083610241023
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Select (P242) =======================
+  id: 21239918035241023
+  identification: 
+    name: Select (P242)
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 21195402760240938
+
+  server-side-condition: 
+    type: Item = Value
+    item: P736_RETURN_SELECTED_ITEM
+    value: P242
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 21240450419241024
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        opener.apex.item("P242_PRODUCT_NAME_OVERRIDE").setValue($v("P736_SELECTED_DRUG_NAME"))
+        opener.apex.item("P242_DEVID_TARGET_OVERRIDE").setValue($v("P736_SELECTED_DRUG_CODE"))
+        opener.apex.item("P242_TRIGGER_SUBMIT").setValue(1);
+        apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: Select (P242) # 21239918035241023
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Select (P669) =======================
+  id: 21240860709241024
+  identification: 
+    name: Select (P669)
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 21195402760240938
+
+  server-side-condition: 
+    type: Item = Value
+    item: P736_RETURN_SELECTED_ITEM
+    value: P669
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 21241335202241024
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        opener.apex.item("P669_DRUG_NAME_OVERRIDE").setValue($v("P736_SELECTED_DRUG_NAME"))
+        opener.apex.item("P669_MPID_TARGET_OVERRIDE").setValue($v("P736_SELECTED_DRUG_CODE"))
+        opener.apex.item("P669_TRIGGER_SUBMIT").setValue(1);
+        apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: Select (P669) # 21240860709241024
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Select (P678) =======================
+  id: 21241741959241024
+  identification: 
+    name: Select (P678)
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 21195402760240938
+
+  server-side-condition: 
+    type: Item = Value
+    item: P736_RETURN_SELECTED_ITEM
+    value: P678
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 21242261145241025
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        opener.apex.item("P678_DRUG_NAME_OVERRIDE").setValue($v("P736_SELECTED_DRUG_NAME"))
+        opener.apex.item("P678_MPID_TARGET_OVERRIDE").setValue($v("P736_SELECTED_DRUG_CODE"))
+        opener.apex.item("P678_TRIGGER_SUBMIT").setValue(1);
+        apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: Select (P678) # 21241741959241024
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Select (P705) =======================
+  id: 21242655445241025
+  identification: 
+    name: Select (P705)
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 21195402760240938
+
+  server-side-condition: 
+    type: Item = Value
+    item: P736_RETURN_SELECTED_ITEM
+    value: P705
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 21243116509241025
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        opener.apex.item("P705_CODED_NAME").setValue($v("P736_SELECTED_DRUG_NAME"))
+        opener.apex.item("P705_CODED_HALO_CODE").setValue($v("P736_SELECTED_DRUG_CODE"))
+        opener.apex.item("P705_TRIGGER_SUBMIT").setValue(1);
+        apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: Select (P705) # 21242655445241025
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Select (P708) =======================
+  id: 21243586736241025
+  identification: 
+    name: Select (P708)
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 21195402760240938
+
+  server-side-condition: 
+    type: Item = Value
+    item: P736_RETURN_SELECTED_ITEM
+    value: P708
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 21244093936241026
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        opener.apex.item("P708_CODED_NAME").setValue($v("P736_SELECTED_DRUG_NAME"))
+        opener.apex.item("P708_CODED_HALO_CODE").setValue($v("P736_SELECTED_DRUG_CODE"))
+        opener.apex.item("P708_TRIGGER_SUBMIT").setValue(1);
+        apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: Select (P708) # 21243586736241025
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Selected ============================
+  id: 21244460125241026
+  identification: 
+    name: Selected
+
+  execution: 
+    sequence: 90
+    event-scope: Dynamic
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item is not null
+    item: P736_SELECTED_DRUG_NAME
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P736_SELECTED_DRUG_NAME
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 21244953793241027
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Button
+      button: SAVE_CONTINUE # 21195402760240938
+
+    execution: 
+      sequence: 10
+      event: Selected # 21244460125241026
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 21245436378241027
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Button
+      button: SAVE_CONTINUE # 21195402760240938
+
+    execution: 
+      sequence: 10
+      event: Selected # 21244460125241026
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+  - # ====== Action: Show ========================================
+    id: 21245945423241028
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Region
+      region: Selected Product # 324475635225822745
+
+    execution: 
+      sequence: 20
+      event: Selected # 21244460125241026
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 21246471908241028
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Region
+      region: Selected Product # 324475635225822745
+
+    execution: 
+      sequence: 20
+      event: Selected # 21244460125241026
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: refresh products ====================
+  id: 21247233561241029
+  identification: 
+    name: refresh products
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+- # ====== Dynamic Action: refresh products who ================
+  id: 21247658977241029
+  identification: 
+    name: refresh products who
+
+  execution: 
+    sequence: 120
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 21248182405241029
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 10
+      event: refresh products who # 21247658977241029
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Search WHO ==========================
+  id: 21248526034241029
+  identification: 
+    name: Search WHO
+
+  execution: 
+    sequence: 140
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: P736_SEARCH_WHO # 21201614252240948
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 21249021541241030
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 10
+      event: Search WHO # 21248526034241029
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Refresh_LoseFocus ===================
+  id: 21249447470241030
+  identification: 
+    name: Refresh_LoseFocus
+
+  execution: 
+    sequence: 150
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Lose Focus
+    selection-type: Item(s)
+    item(s): 
+    - P736_PRODUCT_NAME_FILTER_WHO
+    - P736_ATC_NAME_FILTER
+    - P736_DRUG_CODE_FILTER
+
+  actions: 
+  - # ====== Action: Refresh_LoseFocus_Action ====================
+    id: 21249911773241030
+    identification: 
+      name: Refresh_LoseFocus_Action
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 10
+      event: Refresh_LoseFocus # 21249447470241030
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: P736_CLEAR_CLICK ====================
+  id: 21250373119241030
+  identification: 
+    name: P736_CLEAR_CLICK
+
+  execution: 
+    sequence: 160
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: P736_CLEAR # 21202030496240948
+
+  actions: 
+  - # ====== Action: P736_DRUG_NAME_BEGINS_CHANGE_ACTION3 ========
+    id: 21250853024241031
+    identification: 
+      name: P736_DRUG_NAME_BEGINS_CHANGE_ACTION3
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: ALPHABET_STRIP # 86024815291489024
+
+    execution: 
+      sequence: 60
+      event: P736_CLEAR_CLICK # 21250373119241030
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_CLEAR_CLICK_ACTION3 ====================
+    id: 21251352002241031
+    identification: 
+      name: P736_CLEAR_CLICK_ACTION3
+      action: Hide
+
+    affected-elements: 
+      selection-type: Region
+      region: WHO Drug Dictionary unique drug records # 89132917558304231
+
+    execution: 
+      sequence: 40
+      event: P736_CLEAR_CLICK # 21250373119241030
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_DRUG_NAME_BEGINS_CHANGE_ACTION2 ========
+    id: 21251889014241031
+    identification: 
+      name: P736_DRUG_NAME_BEGINS_CHANGE_ACTION2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Full product list # 152905376143069961
+
+    execution: 
+      sequence: 50
+      event: P736_CLEAR_CLICK # 21250373119241030
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_CLEAR_CLICK_SUPRESSION =================
+    id: 21252387139241032
+    identification: 
+      name: P736_CLEAR_CLICK_SUPRESSION
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        :P736_PRODUCT_NAME_FILTER_WHO := NULL;
+        :P736_ATC_NAME_FILTER := NULL;
+        :P736_INGREDIENTS_FILTER := NULL;
+        :P736_DRUG_NAME_BEGINS := NULL;
+        :P736_SELECTED_ATC_CODE := NULL;
+        :P736_DRUG_NAME_BEGINS := NULL;
+        :P736_CHK_EXACT_MATCH := NULL;
+        :P736_CHK_PREFERRED := NULL;
+        :P736_CHK_UMBRELLA := NULL;
+        :P736_CHK_EXPAND := NULL;
+      items-to-return: 
+      - P736_PRODUCT_NAME_FILTER_WHO
+      - P736_ATC_NAME_FILTER
+      - P736_INGREDIENTS_FILTER
+      - P736_DRUG_NAME_BEGINS
+      - P736_SELECTED_ATC_CODE
+      - P736_DRUG_NAME_BEGINS
+      - P736_CHK_EXACT_MATCH
+      - P736_CHK_PREFERRED
+      - P736_CHK_UMBRELLA
+      - P736_CHK_EXPAND
+      - P736_SELECTED_DRUG_TITLE
+      suppress-change-event: true
+
+    execution: 
+      sequence: 20
+      event: P736_CLEAR_CLICK # 21250373119241030
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: P736_CLEAR_CLICK_ACTION2 ====================
+    id: 21252850754241033
+    identification: 
+      name: P736_CLEAR_CLICK_ACTION2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 30
+      event: P736_CLEAR_CLICK # 21250373119241030
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Refresh_Change ======================
+  id: 21253203936241033
+  identification: 
+    name: Refresh_Change
+
+  execution: 
+    sequence: 170
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P736_PRODUCT_TYPE_FILTER_WHO
+    - P736_INGREDIENTS_FILTER
+    - P736_CHK_EXACT_MATCH
+    - P736_CHK_PREFERRED
+    - P736_CHK_UMBRELLA
+    - P736_COUNTRY_FILTER
+    - P736_CHK_EXPAND
+
+  actions: 
+  - # ====== Action: Refresh_Change_Action =======================
+    id: 21253720650241034
+    identification: 
+      name: Refresh_Change_Action
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 10
+      event: Refresh_Change # 21253203936241033
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: P736_DRUG_NAME_BEGINS_CHANGE ========
+  id: 21255564901241035
+  identification: 
+    name: P736_DRUG_NAME_BEGINS_CHANGE
+
+  execution: 
+    sequence: 190
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P736_DRUG_NAME_BEGINS
+
+  actions: 
+  - # ====== Action: P736_DRUG_NAME_BEGINS_CHANGE_ACTION1 ========
+    id: 21256012415241035
+    identification: 
+      name: P736_DRUG_NAME_BEGINS_CHANGE_ACTION1
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 10
+      event: P736_DRUG_NAME_BEGINS_CHANGE # 21255564901241035
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_DRUG_NAME_BEGINS_CHANGE_ACTION2 ========
+    id: 21256558293241036
+    identification: 
+      name: P736_DRUG_NAME_BEGINS_CHANGE_ACTION2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Full product list # 152905376143069961
+
+    execution: 
+      sequence: 20
+      event: P736_DRUG_NAME_BEGINS_CHANGE # 21255564901241035
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_DRUG_NAME_BEGINS_CHANGE_ACTION3 ========
+    id: 21257033609241036
+    identification: 
+      name: P736_DRUG_NAME_BEGINS_CHANGE_ACTION3
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: ALPHABET_STRIP # 86024815291489024
+
+    execution: 
+      sequence: 40
+      event: P736_DRUG_NAME_BEGINS_CHANGE # 21255564901241035
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: P736_SELECTED_ATC_CODE_SET_TITLE ====
+  id: 21257476193241036
+  identification: 
+    name: P736_SELECTED_ATC_CODE_SET_TITLE
+
+  execution: 
+    sequence: 200
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P736_SELECTED_ATC_CODE
+
+  actions: 
+  - # ====== Action: P736_SELECTED_ATC_CODE_SET_TITLE_ACTION1 ====
+    id: 21257945321241036
+    identification: 
+      name: P736_SELECTED_ATC_CODE_SET_TITLE_ACTION1
+      action: Set Value
+
+    settings: 
+      set-type: SQL Statement
+      sql-statement: |
+        SELECT A.ATC_CODE || ', ' || A.ATC_TEXT
+        FROM   WHODD_C_ATC A
+        WHERE  A.ATC_CODE = :P736_SELECTED_ATC_CODE;
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P736_SELECTED_DRUG_TITLE
+
+    execution: 
+      sequence: 10
+      event: P736_SELECTED_ATC_CODE_SET_TITLE # 21257476193241036
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+    server-side-condition: 
+      type: Never
+
+- # ====== Dynamic Action: P736_CLEAR_SELECTED_CLICK ===========
+  id: 21258370927241037
+  identification: 
+    name: P736_CLEAR_SELECTED_CLICK
+
+  execution: 
+    sequence: 210
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: P736_CLEAR_SELECTED # 21200278723240946
+
+  actions: 
+  - # ====== Action: P736_CLEAR_SELECTED_ACTION1 =================
+    id: 21258863211241037
+    identification: 
+      name: P736_CLEAR_SELECTED_ACTION1
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P736_SELECTED_DRUG_CODE
+      - P736_SELECTED_DRUG_NAME
+      - P736_DRUG_NAME_BEGINS
+
+    execution: 
+      sequence: 10
+      event: P736_CLEAR_SELECTED_CLICK # 21258370927241037
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_CLEAR_SELECTED_ACTION2 =================
+    id: 21259400121241037
+    identification: 
+      name: P736_CLEAR_SELECTED_ACTION2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 20
+      event: P736_CLEAR_SELECTED_CLICK # 21258370927241037
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_CLEAR_SELECTED_ACTION3 =================
+    id: 21259871332241038
+    identification: 
+      name: P736_CLEAR_SELECTED_ACTION3
+      action: Hide
+
+    affected-elements: 
+      selection-type: Region
+      region: WHO Drug Dictionary unique drug records # 89132917558304231
+
+    execution: 
+      sequence: 30
+      event: P736_CLEAR_SELECTED_CLICK # 21258370927241037
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_CLEAR_SELECTED_ACTION4 =================
+    id: 21260330790241038
+    identification: 
+      name: P736_CLEAR_SELECTED_ACTION4
+      action: Hide
+
+    affected-elements: 
+      selection-type: Region
+      region: Selected Product # 324475635225822745
+
+    execution: 
+      sequence: 40
+      event: P736_CLEAR_SELECTED_CLICK # 21258370927241037
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: P736_LANGUAGE_FILTER_CHANGE =========
+  id: 21260744372241038
+  identification: 
+    name: P736_LANGUAGE_FILTER_CHANGE
+
+  execution: 
+    sequence: 220
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P736_LANGUAGE_FILTER
+
+  actions: 
+  - # ====== Action: P736_LANGUAGE_FILTER_CHANGE_REFRESH1 ========
+    id: 21261720894241039
+    identification: 
+      name: P736_LANGUAGE_FILTER_CHANGE_REFRESH1
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P736_VERSION
+
+    execution: 
+      sequence: 10
+      event: P736_LANGUAGE_FILTER_CHANGE # 21260744372241038
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: P736_LANGUAGE_FILTER_CHANGE_REFRESH2 ========
+    id: 21262242670241039
+    identification: 
+      name: P736_LANGUAGE_FILTER_CHANGE_REFRESH2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: PRODUCTS LOOKUP WHO # 260191047359464773
+
+    execution: 
+      sequence: 20
+      event: P736_LANGUAGE_FILTER_CHANGE # 21260744372241038
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P736_LANGUAGE_FILTER_CHANGE_REFRESH3 ========
+    id: 21262801265241040
+    identification: 
+      name: P736_LANGUAGE_FILTER_CHANGE_REFRESH3
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Full product list # 152905376143069961
+
+    execution: 
+      sequence: 30
+      event: P736_LANGUAGE_FILTER_CHANGE # 21260744372241038
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+computations: 
+- # ====== Computation: P736_LANGUAGE_FILTER ===================
+  id: 21237413354241021
+  identification: 
+    item-name: P736_LANGUAGE_FILTER
+
+  execution: 
+    sequence: 10
+    point: Before Regions
+
+  computation: 
+    type: SQL Query (return single value)
+    sql-query: "SELECT NVL(:P736_LANGUAGE_FILTER, 'EN') FROM DUAL;"
+
+- # ====== Computation: P736_VERSION ===========================
+  id: 21237804486241021
+  identification: 
+    item-name: P736_VERSION
+
+  execution: 
+    sequence: 20
+    point: Before Regions
+
+  computation: 
+    type: SQL Query (return single value)
+    sql-query: |
+      SELECT V.VERSION
+      --SELECT '"' || :P736_LANGUAGE_FILTER || '", "' || V.LANGUAGE_CODE || '"' AS TEST
+      FROM   WHODD_C_VERSION V
+      WHERE  (1=1)
+      AND    UPPER(V.LANGUAGE_CODE) = :P736_LANGUAGE_FILTER
+      AND    ROWNUM = 1;
+
+  error: 
+    error-message: Unknown version
+
+branches: 
+- # ====== Branch: Branch To URL Identified By Item ============
+  id: 21263268706241040
+  identification: 
+    name: Branch To URL Identified By Item
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:&P736_RETURN_PAGE.:&SESSION.:MEDDRA:&DEBUG.::&P736_RETURN_SELECTED_ITEM.:&P736_ID.&success_msg=#SUCCESS_MSG#'
+      page: '&P736_RETURN_PAGE.'
+      request: MEDDRA
+      values: 
+        &p736_return_selected_item.: '&P736_ID.'
+

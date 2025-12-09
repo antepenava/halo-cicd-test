@@ -1,0 +1,5000 @@
+---
+# ====== Page: Outbound submission overview ==================
+id: 1000
+identification: 
+  name: Outbound submission overview
+  title: Outbound submission overview
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Submission overview by Reporting Destinations
+  id: 68771975452855890
+  identification: 
+    name: Submission overview by Reporting Destinations
+    type: Chart
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |2
+              SELECT
+              --"PeriodNo",
+              "Reporting destination"||' - '||"PeriodNo" AS "Reporting destination",
+              
+              "Late submission" / "All submissions" * 100 AS "% Late submission",
+              "Timely submission" / "All submissions" * 100 AS "% Timely submission"
+          FROM (
+              SELECT
+                  sub."PeriodNo",
+                 
+                  "Reporting destination",
+                  COUNT(*) AS "All submissions",
+                  SUM(sub."Late submission") AS "Late submission",
+                  SUM(sub."Timely submission") AS "Timely submission"
+              FROM (
+                  SELECT
+                      "Reporting destination",
+                      CASE
+                          WHEN v('P1000_DATE_DEFINITION') = 'Due Date' THEN
+                              TO_CHAR(TO_DATE("Due date", 'DD-MON-YYYY'), 'YYYY-MM')
+                          ELSE
+                              TO_CHAR(TO_DATE("Submission date", 'DD-MON-YYYY'), 'YYYY-MM')
+                      END AS "PeriodNo",
+                      DECODE("Late submission", 'Yes', 1, 0) AS "Late submission",
+                      DECODE("Late submission", 'Yes', 0, NULL, 0, 1) AS "Timely submission"
+                  FROM
+                      MT_VIEW_SUBMISSIONS 
+              where 
+                      
+                    /* (
+                              "Late submission" = 'Yes'
+                              or "Completed" is not null
+                          )
+      
+      
+                          and */
+      
+                          
+                          (
+                          "Reporting destination" is not null
+                          )
+      
+      
+                          and
+                          
+                          (
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Due Date'
+                                  and 
+                                  "Due date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Due date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Due date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+                              or 
+      
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Submission Date'
+                                  and 
+                                  "Submission date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Submission date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Submission date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+      
+                          )
+      
+      
+                          
+                          and (
+                              (
+                                  v('P1000_SERIOUS') = 1
+                                  and "Serious" = 'Yes'
+                              )
+                              or (
+                                  v('P1000_NON_SERIOUS') = 1
+                                  and "Serious" = 'No'
+                              )
+                              or (
+                                  v('P1000_NA') = 1
+                                  and "Serious" = 'N/A'
+                              )
+                          )
+                          and (
+                              (
+                                  v('P1000_REPORT_TYPE') is null or 
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_REPORT_TYPE'), 
+                                                          -- 1 = spon, 2 = clin trial, 3 = other studies, 4 = other/unk                        
+                                                          decode("ICSR Type ID", 1, 1, 2, decode("Study Type ID", 1, 2, 3), 4)
+      
+                                                         ) = 1
+      
+                              )
+                          )
+                 
+                         and (
+                              v('P1000_FORMAT') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_FORMAT'), "Type") = 1
+                              
+                              )
+                 
+                                     
+                          and (
+                              v('P1000_DESTINATION') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION'), "Reporting destination") = 1
+                              
+                              )
+                         
+                         and (
+                              v('P1000_DESTINATION_TYPE') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION_TYPE'), "Destination type") = 1
+                              
+                              )
+                 
+                         and (
+                              v('P1000_AMENDMENT_NULLIFY') = nvl("Nullify-Amend", 0)
+                              
+                              )
+      
+                          and (
+                                  (
+                                  v('P1000_DATE_DEFINITION') = 'Due Date' 
+                                  and "Due date" IS NOT NULL
+                                  )
+                                  or  (
+                                          v('P1000_DATE_DEFINITION') != 'Due Date' 
+                                      and "Submission date" IS NOT NULL
+                                      )
+                              )
+      
+                      -- end filter
+      ) sub 
+              GROUP BY sub."PeriodNo", "Reporting destination"
+              order by  sub."PeriodNo"
+          )
+      
+      
+
+  layout: 
+    sequence: 370
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: chart
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 68772099125855891
+    chart: 
+      type: Bar
+
+    appearance: 
+      orientation: Horizontal
+      stack: true
+      stack-label: false
+
+    layout: 
+      height: 600
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: false
+
+    multi-series-chart-data: 
+      fill-gaps-in-chart-data: true
+      sort-order: Label - Ascending
+      render-gap-as-zero: true
+
+    settings: 
+      zoom-and-scroll: Live
+      initial-zooming: None
+
+    overview: 
+      show: true
+
+    animation: 
+      on-display: None
+      on-data-change: None
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-group-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: None
+
+    messages: 
+      when-no-data-found: Select a start and stop date to show the submission overview
+
+    series: 
+    - # ====== Series: % Timely submission =========================
+      id: 68772198598855892
+      identification: 
+        name: '% Timely submission'
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Region Source
+
+      column-mapping: 
+        label: Reporting destination
+        value-aggregation: No Aggregation
+        value: '% Timely submission'
+
+      appearance: 
+        color: '#4cd964'
+        assigned-to-y2-axis: false
+
+      label: 
+        show: true
+        position: Center
+
+    - # ====== Series: % Late submission ===========================
+      id: 68772445240855895
+      identification: 
+        name: '% Late submission'
+
+      execution: 
+        sequence: 20
+
+      source: 
+        location: Region Source
+
+      column-mapping: 
+        label: Reporting destination
+        value-aggregation: No Aggregation
+        value: '% Late submission'
+
+      appearance: 
+        color: '#ff3b30'
+        assigned-to-y2-axis: false
+
+      label: 
+        show: false
+
+    axes: 
+    - # ====== Axis: x =============================================
+      id: 68772263553855893
+      identification: 
+        name: x
+        show-axis: true
+
+      value: 
+        format-scaling: None
+        baseline-scaling: Zero
+        scale: Linear
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+        rotation: true
+        position: Outside
+
+    - # ====== Axis: y =============================================
+      id: 68772312575855894
+      identification: 
+        name: y
+        show-axis: true
+
+      value: 
+        format-scaling: None
+        baseline-scaling: Zero
+        scale: Linear
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+
+- # ====== Region: Submissions, tabular per destination type ===
+  id: 204717437715929558
+  identification: 
+    name: Submissions, tabular per destination type
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |2
+        SELECT "Destination type", "Period", "PeriodNo", "All submissions", "Late submission", "Timely submission", round("Timely submission"/"All submissions" * 100) "Compliance %" 
+             FROM ( 
+      SELECT sub."Destination type", sub."Period", sub."PeriodNo", count(*) "All submissions", sum(sub."Late submission") "Late submission", sum(sub."Timely submission") "Timely submission" 
+             from ( 
+        SELECT	 
+            "Destination type", 
+            
+            case when v('P1000_DATE_DEFINITION') = 'Due Date' then to_char(to_date("Due date", 'DD-MON-YYYY'), 'MON-YYYY') else to_char(to_date("Submission date", 'DD-MON-YYYY'), 'MON-YYYY') end "Period", 
+            case when v('P1000_DATE_DEFINITION') = 'Due Date' then to_char(to_date("Due date", 'DD-MON-YYYY'), 'YYYY-MM') else to_char(to_date("Submission date", 'DD-MON-YYYY'), 'YYYY-MM') end "PeriodNo", 
+      
+            Decode("Late submission", 'Yes', 1, 0) "Late submission",  Decode("Late submission", 'Yes', 0, null, 0, 1) "Timely submission"   
+            from MT_VIEW_SUBMISSIONS  
+                      -- filter
+                      where
+                     /*  "Reporting destination" is not null 
+                      and
+                       (
+                              "Late submission" = 'Yes'
+                              or "Completed" is not null
+                          )
+                          
+                           and */
+                          
+                          (
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Due Date'
+                                  and 
+                                  "Due date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Due date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Due date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+                              or 
+      
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Submission Date'
+                                  and 
+                                  "Submission date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Submission date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Submission date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+      
+                          )
+      
+      
+                          and (
+                              (
+                                  v('P1000_SERIOUS') = 1
+                                  and "Serious" = 'Yes'
+                              )
+                              or (
+                                  v('P1000_NON_SERIOUS') = 1
+                                  and "Serious" = 'No'
+                              )
+                              or (
+                                  v('P1000_NA') = 1
+                                  and "Serious" = 'N/A'
+                              )
+                          )
+                          and (
+                              (
+                                  v('P1000_REPORT_TYPE') is null or 
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_REPORT_TYPE'), 
+                                                          -- 1 = spon, 2 = clin trial, 3 = other studies, 4 = other/unk                        
+                                                          decode("ICSR Type ID", 1, 1, 2, decode("Study Type ID", 1, 2, 3), 4)
+      
+                                                         ) = 1
+      
+                              )
+                          )
+                 
+                         and (
+                              v('P1000_FORMAT') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_FORMAT'), "Type") = 1
+                              
+                              )
+                 
+                                     
+                          and (
+                              v('P1000_DESTINATION') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION'), "Reporting destination") = 1
+                              
+                              )
+                         
+                         and (
+                              v('P1000_DESTINATION_TYPE') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION_TYPE'), "Destination type") = 1
+                              
+                              )
+                        and (
+                              v('P1000_AMENDMENT_NULLIFY') = nvl("Nullify-Amend", 0)
+                              
+                              )
+                          and
+                           -- Org. access filter
+                          MASTER_ORGENTITY_ID IN (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER)
+                      -- end filter
+      ) sub 
+            group by sub."Period", sub."PeriodNo", sub."Destination type")
+            order by "PeriodNo" desc
+      
+      
+
+  layout: 
+    sequence: 400
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: P1000_SubOverviewDynamic
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P1000_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 204717530344929559
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 208575401503979901
+      identification: 
+        name: Primary Report
+        alias: 621285
+
+    columns: 
+    - # ====== Column: Period ======================================
+      id: 88207709418465400
+      identification: 
+        column-name: Period
+        type: Plain Text
+
+      heading: 
+        heading: Period
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: All submissions =============================
+      id: 88208062401465400
+      identification: 
+        column-name: All submissions
+        type: Plain Text
+
+      heading: 
+        heading: All Submissions
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Late submission =============================
+      id: 88208489012465400
+      identification: 
+        column-name: Late submission
+        type: Plain Text
+
+      heading: 
+        heading: Late Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Timely submission ===========================
+      id: 88208846139465401
+      identification: 
+        column-name: Timely submission
+        type: Plain Text
+
+      heading: 
+        heading: Timely Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Compliance % ================================
+      id: 88209256038465401
+      identification: 
+        column-name: Compliance %
+        type: Plain Text
+
+      heading: 
+        heading: Compliance %
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Destination type ============================
+      id: 88209684605465401
+      identification: 
+        column-name: Destination type
+        type: Plain Text
+
+      heading: 
+        heading: Destination Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PeriodNo ====================================
+      id: 88210038411465401
+      identification: 
+        column-name: PeriodNo
+        type: Plain Text
+
+      heading: 
+        heading: Periodno
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Submission overview =========================
+  id: 208568330304968424
+  identification: 
+    name: Submission overview
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 360
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P1000_ACCESS_TOKEN
+    value: ACCESS
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 88211221664465405
+    chart: 
+      type: Combination
+
+    appearance: 
+      orientation: Vertical
+      stack: false
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: false
+
+    multi-series-chart-data: 
+      fill-gaps-in-chart-data: true
+      sort-order: Label - Ascending
+      render-gap-as-zero: true
+
+    settings: 
+      zoom-and-scroll: No
+
+    animation: 
+      on-display: None
+      on-data-change: None
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-group-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: None
+
+    messages: 
+      when-no-data-found: Select a start and stop date to show the submission overview
+
+    advanced: 
+      initialization-javascript-function: |
+        function(options) {
+        	options.dataFilter = function(data) {
+        
+        		data.series[0].color = '#FF3B30';
+        		data.series[1].color = '#4CD964';
+        		
+        	return data;
+        	};
+        return options;
+        }
+
+    series: 
+    - # ====== Series: Completion ==================================
+      id: 88212855486465407
+      identification: 
+        name: Completion
+        type: Bar
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          with source as (SELECT "PeriodNo", round("Late submission"/"All submissions"*100, 0) "Late submission", round("Timely submission"/"All submissions"*100, 0) "Timely submission"
+                 FROM ( 
+          SELECT sub."PeriodNo", count(*) "All submissions", sum(sub."Late submission") "Late submission", sum(sub."Timely submission") "Timely submission"
+                 from ( 
+            SELECT	 
+                case when v('P1000_DATE_DEFINITION') = 'Due Date' then decode("Due date", null, 'N/A', to_char(to_date("Due date", 'DD-MON-YYYY'), 'YYYY-MM')) 
+                else decode("Submission date", null, 'N/A', to_char(to_date("Submission date", 'DD-MON-YYYY'), 'YYYY-MM')) end "PeriodNo", 
+                Decode("Late submission", 'Yes', 1, 0) "Late submission",  Decode("Late submission", 'Yes', 0, null, 0, 1) "Timely submission"   
+                from MT_VIEW_SUBMISSIONS  
+                          -- filter
+                          where 
+                          /*  "Reporting destination" is not null and
+                         (
+                                  "Late submission" = 'Yes'
+                                  or "Completed" is not null
+                              )
+          
+          
+                              and */
+                              
+                              (
+                                  (
+                                      v('P1000_DATE_DEFINITION') = 'Due Date'
+                                      and 
+                                      "Due date" is not null
+                                      and (
+                                          v('P1000_SUBMISION_FROM') is null
+                                          or v('P1000_SUBMISION_FROM') <= to_date("Due date", 'DD-MON-YYYY')
+                                          )
+                                      and (
+                                          v('P1000_SUBMISION_TO') is null
+                                          or v('P1000_SUBMISION_TO') >= to_date("Due date", 'DD-MON-YYYY')
+                                      )
+                                  )
+                              
+                                  or 
+          
+                                  (
+                                      v('P1000_DATE_DEFINITION') = 'Submission Date'
+                                      and 
+                                      "Submission date" is not null
+                                      and (
+                                          v('P1000_SUBMISION_FROM') is null
+                                          or v('P1000_SUBMISION_FROM') <= to_date("Submission date", 'DD-MON-YYYY')
+                                          )
+                                      and (
+                                          v('P1000_SUBMISION_TO') is null
+                                          or v('P1000_SUBMISION_TO') >= to_date("Submission date", 'DD-MON-YYYY')
+                                      )
+                                  )
+                              
+          
+                              )
+          
+          
+                              
+                              and (
+                                  (
+                                      v('P1000_SERIOUS') = 1
+                                      and "Serious" = 'Yes'
+                                  )
+                                  or (
+                                      v('P1000_NON_SERIOUS') = 1
+                                      and "Serious" = 'No'
+                                  )
+                                  or (
+                                      v('P1000_NA') = 1
+                                      and "Serious" = 'N/A'
+                                  )
+                              )
+                              and (
+                                  (
+                                      v('P1000_REPORT_TYPE') is null or 
+                                      GOM_CHECK_MULTI_VAL_LOV(v('P1000_REPORT_TYPE'), 
+                                                              -- 1 = spon, 2 = clin trial, 3 = other studies, 4 = other/unk                        
+                                                              decode("ICSR Type ID", 1, 1, 2, decode("Study Type ID", 1, 2, 3), 4)
+          
+                                                             ) = 1
+          
+                                  )
+                              )
+                     
+                             and (
+                                  v('P1000_FORMAT') is null or     
+                                      GOM_CHECK_MULTI_VAL_LOV(v('P1000_FORMAT'), "Type") = 1
+                                  
+                                  )
+                     
+                                         
+                              and (
+                                  v('P1000_DESTINATION') is null or     
+                                      GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION'), "Reporting destination") = 1
+                                  
+                                  )
+                             
+                             and (
+                                  v('P1000_DESTINATION_TYPE') is null or     
+                                      GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION_TYPE'), "Destination type") = 1
+                                  
+                                  )
+                     
+                             and (
+                                  v('P1000_AMENDMENT_NULLIFY') = nvl("Nullify-Amend", 0)
+                                  
+                                  )
+                              and
+                               -- Org. access filter
+                              MASTER_ORGENTITY_ID IN (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER)
+                          -- end filter
+          ) sub 
+                group by sub."PeriodNo")
+                order by "PeriodNo" desc
+                )
+          select 
+          "PeriodNo" label, "Late submission" val, '% Late submission' series from source
+          union all
+          select 
+          "PeriodNo" label, "Timely submission" val, '% Timely submission' series from source
+          
+          
+          
+
+      column-mapping: 
+        series-name: SERIES
+        label: LABEL
+        value: VAL
+
+      appearance: 
+        assigned-to-y2-axis: false
+
+      line: 
+        style: Solid
+
+      label: 
+        show: true
+        position: Center
+
+    axes: 
+    - # ====== Axis: x =============================================
+      id: 88211670837465406
+      identification: 
+        name: x
+        show-axis: true
+
+      value: 
+        format-scaling: None
+        baseline-scaling: Zero
+        scale: Linear
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+        rotation: true
+        position: Outside
+
+    - # ====== Axis: y =============================================
+      id: 88212245213465407
+      identification: 
+        name: y
+        show-axis: true
+
+      value: 
+        format-scaling: None
+        baseline-scaling: Zero
+        scale: Linear
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+
+- # ====== Region: Main ========================================
+  id: 219826343628758181
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Record filters ==============================
+  id: 237804878991896499
+  identification: 
+    name: Record filters
+    type: Static Content
+
+  layout: 
+    sequence: 350
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Submissions, tabular per destination ========
+  id: 261032632793501086
+  identification: 
+    name: Submissions, tabular per destination
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |2
+        SELECT "Reporting destination", "Destination type", "Period", "PeriodNo", "All submissions", "Late submission", "Timely submission", round("Timely submission"/"All submissions" * 100) "Compliance %" 
+             FROM ( 
+      SELECT sub."Reporting destination", sub."Destination type", sub."Period", sub."PeriodNo", count(*) "All submissions", sum(sub."Late submission") "Late submission", sum(sub."Timely submission") "Timely submission" 
+             from ( 
+        SELECT	 
+            "Reporting destination", "Destination type", 
+            case when v('P1000_DATE_DEFINITION') = 'Due Date' then to_char(to_date("Due date", 'DD-MON-YYYY'), 'MON-YYYY') else to_char(to_date("Submission date", 'DD-MON-YYYY'), 'MON-YYYY') end "Period", 
+            case when v('P1000_DATE_DEFINITION') = 'Due Date' then to_char(to_date("Due date", 'DD-MON-YYYY'), 'YYYY-MM') else to_char(to_date("Submission date", 'DD-MON-YYYY'), 'YYYY-MM') end "PeriodNo", 
+      
+            Decode("Late submission", 'Yes', 1, 0) "Late submission",  Decode("Late submission", 'Yes', 0, null, 0, 1) "Timely submission"   
+            from MT_VIEW_SUBMISSIONS 
+                      -- filter
+                      where "Reporting destination" is not null and
+                       /*(
+                             "Late submission" = 'Yes'
+                              or "Completed" is not null
+                          )
+                          
+                           and */
+                          
+                          (
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Due Date'
+                                  and 
+                                  "Due date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Due date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Due date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+                              or 
+      
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Submission Date'
+                                  and 
+                                  "Submission date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Submission date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Submission date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+      
+                          )
+      
+                          
+      
+                          and (
+                              (
+                                  v('P1000_SERIOUS') = 1
+                                  and "Serious" = 'Yes'
+                              )
+                              or (
+                                  v('P1000_NON_SERIOUS') = 1
+                                  and "Serious" = 'No'
+                              )
+                              or (
+                                  v('P1000_NA') = 1
+                                  and "Serious" = 'N/A'
+                              )
+                          )
+                          and (
+                              (
+                                  v('P1000_REPORT_TYPE') is null or 
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_REPORT_TYPE'), 
+                                                          -- 1 = spon, 2 = clin trial, 3 = other studies, 4 = other/unk                        
+                                                          decode("ICSR Type ID", 1, 1, 2, decode("Study Type ID", 1, 2, 3), 4)
+      
+                                                         ) = 1
+      
+                              )
+                          
+                          )
+                 
+                          and (
+                              v('P1000_FORMAT') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_FORMAT'), "Type") = 1
+                              
+                              )
+                 
+                                     
+                          and (
+                              v('P1000_DESTINATION') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION'), "Reporting destination") = 1
+                              
+                              )
+                         
+                         and (
+                              v('P1000_DESTINATION_TYPE') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION_TYPE'), "Destination type") = 1
+                              
+                              )
+                         and (
+                             v('P1000_AMENDMENT_NULLIFY') = nvl("Nullify-Amend", 0)
+                              
+                              )
+                          --and
+                           -- Org. access filter
+                          --MASTER_ORGENTITY_ID IN (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER)
+                      -- end filter
+      
+      ) sub 
+            group by sub."Reporting destination", sub."Period", sub."PeriodNo", sub."Destination type")
+      order by "PeriodNo" desc
+      
+
+  layout: 
+    sequence: 380
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: report
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P1000_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 261032749706501087
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Sum ===================================
+      id: 69561812389444117
+      identification: 
+        name: Sum
+        alias: 681290
+
+    - # ====== Saved Report: Primary Report ========================
+      id: 261651535035929708
+      identification: 
+        name: Primary Report
+        alias: 621420
+
+    columns: 
+    - # ====== Column: Reporting destination =======================
+      id: 88220810077465413
+      identification: 
+        column-name: Reporting destination
+        type: Plain Text
+
+      heading: 
+        heading: Reporting Destination
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Period ======================================
+      id: 88221150545465414
+      identification: 
+        column-name: Period
+        type: Plain Text
+
+      heading: 
+        heading: Period
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: All submissions =============================
+      id: 88221626594465414
+      identification: 
+        column-name: All submissions
+        type: Plain Text
+
+      heading: 
+        heading: All Submissions
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Late submission =============================
+      id: 88222018739465414
+      identification: 
+        column-name: Late submission
+        type: Plain Text
+
+      heading: 
+        heading: Late Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Timely submission ===========================
+      id: 88222416090465414
+      identification: 
+        column-name: Timely submission
+        type: Plain Text
+
+      heading: 
+        heading: Timely Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Compliance % ================================
+      id: 88222759182465415
+      identification: 
+        column-name: Compliance %
+        type: Plain Text
+
+      heading: 
+        heading: Compliance %
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Destination type ============================
+      id: 88223220666465415
+      identification: 
+        column-name: Destination type
+        type: Plain Text
+
+      heading: 
+        heading: Destination Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PeriodNo ====================================
+      id: 88223537181465415
+      identification: 
+        column-name: PeriodNo
+        type: Plain Text
+
+      heading: 
+        heading: Periodno
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Submissions, details ========================
+  id: 261633359261921453
+  identification: 
+    name: Submissions, details
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select "Type",
+             "Unique ID",
+             "Organization",
+             "Territory",
+             "Method",
+             "Due date",
+             "HALO ICSR",
+             "Reporting destination",
+             "Current task",
+             "Completed",
+             "Submission date",
+             "Authority confirmation date",
+             "No submission",
+             "Reason for no submission",
+             "Late submission",
+             "Reason for late submission",
+             "Received",
+             "Safety database report ID",
+             "Revision",
+             "Title",
+             "Workflow",
+             "ICSR Type ID",
+             "Serious",
+             "Destination type",
+             "ICSR Type",
+             "Study Type ID",
+             "Type ID",
+             "LTI Deviation ID",
+             "LTI Reason",
+             "LTI Conclusion",
+             "ICSR Title",
+             "PRODUCT ID",
+             "Country of Occurrence",
+             "LTI Status",
+             "Nullify-Amend",
+             "Version",
+             "FIRST_RECEIVED_DATE_FROM_SOURCE",
+             "LAST_INFORMATION_RECEIVED_DATE",
+             "Safety Report Unique Identifier",
+             "Worldwide Unique Case Identification"
+        from MT_VIEW_SUBMISSIONS
+       where 
+      
+        "Reporting destination" is not null and
+       
+       
+       /*(
+                              "Late submission" = 'Yes'
+                              or "Completed" is not null
+                          )
+                          
+                           and */
+                          
+                          (
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Due Date'
+                                  and 
+                                  "Due date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Due date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Due date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+                              or 
+      
+                              (
+                                  v('P1000_DATE_DEFINITION') = 'Submission Date'
+                                  and 
+                                  "Submission date" is not null
+                                  and (
+                                      v('P1000_SUBMISION_FROM') is null
+                                      or v('P1000_SUBMISION_FROM') <= to_date("Submission date", 'DD-MON-YYYY')
+                                      )
+                                  and (
+                                      v('P1000_SUBMISION_TO') is null
+                                      or v('P1000_SUBMISION_TO') >= to_date("Submission date", 'DD-MON-YYYY')
+                                  )
+                              )
+                          
+      
+                          )
+      
+      
+                          and (
+                              (
+                                  v('P1000_SERIOUS') = 1
+                                  and "Serious" = 'Yes'
+                              )
+                              or (
+                                  v('P1000_NON_SERIOUS') = 1
+                                  and "Serious" = 'No'
+                              )
+                              or (
+                                  v('P1000_NA') = 1
+                                  and "Serious" = 'N/A'
+                              )
+                          )
+                          and (
+                              (
+                                  v('P1000_REPORT_TYPE') is null or 
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_REPORT_TYPE'), 
+                                                          -- 1 = spon, 2 = clin trial, 3 = other studies, 4 = other/unk                        
+                                                          decode("ICSR Type ID", 1, 1, 2, decode("Study Type ID", 1, 2, 3), 4)
+      
+                                                         ) = 1
+      
+                              )
+                          )
+                          
+                           and (
+                              v('P1000_FORMAT') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_FORMAT'), "Type") = 1
+                              
+                              )
+                          
+                          and (
+                              v('P1000_DESTINATION') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION'), "Reporting destination") = 1
+                              
+                              )
+                         
+                         and (
+                              v('P1000_DESTINATION_TYPE') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION_TYPE'), "Destination type") = 1
+                              
+                              )
+                              
+                                                  
+                          and (
+                              v('P1000_DESTINATION') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION'), "Reporting destination") = 1
+                              
+                              )
+                         
+                         and (
+                              v('P1000_DESTINATION_TYPE') is null or     
+                                  GOM_CHECK_MULTI_VAL_LOV(v('P1000_DESTINATION_TYPE'), "Destination type") = 1
+                              
+                              )
+                              
+                          and (
+                             v('P1000_AMENDMENT_NULLIFY') = nvl("Nullify-Amend", 0)
+                              
+                              )
+                          and
+                           -- Org. access filter
+                          MASTER_ORGENTITY_ID IN (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER)
+                      -- end filter
+      
+
+  layout: 
+    sequence: 410
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P1000_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 261633469610921454
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: My chart overview =====================
+      id: 28070601988624951
+      identification: 
+        name: My chart overview
+        alias: 266377
+
+    - # ====== Saved Report: Primary Report ========================
+      id: 261652146147929712
+      identification: 
+        name: Primary Report
+        alias: 621551
+
+    columns: 
+    - # ====== Column: Safety Report Unique Identifier =============
+      id: 33657285125060102
+      identification: 
+        column-name: Safety Report Unique Identifier
+        type: Plain Text
+
+      heading: 
+        heading: Safety Report Unique Identifier
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Worldwide Unique Case Identification ========
+      id: 33657361374060103
+      identification: 
+        column-name: Worldwide Unique Case Identification
+        type: Plain Text
+
+      heading: 
+        heading: Worldwide Unique Case Identification
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: FIRST_RECEIVED_DATE_FROM_SOURCE =============
+      id: 47246015617370993
+      identification: 
+        column-name: FIRST_RECEIVED_DATE_FROM_SOURCE
+        type: Plain Text
+
+      heading: 
+        heading: First Received Date From Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_INFORMATION_RECEIVED_DATE ==============
+      id: 47246167603370994
+      identification: 
+        column-name: LAST_INFORMATION_RECEIVED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Information Received Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Version =====================================
+      id: 84047910239605791
+      identification: 
+        column-name: Version
+        type: Plain Text
+
+      heading: 
+        heading: Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reporting destination =======================
+      id: 88224711298465417
+      identification: 
+        column-name: Reporting destination
+        type: Plain Text
+
+      heading: 
+        heading: Reporting Destination
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Type ========================================
+      id: 88225076365465417
+      identification: 
+        column-name: Type
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Unique ID ===================================
+      id: 88225486405465417
+      identification: 
+        column-name: Unique ID
+        type: Link
+
+      heading: 
+        heading: Unique Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID,P119_REVISION:#Unique ID#,#Revision#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#Unique ID#'
+            p119_revision: '#Revision#'
+
+        link-text: '#Unique ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Organization ================================
+      id: 88225919058465417
+      identification: 
+        column-name: Organization
+        type: Plain Text
+
+      heading: 
+        heading: Organization
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Territory ===================================
+      id: 88226249028465418
+      identification: 
+        column-name: Territory
+        type: Plain Text
+
+      heading: 
+        heading: Territory
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Method ======================================
+      id: 88226655917465418
+      identification: 
+        column-name: Method
+        type: Plain Text
+
+      heading: 
+        heading: Method
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Due date ====================================
+      id: 88227053220465418
+      identification: 
+        column-name: Due date
+        type: Plain Text
+
+      heading: 
+        heading: Due Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO ICSR ===================================
+      id: 88227455591465418
+      identification: 
+        column-name: HALO ICSR
+        type: Plain Text
+
+      heading: 
+        heading: Halo Icsr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current task ================================
+      id: 88227877536465418
+      identification: 
+        column-name: Current task
+        type: Plain Text
+
+      heading: 
+        heading: Current Task
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Completed ===================================
+      id: 88228237304465418
+      identification: 
+        column-name: Completed
+        type: Plain Text
+
+      heading: 
+        heading: Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Submission date =============================
+      id: 88228718375465418
+      identification: 
+        column-name: Submission date
+        type: Plain Text
+
+      heading: 
+        heading: Submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Authority confirmation date =================
+      id: 88229133653465419
+      identification: 
+        column-name: Authority confirmation date
+        type: Plain Text
+
+      heading: 
+        heading: Authority Confirmation Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: No submission ===============================
+      id: 88229470926465419
+      identification: 
+        column-name: No submission
+        type: Plain Text
+
+      heading: 
+        heading: No Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reason for no submission ====================
+      id: 88229849014465419
+      identification: 
+        column-name: Reason for no submission
+        type: Plain Text
+
+      heading: 
+        heading: Reason For No Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Late submission =============================
+      id: 88230318463465419
+      identification: 
+        column-name: Late submission
+        type: Plain Text
+
+      heading: 
+        heading: Late Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reason for late submission ==================
+      id: 88230662259465419
+      identification: 
+        column-name: Reason for late submission
+        type: Plain Text
+
+      heading: 
+        heading: Reason For Late Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Safety database report ID ===================
+      id: 88231099045465419
+      identification: 
+        column-name: Safety database report ID
+        type: Plain Text
+
+      heading: 
+        heading: Safety Database Report Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Revision ====================================
+      id: 88231465718465420
+      identification: 
+        column-name: Revision
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Title =======================================
+      id: 88231867893465420
+      identification: 
+        column-name: Title
+        type: Plain Text
+
+      heading: 
+        heading: Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Received ====================================
+      id: 88232264993465420
+      identification: 
+        column-name: Received
+        type: Plain Text
+
+      heading: 
+        heading: Received
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Workflow ====================================
+      id: 88232691309465420
+      identification: 
+        column-name: Workflow
+        type: Plain Text
+
+      heading: 
+        heading: Workflow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR Type ID ================================
+      id: 88233072869465420
+      identification: 
+        column-name: ICSR Type ID
+        type: Hidden
+
+      heading: 
+        heading: Icsr Type Id
+
+      layout: 
+        sequence: 240
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: Serious =====================================
+      id: 88233464144465420
+      identification: 
+        column-name: Serious
+        type: Plain Text
+
+      heading: 
+        heading: Serious
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Destination type ============================
+      id: 88233841674465421
+      identification: 
+        column-name: Destination type
+        type: Plain Text
+
+      heading: 
+        heading: Destination Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR Type ===================================
+      id: 88234313285465421
+      identification: 
+        column-name: ICSR Type
+        type: Plain Text
+
+      heading: 
+        heading: Icsr Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Type ID =====================================
+      id: 88234661963465421
+      identification: 
+        column-name: Type ID
+        type: Plain Text
+
+      heading: 
+        heading: Type Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Study Type ID ===============================
+      id: 88235046877465421
+      identification: 
+        column-name: Study Type ID
+        type: Plain Text
+
+      heading: 
+        heading: Study Type Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LTI Deviation ID ============================
+      id: 88235459480465421
+      identification: 
+        column-name: LTI Deviation ID
+        type: Plain Text
+
+      heading: 
+        heading: Lti Deviation Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LTI Reason ==================================
+      id: 88235853487465421
+      identification: 
+        column-name: LTI Reason
+        type: Plain Text
+
+      heading: 
+        heading: Lti Reason
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LTI Conclusion ==============================
+      id: 88236313337465421
+      identification: 
+        column-name: LTI Conclusion
+        type: Plain Text
+
+      heading: 
+        heading: Lti Conclusion
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ICSR Title ==================================
+      id: 88236669374465422
+      identification: 
+        column-name: ICSR Title
+        type: Plain Text
+
+      heading: 
+        heading: Icsr Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT ID ==================================
+      id: 90039917675902659
+      identification: 
+        column-name: PRODUCT ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: PRODUCTS # 36126577464771976
+
+      heading: 
+        heading: Product
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: Country of Occurrence =======================
+      id: 91489140393035914
+      identification: 
+        column-name: Country of Occurrence
+        type: Plain Text
+
+      heading: 
+        heading: Country Of Occurrence
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LTI Status ==================================
+      id: 91489400405035916
+      identification: 
+        column-name: LTI Status
+        type: Plain Text
+
+      heading: 
+        heading: Lti Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Nullify-Amend ===============================
+      id: 92575665367747360
+      identification: 
+        column-name: Nullify-Amend
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: E2B_R3_C_1_11_1 # 91714840164709608
+
+      heading: 
+        heading: Nullify-amend
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Criteria ====================================
+  id: 261637373794921493
+  identification: 
+    name: Criteria
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Record filters # 237804878991896499
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes (No Grid)
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 261890301120422680
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Criteria # 261637373794921493
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: Date range
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 261890431416422681
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Criteria # 261637373794921493
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: Case criteria
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P1000_DATE_DEFINITION ====================
+  id: 76705328923396308
+  identification: 
+    name: P1000_DATE_DEFINITION
+    type: Popup LOV
+
+  label: 
+    label: Date Definition
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Buttons # 261890301120422680
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Due Date;Due Date,Submission Date;Submission Date'
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Due Date
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select latest due-date to include (leave blank for all)
+
+- # ====== Page Item: P1000_REPORT_TITLE =======================
+  id: 88213803045465408
+  identification: 
+    name: P1000_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Main # 219826343628758181
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_ACCESS_TOKEN =======================
+  id: 88214149681465409
+  identification: 
+    name: P1000_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Main # 219826343628758181
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_SUBMISION_FROM =====================
+  id: 88215445217465410
+  identification: 
+    name: P1000_SUBMISION_FROM
+    type: Date Picker
+
+  label: 
+    label: From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 10
+    region: Buttons # 261890301120422680
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select earliest due-date to include (leave blank for all)
+
+- # ====== Page Item: P1000_SUBMISION_TO =======================
+  id: 88215896005465410
+  identification: 
+    name: P1000_SUBMISION_TO
+    type: Date Picker
+
+  label: 
+    label: To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 20
+    region: Buttons # 261890301120422680
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select latest due-date to include (leave blank for all)
+
+- # ====== Page Item: P1000_SERIOUS ============================
+  id: 88216598264465410
+  identification: 
+    name: P1000_SERIOUS
+    type: Select List
+
+  label: 
+    label: Serious
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: YESNO # 80266104477477544
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_NON_SERIOUS ========================
+  id: 88216967378465410
+  identification: 
+    name: P1000_NON_SERIOUS
+    type: Select List
+
+  label: 
+    label: Non-Serious
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: YESNO # 80266104477477544
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_NA =================================
+  id: 88217430838465411
+  identification: 
+    name: P1000_NA
+    type: Select List
+
+  label: 
+    label: Other
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: YESNO # 80266104477477544
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_REPORT_TYPE ========================
+  id: 88217745433465411
+  identification: 
+    name: P1000_REPORT_TYPE
+    type: Popup LOV
+
+  label: 
+    label: Report type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 60
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select 'Spontaneous' A, 1 B from dual union all
+      select 'Clinical trial', 2 from dual union all
+      select 'Other studies', 3 from dual union all
+      select 'Others / unknown', 4 from dual
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Ignore (all)
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_FORMAT =============================
+  id: 88218196854465411
+  identification: 
+    name: P1000_FORMAT
+    type: Popup LOV
+
+  label: 
+    label: Format
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 70
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select distinct "Type" a, "Type" b from MT_VIEW_SUBMISSIONS order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Ignore (all)
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_DESTINATION_TYPE ===================
+  id: 88218609630465412
+  identification: 
+    name: P1000_DESTINATION_TYPE
+    type: Popup LOV
+
+  label: 
+    label: Destination type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 80
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select distinct "Destination type" a, "Destination type" b from MT_VIEW_SUBMISSIONS order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Ignore (all)
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_DESTINATION ========================
+  id: 88218980939465412
+  identification: 
+    name: P1000_DESTINATION
+    type: Popup LOV
+
+  label: 
+    label: Destination
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 90
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select distinct "Reporting destination" a, "Reporting destination" b from MT_VIEW_SUBMISSIONS order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Ignore (all)
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1000_AMENDMENT_NULLIFY ==================
+  id: 91489445164035917
+  identification: 
+    name: P1000_AMENDMENT_NULLIFY
+    type: Select List
+
+  label: 
+    label: Amendment / Nullification
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Buttons # 261890431416422681
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: E2B_R3_C_1_11_1 # 91714840164709608
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Exclude
+    null-return-value: 0
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Return ======================================
+  id: 43050703243987508
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 100
+    region: Main # 219826343628758181
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 12
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapBottom
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:106:&SESSION.::&DEBUG.:::'
+      page: 106 # Core process overview
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Save_Chart ==================================
+  id: 73542472063639829
+  identification: 
+    button-name: Save_Chart
+    label: Save Chart
+
+  layout: 
+    sequence: 10
+    region: Submission overview by Reporting Destinations # 68771975452855890
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-save-as
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: FilterSubmissions ===========================
+  id: 88219704045465412
+  identification: 
+    button-name: FilterSubmissions
+    label: Apply filters
+
+  layout: 
+    sequence: 40
+    region: Buttons # 261890301120422680
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Save ================================
+  id: 73542587989639830
+  identification: 
+    name: Save
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Save_Chart # 73542472063639829
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 73542686779639831
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |2
+         javascript:saveJetChart('chart');
+        
+        function saveJetChart(regionId) {
+        
+            // get jet chart region 
+        
+            var svg = document.querySelector('#'+regionId+'_jet > svg'),
+        
+                svgString = new XMLSerializer().serializeToString(svg),
+        
+                chartTitle = $('#'+regionId+'_heading').text();
+        
+            let {
+        
+                width,
+        
+                height
+        
+            } = svg.getBBox();
+        
+            // create an empty canvas
+        
+            var canvas = document.createElement('canvas');
+        
+           canvas.width = width;
+        
+           canvas.height = height;
+        
+            var ctx = canvas.getContext("2d");
+        
+            // fill the svg current transparent background with white
+        
+            ctx.fillStyle = "#ffffff";
+        
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+            // create a blob image
+        
+            var DOMURL = self.URL || self.webkitURL || self;
+        
+            var img = new Image();
+        
+            var svg = new Blob([svgString], {
+        
+                type: "image/svg+xml;charset=utf-8"
+        
+            });
+        
+            var url = DOMURL.createObjectURL(svg);
+        
+            // when the image is fully created convert to base64 jpg 
+        
+            img.onload = function() {
+        
+                ctx.drawImage(img, 0, 0);
+        
+                var jpg = canvas.toDataURL('image/jpeg', 1.0);
+        
+                 var link = document.createElement("a");
+        
+                     document.body.appendChild(link); // for Firefox
+        
+                     link.setAttribute("href", jpg);
+        
+                     link.setAttribute("download", chartTitle+'.jpg');
+        
+                     link.click();
+        
+                // call an AJAX callback passing the base64 string   
+        
+            };
+        
+            img.src = url;
+        
+        }
+
+    execution: 
+      sequence: 10
+      event: Save # 73542587989639830
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: ClearSessionState ==========================
+  id: 29982593198074226
+  identification: 
+    name: ClearSessionState
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on Page(s)
+    page(s): 
+    - 119
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+  server-side-condition: 
+    type: Never
+
+- # ====== Process: SetDate ====================================
+  id: 68776080668855931
+  identification: 
+    name: SetDate
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+          first_day DATE;
+          curr_day DATE;
+      BEGIN
+          IF :P1000_SUBMISION_FROM IS NULL AND :P1000_SUBMISION_TO IS NULL THEN
+              SELECT TRUNC(SYSDATE, 'MM') INTO first_day FROM DUAL;
+              :P1000_SUBMISION_FROM := first_day;
+              SELECT SYSDATE INTO curr_day FROM DUAL;
+              :P1000_SUBMISION_TO := curr_day;
+          END IF;
+      END;
+      
+
+  execution: 
+    sequence: 20
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+

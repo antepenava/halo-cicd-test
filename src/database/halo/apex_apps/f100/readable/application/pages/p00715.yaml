@@ -1,0 +1,5939 @@
+---
+# ====== Page: MedDRA Browser ML =============================
+id: 715
+identification: 
+  name: MedDRA Browser ML
+  alias: MEDDRA-BROWSER-ML
+  title: MedDRA Browser ML
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  width: 1400
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: false
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: New Synonym? ================================
+  id: 158763602352009073
+  identification: 
+    name: New Synonym?
+    type: Static Content
+
+  source: 
+    html-code: The verbatim does not match the coded LLT name. Do you want to create a synonym?
+
+  layout: 
+    sequence: 10
+    parent-region: Selected Term # 305986833770303061
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    - margin-top-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: No Rows returned
+    sql-query: 'SELECT 1 from MEDDRA_LLT_SYNONYMS WHERE LLT_SYNONYM = :P715_LLT_NAME OR LLT_SYNONYM = :P715_VERBATIM'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Existing synonym ============================
+  id: 158982318188611133
+  identification: 
+    name: Existing synonym
+    type: Static Content
+
+  source: 
+    html-code: This verbatim is registered as a synonym. Do you want to select the LLT corresponding to the synonym?
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: 'SELECT 1 from MEDDRA_LLT_SYNONYMS WHERE LLT_SYNONYM = :P715_VERBATIM'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: MEDDRA LOOKUP ===============================
+  id: 260206003280092821
+  identification: 
+    name: MEDDRA LOOKUP
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select ROWID,
+             'Select' as SELECT_EN,
+             'Select (ZH)' as SELECT_ZH,
+             'Select (FR)' as SELECT_FR,
+             'Select (PT)' as SELECT_PT,
+             'Select (ES)' as SELECT_ES,
+             'Select (DE)' as SELECT_DE,
+             'Select (JA)' as SELECT_JA,
+             'Select (KO)' as SELECT_KO,
+             CODE_ID,
+             VERSION,
+             SOC_CODE,
+             HLGT_CODE,
+             HLT_CODE,
+             PT_CODE,
+             LLT_CODE,
+             SNOMED_CT_CODE,
+             SOC_EN,
+             SOC_ZH,
+             SOC_FR,
+             SOC_PT,
+             SOC_ES,
+             SOC_DE,
+             HLGT_EN,
+             HLGT_ZH,
+             HLGT_FR,
+             HLGT_PT,
+             HLGT_ES,
+             HLGT_DE,
+             HLT_EN,
+             HLT_ZH,
+             HLT_FR,
+             HLT_PT,
+             HLT_ES,
+             HLT_DE,
+             PT_EN,
+             PT_ZH,
+             PT_FR,
+             CODE_LEVEL,
+             PT_PT,
+             PT_ES,
+             PT_DE,
+             LLT_EN,
+             LLT_ZH,
+             LLT_FR,
+             LLT_PT,
+             LLT_ES,
+             LLT_DE,
+             SOC_JA,
+             HLGT_JA,
+             HLT_JA,
+             PT_JA,
+             LLT_JA,
+             SOC_KO,
+             HLGT_KO,
+             HLT_KO,
+             PT_KO,
+             LLT_KO,
+                  (select listagg (LLT_SYNONYM, '; ' on overflow truncate) from MEDDRA_LLT_SYNONYMS where LLT_CODE = MEDDRA_FULL.LLT_CODE and LLT_NAME_LANGUAGE = 'EN')  AS "LLT Synonyms (EN)"
+      
+        from MEDDRA_FULL
+        WHERE CODE_LEVEL = 'LLT'
+      
+       -- and UPPER(MEDDRA_FULL.SOC_EN) LIKE '%'||:P715_SOC_FILTER ||'%'
+      --and UPPER(MEDDRA_FULL.HLGT_EN) LIKE '%'||:P715_HLGT_FILTER ||'%'
+      --and UPPER(MEDDRA_FULL.HLT_EN) LIKE '%'||:P715_HLT_FILTER ||'%'
+      --and UPPER(MEDDRA_FULL.PT_EN) LIKE '%'||:P715_PT_FILTER ||'%'
+      and UPPER(MEDDRA_FULL.LLT_EN) LIKE '%'||:P715_LLT_FILTER ||'%'
+      
+      and (
+          
+          MEDDRA_FULL.LLT_EN IN (select X.MEDDRA_LLT_CODE from 
+              gom_process_master m join MEDDRA_X_COLLECTION 
+              x on x.collection_id = m.master_id and x.collection_revision = m.revision
+              where m.current_revision = 1 
+              and nvl(m.master_deactivated, 0) = 0
+              and m.master_id = :P715_COLLECTION_FILTER
+              and x.SELECTION_TYPE = 'I')
+              
+              
+      OR 
+      :P715_COLLECTION_FILTER IS NULL)
+    page-items-to-submit: 
+    - P715_SOC_FILTER
+    - P715_HLGT_FILTER
+    - P715_HLT_FILTER
+    - P715_PT_FILTER
+    - P715_LLT_FILTER
+    - P715_COLLECTION_FILTER
+
+  layout: 
+    sequence: 10
+    parent-region: MedDRA # 264142055118304091
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: MEDDRA
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 260206075507092822
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      save-public-report-authorization: MODEL.LOV.MUST_NOT_BE_PUBLIC_USER
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Chinese (ZH) ==========================
+      id: 158842793572260354
+      identification: 
+        name: Chinese (ZH)
+        alias: 603363
+
+    - # ====== Saved Report: French (FR) ===========================
+      id: 158843426916274592
+      identification: 
+        name: French (FR)
+        alias: 603367
+
+    - # ====== Saved Report: German (DE) ===========================
+      id: 158844273864286744
+      identification: 
+        name: German (DE)
+        alias: 603371
+
+    - # ====== Saved Report: Primary Report ========================
+      id: 264149203503307154
+      identification: 
+        name: Primary Report
+        alias: 603355
+
+    columns: 
+    - # ====== Column: CODE_ID =====================================
+      id: 61744834406859348
+      identification: 
+        column-name: CODE_ID
+        type: Hidden
+
+      heading: 
+        heading: Select
+
+      layout: 
+        sequence: 90
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: VERSION =====================================
+      id: 61745294824859348
+      identification: 
+        column-name: VERSION
+        type: Plain Text
+
+      heading: 
+        heading: Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SNOMED_CT_CODE ==============================
+      id: 61745695666859348
+      identification: 
+        column-name: SNOMED_CT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Snomed Ct Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_EN ======================================
+      id: 61746072523859349
+      identification: 
+        column-name: SOC_EN
+        type: Plain Text
+
+      heading: 
+        heading: Soc En
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_ZH ======================================
+      id: 61746403884859349
+      identification: 
+        column-name: SOC_ZH
+        type: Plain Text
+
+      heading: 
+        heading: Soc Zh
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_FR ======================================
+      id: 61746834776859350
+      identification: 
+        column-name: SOC_FR
+        type: Plain Text
+
+      heading: 
+        heading: Soc Fr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_PT ======================================
+      id: 61747207795859350
+      identification: 
+        column-name: SOC_PT
+        type: Plain Text
+
+      heading: 
+        heading: Soc Pt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_ES ======================================
+      id: 61747617486859350
+      identification: 
+        column-name: SOC_ES
+        type: Plain Text
+
+      heading: 
+        heading: Soc Es
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_DE ======================================
+      id: 61748087339859351
+      identification: 
+        column-name: SOC_DE
+        type: Plain Text
+
+      heading: 
+        heading: Soc De
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_EN =====================================
+      id: 61748441097859351
+      identification: 
+        column-name: HLGT_EN
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt En
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_ZH =====================================
+      id: 61748886882859351
+      identification: 
+        column-name: HLGT_ZH
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt Zh
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_FR =====================================
+      id: 61749263816859351
+      identification: 
+        column-name: HLGT_FR
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt Fr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_PT =====================================
+      id: 61749646283859351
+      identification: 
+        column-name: HLGT_PT
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt Pt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_ES =====================================
+      id: 61750058355859352
+      identification: 
+        column-name: HLGT_ES
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt Es
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_DE =====================================
+      id: 61750463712859352
+      identification: 
+        column-name: HLGT_DE
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt De
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_CODE ====================================
+      id: 61750850754859352
+      identification: 
+        column-name: SOC_CODE
+        type: Plain Text
+
+      heading: 
+        heading: SOC Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_CODE ===================================
+      id: 61751252962859352
+      identification: 
+        column-name: HLGT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: HLGT Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_CODE =====================================
+      id: 61751639076859352
+      identification: 
+        column-name: PT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: PT Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_CODE ====================================
+      id: 61752092456859353
+      identification: 
+        column-name: HLT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: HLT Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_CODE ====================================
+      id: 61752423587859353
+      identification: 
+        column-name: LLT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: LLT Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_EN ======================================
+      id: 61752808426859353
+      identification: 
+        column-name: HLT_EN
+        type: Plain Text
+
+      heading: 
+        heading: Hlt En
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_ZH ======================================
+      id: 61753295331859354
+      identification: 
+        column-name: HLT_ZH
+        type: Plain Text
+
+      heading: 
+        heading: Hlt Zh
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_FR ======================================
+      id: 61753646568859354
+      identification: 
+        column-name: HLT_FR
+        type: Plain Text
+
+      heading: 
+        heading: Hlt Fr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_PT ======================================
+      id: 61754026031859354
+      identification: 
+        column-name: HLT_PT
+        type: Plain Text
+
+      heading: 
+        heading: Hlt Pt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_ES ======================================
+      id: 61754412795859354
+      identification: 
+        column-name: HLT_ES
+        type: Plain Text
+
+      heading: 
+        heading: Hlt Es
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_DE ======================================
+      id: 61754863897859355
+      identification: 
+        column-name: HLT_DE
+        type: Plain Text
+
+      heading: 
+        heading: Hlt De
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_EN =======================================
+      id: 61755265892859355
+      identification: 
+        column-name: PT_EN
+        type: Plain Text
+
+      heading: 
+        heading: Pt En
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_ZH =======================================
+      id: 61755628747859355
+      identification: 
+        column-name: PT_ZH
+        type: Plain Text
+
+      heading: 
+        heading: Pt Zh
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_FR =======================================
+      id: 61756053284859355
+      identification: 
+        column-name: PT_FR
+        type: Plain Text
+
+      heading: 
+        heading: Pt Fr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CODE_LEVEL ==================================
+      id: 61756451031859355
+      identification: 
+        column-name: CODE_LEVEL
+        type: Plain Text
+
+      heading: 
+        heading: Code Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_PT =======================================
+      id: 61756834861859356
+      identification: 
+        column-name: PT_PT
+        type: Plain Text
+
+      heading: 
+        heading: Pt Pt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_ES =======================================
+      id: 61757258715859356
+      identification: 
+        column-name: PT_ES
+        type: Plain Text
+
+      heading: 
+        heading: Pt Es
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_DE =======================================
+      id: 61757645688859356
+      identification: 
+        column-name: PT_DE
+        type: Plain Text
+
+      heading: 
+        heading: Pt De
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_EN ======================================
+      id: 61758025019859356
+      identification: 
+        column-name: LLT_EN
+        type: Plain Text
+
+      heading: 
+        heading: Llt En
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_ZH ======================================
+      id: 61758437892859357
+      identification: 
+        column-name: LLT_ZH
+        type: Plain Text
+
+      heading: 
+        heading: Llt Zh
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 430
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_FR ======================================
+      id: 61758900058859357
+      identification: 
+        column-name: LLT_FR
+        type: Plain Text
+
+      heading: 
+        heading: Llt Fr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 440
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_PT ======================================
+      id: 61759277166859357
+      identification: 
+        column-name: LLT_PT
+        type: Plain Text
+
+      heading: 
+        heading: Llt Pt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 450
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_ES ======================================
+      id: 61759697925859357
+      identification: 
+        column-name: LLT_ES
+        type: Plain Text
+
+      heading: 
+        heading: Llt Es
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 460
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_DE ======================================
+      id: 61760049940859357
+      identification: 
+        column-name: LLT_DE
+        type: Plain Text
+
+      heading: 
+        heading: Llt De
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 470
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_JA ======================================
+      id: 61760475747859358
+      identification: 
+        column-name: SOC_JA
+        type: Plain Text
+
+      heading: 
+        heading: Soc Ja
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 480
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_JA =====================================
+      id: 61760877611859358
+      identification: 
+        column-name: HLGT_JA
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt Ja
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 490
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_JA ======================================
+      id: 61761301562859358
+      identification: 
+        column-name: HLT_JA
+        type: Plain Text
+
+      heading: 
+        heading: Hlt Ja
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 500
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_JA =======================================
+      id: 61761619259859358
+      identification: 
+        column-name: PT_JA
+        type: Plain Text
+
+      heading: 
+        heading: Pt Ja
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 510
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_JA ======================================
+      id: 61762018650859359
+      identification: 
+        column-name: LLT_JA
+        type: Plain Text
+
+      heading: 
+        heading: Llt Ja
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 520
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_KO ======================================
+      id: 61762431435859359
+      identification: 
+        column-name: SOC_KO
+        type: Plain Text
+
+      heading: 
+        heading: Soc Ko
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 530
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLGT_KO =====================================
+      id: 61762860834859359
+      identification: 
+        column-name: HLGT_KO
+        type: Plain Text
+
+      heading: 
+        heading: Hlgt Ko
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 540
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HLT_KO ======================================
+      id: 61763245636859359
+      identification: 
+        column-name: HLT_KO
+        type: Plain Text
+
+      heading: 
+        heading: Hlt Ko
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 550
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_KO =======================================
+      id: 61763677441859359
+      identification: 
+        column-name: PT_KO
+        type: Plain Text
+
+      heading: 
+        heading: Pt Ko
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 560
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_KO ======================================
+      id: 61764043393859360
+      identification: 
+        column-name: LLT_KO
+        type: Plain Text
+
+      heading: 
+        heading: Llt Ko
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 570
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ROWID =======================================
+      id: 61764441217859360
+      identification: 
+        column-name: ROWID
+        type: Plain Text
+
+      heading: 
+        heading: Rowid
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 580
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: false
+        highlight: false
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_EN ===================================
+      id: 61764806224859360
+      identification: 
+        column-name: SELECT_EN
+        type: Link
+
+      heading: 
+        heading: Select (EN)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_LLT_NAME,P715_LLT_CODE,P715_VERSION,P715_SOC_NAME,P715_HLGT_NAME,P715_HLT_NAME,P715_PT_NAME,P715_SOC_CODE,P715_HLGT_CODE,P715_HLT_CODE,P715_PT_CODE:\#LLT_EN#\,#LLT_CODE#,#VERSION#,\#SOC_EN#\,\#HLGT_EN#\,\#HLT_EN#\,\#PT_EN#\,#SOC_CODE#,#HLGT_CODE#,#HLT_CODE#,#PT_CODE#'
+          page: 715 # MedDRA Browser ML
+          values: 
+            p715_llt_name: '#LLT_EN#'
+            p715_llt_code: '#LLT_CODE#'
+            p715_version: '#VERSION#'
+            p715_soc_name: '#SOC_EN#'
+            p715_hlgt_name: '#HLGT_EN#'
+            p715_hlt_name: '#HLT_EN#'
+            p715_pt_name: '#PT_EN#'
+            p715_soc_code: '#SOC_CODE#'
+            p715_hlgt_code: '#HLGT_CODE#'
+            p715_hlt_code: '#HLT_CODE#'
+            p715_pt_code: '#PT_CODE#'
+
+        link-text: <span class="btn btn-success">Select</span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_ZH ===================================
+      id: 61765290624859360
+      identification: 
+        column-name: SELECT_ZH
+        type: Link
+
+      heading: 
+        heading: Select ZH
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_LLT_NAME,P715_LLT_CODE,P715_VERSION,P715_SOC_NAME,P715_HLGT_NAME,P715_HLT_NAME,P715_PT_NAME,P715_SOC_CODE,P715_HLGT_CODE,P715_HLT_CODE,P715_PT_CODE:#LLT_ZH#,#LLT_CODE#,#VERSION#,#SOC_ZH#,#SOC_ZH#,#HLT_ZH#,#PT_ZH#,#SOC_CODE#,#HLGT_CODE#,#HLT_CODE#,#PT_CODE#'
+          page: 715 # MedDRA Browser ML
+          values: 
+            p715_llt_name: '#LLT_ZH#'
+            p715_llt_code: '#LLT_CODE#'
+            p715_version: '#VERSION#'
+            p715_soc_name: '#SOC_ZH#'
+            p715_hlgt_name: '#SOC_ZH#'
+            p715_hlt_name: '#HLT_ZH#'
+            p715_pt_name: '#PT_ZH#'
+            p715_soc_code: '#SOC_CODE#'
+            p715_hlgt_code: '#HLGT_CODE#'
+            p715_hlt_code: '#HLT_CODE#'
+            p715_pt_code: '#PT_CODE#'
+
+        link-text: <span class="btn btn-success">Select</span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_FR ===================================
+      id: 61765612990859361
+      identification: 
+        column-name: SELECT_FR
+        type: Link
+
+      heading: 
+        heading: Select (FR)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_LLT_NAME,P715_LLT_CODE,P715_SOC_NAME,P715_HLGT_NAME,P715_HLT_NAME,P715_PT_NAME,P715_VERSION:#LLT_FR#,#LLT_CODE#,#SOC_FR#,#HLGT_FR#,#HLT_FR#,#PT_FR#,#VERSION#'
+          page: 715 # MedDRA Browser ML
+          values: 
+            p715_llt_name: '#LLT_FR#'
+            p715_llt_code: '#LLT_CODE#'
+            p715_soc_name: '#SOC_FR#'
+            p715_hlgt_name: '#HLGT_FR#'
+            p715_hlt_name: '#HLT_FR#'
+            p715_pt_name: '#PT_FR#'
+            p715_version: '#VERSION#'
+
+        link-text: <span class="btn btn-success">Select</span>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_PT ===================================
+      id: 61766054470859361
+      identification: 
+        column-name: SELECT_PT
+        type: Plain Text
+
+      heading: 
+        heading: Select Pt
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_ES ===================================
+      id: 61766432298859361
+      identification: 
+        column-name: SELECT_ES
+        type: Plain Text
+
+      heading: 
+        heading: Select Es
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_DE ===================================
+      id: 61766820970859361
+      identification: 
+        column-name: SELECT_DE
+        type: Plain Text
+
+      heading: 
+        heading: Select De
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_JA ===================================
+      id: 61767231021859361
+      identification: 
+        column-name: SELECT_JA
+        type: Plain Text
+
+      heading: 
+        heading: Select Ja
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SELECT_KO ===================================
+      id: 61767634939859362
+      identification: 
+        column-name: SELECT_KO
+        type: Plain Text
+
+      heading: 
+        heading: Select Ko
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT Synonyms (EN) ===========================
+      id: 61768018375859362
+      identification: 
+        column-name: LLT Synonyms (EN)
+        type: Plain Text
+
+      heading: 
+        heading: Llt Synonyms (en)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 590
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: MEDDRA LOOKUP
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: MedDRA ======================================
+  id: 264142055118304091
+  identification: 
+    name: MedDRA
+    type: Static Content
+
+  source: 
+    html-code: <h1>MedDRA Browser</h1>
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: SingleCodeSelection =========================
+  id: 276089822123153808
+  identification: 
+    name: SingleCodeSelection
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Term selection # 329772673963907047
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: Click on a coded term on this list to un-select it.
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Selected Term ===============================
+  id: 305986833770303061
+  identification: 
+    name: Selected Term
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_LLT_CODE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filter ======================================
+  id: 318605315825899436
+  identification: 
+    name: Filter
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Term selection ==============================
+  id: 329772673963907047
+  identification: 
+    name: Term selection
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: MedDRA # 264142055118304091
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 358218116501139760
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P715_EXIST_SYNONYM_LLT_NAME ==============
+  id: 61743403509859346
+  identification: 
+    name: P715_EXIST_SYNONYM_LLT_NAME
+    type: Display Only
+
+  label: 
+    label: To LLT Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Existing synonym # 158982318188611133
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): 'SELECT LLT_EN FROM MEDDRA_FULL WHERE LLT_CODE = (SELECT LLT_CODE from MEDDRA_LLT_SYNONYMS WHERE LLT_SYNONYM = :P715_VERBATIM FETCH FIRST 1 ROWS ONLY) FETCH FIRST 1 ROWS ONLY'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_EXIST_SYNONYM_LLT_CODE ==============
+  id: 61743823799859347
+  identification: 
+    name: P715_EXIST_SYNONYM_LLT_CODE
+    type: Display Only
+
+  label: 
+    label: To LLT Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Existing synonym # 158982318188611133
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): 'SELECT LLT_CODE from MEDDRA_LLT_SYNONYMS WHERE LLT_SYNONYM = :P715_VERBATIM'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_SOC_NAME ============================
+  id: 61773776326859365
+  identification: 
+    name: P715_SOC_NAME
+    type: Display Only
+
+  label: 
+    label: SOC Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_HLGT_NAME ===========================
+  id: 61774197584859365
+  identification: 
+    name: P715_HLGT_NAME
+    type: Display Only
+
+  label: 
+    label: HLGT
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    css-classes: 
+    - apex_disabled
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): 'select HLGT_name from MEDDRA_HLGT_PREF_TERM where hlgt_code = :P715_HLGT_CODE'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_HLT_NAME ============================
+  id: 61774531972859365
+  identification: 
+    name: P715_HLT_NAME
+    type: Display Only
+
+  label: 
+    label: HLT
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): 'select HLT_NAME from MEDDRA_HLT_PREF_TERM where hlt_code = :P715_HLT_CODE'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_PT_NAME =============================
+  id: 61774913614859366
+  identification: 
+    name: P715_PT_NAME
+    type: Display Only
+
+  label: 
+    label: PT
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): 'select PT_NAME from MEDDRA_PREF_TERM where pt_code = :P715_PT_CODE'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_LLT_NAME ============================
+  id: 61775391235859366
+  identification: 
+    name: P715_LLT_NAME
+    type: Display Only
+
+  label: 
+    label: 'LLT '
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 80
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): 'select LLT_NAME from MEDDRA_LOW_LEVEL_TERM where llt_code = :P715_LLT_CODE'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_SOC_CODE ============================
+  id: 61775785004859366
+  identification: 
+    name: P715_SOC_CODE
+    type: Display Only
+
+  label: 
+    label: SOC Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 90
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_HLGT_CODE ===========================
+  id: 61776104700859366
+  identification: 
+    name: P715_HLGT_CODE
+    type: Display Only
+
+  label: 
+    label: HLGT Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 100
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_HLT_CODE ============================
+  id: 61776558548859366
+  identification: 
+    name: P715_HLT_CODE
+    type: Display Only
+
+  label: 
+    label: HLT Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 110
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_PT_CODE =============================
+  id: 61776944265859366
+  identification: 
+    name: P715_PT_CODE
+    type: Display Only
+
+  label: 
+    label: PT Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 120
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_LLT_CODE ============================
+  id: 61777383887859367
+  identification: 
+    name: P715_LLT_CODE
+    type: Display Only
+
+  label: 
+    label: LLT Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 130
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_VERSION =============================
+  id: 61777792412859367
+  identification: 
+    name: P715_VERSION
+    type: Display Only
+
+  label: 
+    label: MedDRA version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 140
+    region: Selected Term # 305986833770303061
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - apex_disabled
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_SYNONYM_TO_ADD ======================
+  id: 61778816110859368
+  identification: 
+    name: P715_SYNONYM_TO_ADD
+    type: Display Only
+
+  label: 
+    label: Synonym To Add
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: New Synonym? # 158763602352009073
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Item
+    item: P715_VERBATIM
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_SYNONYM_LLT_CODE ====================
+  id: 61779257438859368
+  identification: 
+    name: P715_SYNONYM_LLT_CODE
+    type: Display Only
+
+  label: 
+    label: To LLT Code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: New Synonym? # 158763602352009073
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Item
+    item: P715_LLT_CODE
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_COLLECTION_FILTER ===================
+  id: 61779914843859369
+  identification: 
+    name: P715_COLLECTION_FILTER
+    type: Popup LOV
+
+  label: 
+    label: Collection filter
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: true
+    minimum-characters: No minimum (0)
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Filter # 318605315825899436
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MEDDRA_COLLECTIONS # 129830742840082441
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Blank
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_SOC_FILTER ==========================
+  id: 61780339880859370
+  identification: 
+    name: P715_SOC_FILTER
+    type: Text Field
+
+  label: 
+    label: SOC filter
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: Upper
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: Filter # 318605315825899436
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_HLGT_FILTER =========================
+  id: 61780761694859370
+  identification: 
+    name: P715_HLGT_FILTER
+    type: Text Field
+
+  label: 
+    label: HLGT filter
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: Upper
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: Filter # 318605315825899436
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_HLT_FILTER ==========================
+  id: 61781157285859370
+  identification: 
+    name: P715_HLT_FILTER
+    type: Text Field
+
+  label: 
+    label: HLT filter
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: Upper
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 50
+    region: Filter # 318605315825899436
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_PT_FILTER ===========================
+  id: 61781588482859370
+  identification: 
+    name: P715_PT_FILTER
+    type: Text Field
+
+  label: 
+    label: PT filter
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: Upper
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 60
+    region: Filter # 318605315825899436
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_LLT_FILTER ==========================
+  id: 61781946078859370
+  identification: 
+    name: P715_LLT_FILTER
+    type: Text Field
+
+  label: 
+    label: LLT filter
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: Upper
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 70
+    region: Filter # 318605315825899436
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_VERBATIM ============================
+  id: 61783858066859373
+  identification: 
+    name: P715_VERBATIM
+    type: Display Only
+
+  label: 
+    label: Verbatim as reported
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Button_region # 358218116501139760
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 8
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_VERBATIM
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_VERBATIM_LANG =======================
+  id: 61784274702859373
+  identification: 
+    name: P715_VERBATIM_LANG
+    type: Display Only
+
+  label: 
+    label: Verbatim as reported (local lang.)
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Button_region # 358218116501139760
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 8
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_VERBATIM_LANG
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_VERBATIM_LANG_CODE ==================
+  id: 61784617414859373
+  identification: 
+    name: P715_VERBATIM_LANG_CODE
+    type: Display Only
+
+  label: 
+    label: Lang. code
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Button_region # 358218116501139760
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: LANGUAGES # 73917418483711694
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_VERBATIM_LANG_CODE
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_RETURN_PAGE =========================
+  id: 61785092121859373
+  identification: 
+    name: P715_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_TABLE ===============================
+  id: 61785420146859373
+  identification: 
+    name: P715_TABLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_MASTER_TITLE ========================
+  id: 61785813277859374
+  identification: 
+    name: P715_MASTER_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_MASTER_ID ===========================
+  id: 61786217987859374
+  identification: 
+    name: P715_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_COLUMN ==============================
+  id: 61786678266859374
+  identification: 
+    name: P715_COLUMN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_VERSION_COLUMN ======================
+  id: 61787003369859374
+  identification: 
+    name: P715_VERSION_COLUMN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 100
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_CODE_COLUMN =========================
+  id: 61787409294859375
+  identification: 
+    name: P715_CODE_COLUMN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 110
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_VALUE_COLUMN ========================
+  id: 61787820507859375
+  identification: 
+    name: P715_VALUE_COLUMN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 120
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_RETURN_SELECTED_ITEM ================
+  id: 61788211244859375
+  identification: 
+    name: P715_RETURN_SELECTED_ITEM
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 130
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P715_SHOWSELECTOR ========================
+  id: 61788660224859376
+  identification: 
+    name: P715_SHOWSELECTOR
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 140
+    region: Button_region # 358218116501139760
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Change_to_synonym ===========================
+  id: 61743062390859346
+  identification: 
+    button-name: Change_to_synonym
+    label: Select by synonym
+
+  layout: 
+    sequence: 40
+    region: Existing synonym # 158982318188611133
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--padTop
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_LLT_FILTER,P715_VERBATIM:&P715_EXIST_SYNONYM_LLT_NAME.,&P715_VERBATIM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_llt_filter: '&P715_EXIST_SYNONYM_LLT_NAME.'
+        p715_verbatim: '&P715_VERBATIM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: SOC =========================================
+  id: 61771039152859364
+  identification: 
+    button-name: SOC
+    label: 'SOC: &P715_SOC_NAME.'
+
+  layout: 
+    sequence: 10
+    region: SingleCodeSelection # 276089822123153808
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--small
+    - t-Button--simple
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-window-close-o
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_SOC_NAME,P715_SOC_CODE,P715_RETURN_SELECTED_ITEM:,,&P715_RETURN_SELECTED_ITEM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_return_selected_item: '&P715_RETURN_SELECTED_ITEM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_SOC_NAME
+
+- # ====== Button: HLGT ========================================
+  id: 61771463003859364
+  identification: 
+    button-name: HLGT
+    label: 'HGLT: &P715_HLGT_NAME.'
+
+  layout: 
+    sequence: 20
+    region: SingleCodeSelection # 276089822123153808
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--small
+    - t-Button--simple
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-window-close-o
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_HLGT_CODE,P715_HLGT_NAME,P715_RETURN_SELECTED_ITEM:,,&P715_RETURN_SELECTED_ITEM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_return_selected_item: '&P715_RETURN_SELECTED_ITEM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_HLGT_NAME
+
+- # ====== Button: HLT =========================================
+  id: 61771902903859364
+  identification: 
+    button-name: HLT
+    label: 'HLT: &P715_HLT_NAME.'
+
+  layout: 
+    sequence: 30
+    region: SingleCodeSelection # 276089822123153808
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--small
+    - t-Button--simple
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-window-close-o
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_HLT_NAME,P715_HLT_CODE,P715_RETURN_SELECTED_ITEM:,,&P715_RETURN_SELECTED_ITEM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_return_selected_item: '&P715_RETURN_SELECTED_ITEM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_HLT_NAME
+
+- # ====== Button: PT ==========================================
+  id: 61772273647859364
+  identification: 
+    button-name: PT
+    label: 'PT: &P715_PT_NAME.'
+
+  layout: 
+    sequence: 40
+    region: SingleCodeSelection # 276089822123153808
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--small
+    - t-Button--simple
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-window-close-o
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_PT_CODE,P715_PT_NAME,P715_RETURN_SELECTED_ITEM:,,&P715_RETURN_SELECTED_ITEM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_return_selected_item: '&P715_RETURN_SELECTED_ITEM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_PT_NAME
+
+- # ====== Button: LLT =========================================
+  id: 61772650618859365
+  identification: 
+    button-name: LLT
+    label: 'LLT: &P715_LLT_NAME.'
+
+  layout: 
+    sequence: 50
+    region: SingleCodeSelection # 276089822123153808
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--small
+    - t-Button--simple
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-window-close-o
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_LLT_NAME,P715_LLT_CODE,P715_RETURN_SELECTED_ITEM:,,&P715_RETURN_SELECTED_ITEM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_return_selected_item: '&P715_RETURN_SELECTED_ITEM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_LLT_NAME
+
+- # ====== Button: VERBATIM ====================================
+  id: 61773012769859365
+  identification: 
+    button-name: VERBATIM
+    label: 'Verbatim: &P715_VERBATIM.'
+
+  layout: 
+    sequence: 60
+    region: SingleCodeSelection # 276089822123153808
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--small
+    - t-Button--simple
+    - t-Button--iconLeft
+    - t-Button--padBottom
+    icon: fa-window-close-o
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:715:&SESSION.::&DEBUG.::P715_VERBATIM,P715_RETURN_SELECTED_ITEM:,&P715_RETURN_SELECTED_ITEM.'
+      page: 715 # MedDRA Browser ML
+      values: 
+        p715_return_selected_item: '&P715_RETURN_SELECTED_ITEM.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P715_VERBATIM
+
+- # ====== Button: Addsynonym ==================================
+  id: 61778420941859368
+  identification: 
+    button-name: Addsynonym
+    label: Add synonym
+
+  layout: 
+    sequence: 40
+    region: New Synonym? # 158763602352009073
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--padTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 61782684745859371
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Select and close
+
+  layout: 
+    sequence: 20
+    region: Button_region # 358218116501139760
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-check
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      :P715_SHOWSELECTOR = 1
+      AND :P715_RETURN_SELECTED_ITEM IS NOT NULL
+
+- # ====== Button: GOBACK ======================================
+  id: 61783045332859371
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 60
+    region: Button_region # 358218116501139760
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Never
+
+- # ====== Button: CLOSE =======================================
+  id: 61783461174859372
+  identification: 
+    button-name: CLOSE
+    label: Close
+
+  layout: 
+    sequence: 70
+    region: Button_region # 358218116501139760
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-times
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: New =================================
+  id: 61789429859859376
+  identification: 
+    name: New
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+
+  when: 
+    event: Page Unload
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61789913006859376
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        /*window.onunload = refreshParent;
+        function refreshParent() {
+          window.opener.location.reload();
+          
+        }*/
+
+    execution: 
+      sequence: 10
+      event: New # 61789429859859376
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (660) ========================
+  id: 61790335224859376
+  identification: 
+    name: SELECT (660)
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P660
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61790881665859377
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '660'){
+            opener.apex.item("P660_G_K_7_R_2B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P660_G_K_7_R_2B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P660_G_K_7_R_2B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P660_G_K_7_R_2B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P660_G_K_7_R_2B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P660_G_K_7_R_2B_TERM").setValue($v("P715_LLT_NAME"))
+            opener.apex.item("P660_G_K_7_R_2A").setValue($v("P715_VERSION"))
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (660) # 61790335224859376
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: CLOSE ===============================
+  id: 61791296218859377
+  identification: 
+    name: CLOSE
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CLOSE # 61783461174859372
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61791741327859377
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: window.close();
+
+    execution: 
+      sequence: 10
+      event: CLOSE # 61791296218859377
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: LLT_SELECTED ========================
+  id: 61792156524859377
+  identification: 
+    name: LLT_SELECTED
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item is not null
+    item: P715_LLT_CODE
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 61792637643859377
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Button
+      button: SAVE_CONTINUE # 61782684745859371
+
+    execution: 
+      sequence: 10
+      event: LLT_SELECTED # 61792156524859377
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Hide ========================================
+    id: 61793136344859378
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Button
+      button: SAVE_CONTINUE # 61782684745859371
+
+    execution: 
+      sequence: 10
+      event: LLT_SELECTED # 61792156524859377
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: SELECT (620) ========================
+  id: 61793518200859378
+  identification: 
+    name: SELECT (620)
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P620
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61794077055859378
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        console.log(opener.apex.item('pFlowStepId').getValue())
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '620'){
+            opener.apex.item("P620_E_I_2_1B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P620_E_I_2_1B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P620_E_I_2_1B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P620_E_I_2_1B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P620_E_I_2_1B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P620_E_I_2_1B_TERM").setValue($v("P715_LLT_NAME"))
+            opener.apex.item("P620_E_I_2_1A").setValue($v("P715_VERSION"))
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (620) # 61793518200859378
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (630) ========================
+  id: 61794469486859378
+  identification: 
+    name: SELECT (630)
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P630
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61794918919859378
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '630'){
+            opener.apex.item("P630_H_3_R_1B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P630_H_3_R_1B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P630_H_3_R_1B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P630_H_3_R_1B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P630_H_3_R_1B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P630_H_3_R_1B_TERM").setValue($v("P715_LLT_NAME"))
+            opener.apex.item("P630_H_3_R_1A").setValue($v("P715_VERSION"))
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (630) # 61794469486859378
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (683) ========================
+  id: 61795332026859378
+  identification: 
+    name: SELECT (683)
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P683
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61795901316859379
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '683'){
+            opener.apex.item("P683_D_7_1_R_1B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P683_D_7_1_R_1B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P683_D_7_1_R_1B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P683_D_7_1_R_1B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P683_D_7_1_R_1B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P683_D_7_1_R_1B_TERM").setValue($v("P715_LLT_NAME"))
+            opener.apex.item("P683_D_7_1_R_1A").setValue($v("P715_VERSION"))
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (683) # 61795332026859378
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (669-Indication) =============
+  id: 61796260340859379
+  identification: 
+    name: SELECT (669-Indication)
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P669
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61796772731859379
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        
+            opener.apex.item("P669_D_8_R_6B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P669_D_8_R_6A").setValue($v("P715_VERSION"))
+            opener.apex.item("P669_D_8_R_6B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P669_D_8_R_6B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P669_D_8_R_6B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P669_D_8_R_6B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P669_D_8_R_6B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: SELECT (669-Indication) # 61796260340859379
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (669-Reaction) ===============
+  id: 61797139304859379
+  identification: 
+    name: SELECT (669-Reaction)
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P669Reaction
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61797650703859379
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        
+            opener.apex.item("P669_D_8_R_7B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P669_D_8_R_7A").setValue($v("P715_VERSION"))
+            opener.apex.item("P669_D_8_R_7B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P669_D_8_R_7B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P669_D_8_R_7B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P669_D_8_R_7B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P669_D_8_R_7B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        
+
+    execution: 
+      sequence: 10
+      event: SELECT (669-Reaction) # 61797139304859379
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (672) ========================
+  id: 61798057939859379
+  identification: 
+    name: SELECT (672)
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P672
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61798580790859380
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '672'){
+            opener.apex.item("P672_F_R_2_2B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P672_F_R_2_2A").setValue($v("P715_VERSION"))
+            opener.apex.item("P672_F_R_2_2B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P672_F_R_2_2B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P672_F_R_2_2B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P672_F_R_2_2B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P672_F_R_2_2B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (672) # 61798057939859379
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (675) ========================
+  id: 61798955708859380
+  identification: 
+    name: SELECT (675)
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P675
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61799464300859380
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '675'){
+            opener.apex.item("P675_D_10_7_1_R_1B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P675_D_10_7_1_R_1A").setValue($v("P715_VERSION"))
+            opener.apex.item("P675_D_10_7_1_R_1B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P675_D_10_7_1_R_1B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P675_D_10_7_1_R_1B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P675_D_10_7_1_R_1B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P675_D_10_7_1_R_1B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (675) # 61798955708859380
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (678) ========================
+  id: 61799863968859380
+  identification: 
+    name: SELECT (678)
+
+  execution: 
+    sequence: 120
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P678
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61800352859859380
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        
+            opener.apex.item("P678_D_10_8_R_6B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P678_D_10_8_R_6A").setValue($v("P715_VERSION"))
+            opener.apex.item("P678_D_10_8_R_6B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P678_D_10_8_R_6B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P678_D_10_8_R_6B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P678_D_10_8_R_6B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P678_D_10_8_R_6B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (678) # 61799863968859380
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (678-Reaction) ===============
+  id: 61800618035859380
+  identification: 
+    name: SELECT (678-Reaction)
+
+  execution: 
+    sequence: 130
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P678Reaction
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61801154575859381
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        
+            opener.apex.item("P678_D_10_8_R_7B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P678_D_10_8_R_7A").setValue($v("P715_VERSION"))
+            opener.apex.item("P678_D_10_8_R_7B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P678_D_10_8_R_7B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P678_D_10_8_R_7B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P678_D_10_8_R_7B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P678_D_10_8_R_7B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (678-Reaction) # 61800618035859380
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (688) ========================
+  id: 61801509268859381
+  identification: 
+    name: SELECT (688)
+
+  execution: 
+    sequence: 140
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P688
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61802066916859381
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '688'){
+            console.log(688)
+            opener.apex.item("P688_D_9_2_R_1B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P688_D_9_2_R_1A").setValue($v("P715_VERSION"))
+            opener.apex.item("P688_D_9_2_R_1B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P688_D_9_2_R_1B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P688_D_9_2_R_1B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P688_D_9_2_R_1B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P688_D_9_2_R_1B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (688) # 61801509268859381
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SELECT (687) ========================
+  id: 61802472994859381
+  identification: 
+    name: SELECT (687)
+
+  execution: 
+    sequence: 150
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_CONTINUE # 61782684745859371
+
+  server-side-condition: 
+    type: Item = Value
+    item: P715_RETURN_SELECTED_ITEM
+    value: P687
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 61802953778859381
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        //Check Parent Page ID
+        if (opener.apex.item('pFlowStepId').getValue() == '687'){
+            console.log(687)
+            opener.apex.item("P687_D_9_4_R_1B").setValue($v("P715_LLT_CODE"))
+            opener.apex.item("P687_D_9_4_R_1A").setValue($v("P715_VERSION"))
+            opener.apex.item("P687_D_9_4_R_1B_PT_CODE").setValue($v("P715_PT_CODE"))
+            opener.apex.item("P687_D_9_4_R_1B_HLT_CODE").setValue($v("P715_HLT_CODE"))
+            opener.apex.item("P687_D_9_4_R_1B_HLGT_CODE").setValue($v("P715_HLGT_CODE"))
+            opener.apex.item("P687_D_9_4_R_1B_SOC_CODE").setValue($v("P715_SOC_CODE"))
+            opener.apex.item("P687_D_9_4_R_1B_TERM").setValue($v("P715_LLT_NAME"))
+        
+            apex.page.submit(  );
+        }
+        
+        
+        //opener.apex.item(getValue($v("P715_CODE_COLUMN")).setValue($v("P715_LLT_CODE")))
+        //opener.apex.item(getValue($v("P715_VALUE_COLUMN")).setValue($v("P715_LLT_NAME")))
+        //opener.apex.item(getValue($v("P715_VERSION_COLUMN")).setValue($v("P715_VERSION")))
+        //apex.page.submit(  );
+
+    execution: 
+      sequence: 10
+      event: SELECT (687) # 61802472994859381
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshList =========================
+  id: 61803363352859381
+  identification: 
+    name: RefreshList
+
+  execution: 
+    sequence: 160
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P715_SOC_FILTER
+    - P715_HLGT_FILTER
+    - P715_HLT_FILTER
+    - P715_PT_FILTER
+    - P715_LLT_FILTER
+    - P715_COLLECTION_FILTER
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 61803817295859381
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: MEDDRA LOOKUP # 260206003280092821
+
+    execution: 
+      sequence: 10
+      event: RefreshList # 61803363352859381
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: refresh list ========================
+  id: 61804271992859382
+  identification: 
+    name: refresh list
+
+  execution: 
+    sequence: 180
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 61804728628859382
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: MEDDRA LOOKUP # 260206003280092821
+
+    execution: 
+      sequence: 10
+      event: refresh list # 61804271992859382
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: Insert Collection ==========================
+  id: 61789041491859376
+  identification: 
+    name: Insert Collection
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      BEGIN
+      INSERT INTO MEDDRA_X_COLLECTION 
+      (
+       COLLECTION_ID
+      ,COLLECTION_REVISION
+      ,MEDDRA_SOC_CODE	   
+      ,MEDDRA_HLGT_CODE   
+      ,MEDDRA_HLT_CODE	   
+      ,MEDDRA_PT_CODE	   
+      ,MEDDRA_LLT_CODE
+      ,MEDDRA_SOC_NAME	   
+      ,MEDDRA_HLGT_NAME   
+      ,MEDDRA_HLT_NAME
+      ,MEDDRA_PT_NAME	   
+      ,MEDDRA_LLT_NAME
+      )
+      VALUES 
+      (:P715_MASTER_ID
+      ,:P715_REVISION
+      ,:P715_SOC_CODE	   
+      ,:P715_HLGT_CODE   
+      ,:P715_HLT_CODE	   
+      ,:P715_PT_CODE	   
+      ,:P715_LLT_CODE
+      ,:P715_SOC_NAME	   
+      ,:P715_HLGT_NAME   
+      ,:P715_HLT_NAME
+      ,:P715_PT_NAME	   
+      ,:P715_LLT_NAME
+      );
+      end;
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+  server-side-condition: 
+    type: Request = Value
+    value: ADD_CODE
+
+branches: 
+- # ====== Branch: Branch To URL Identified By Item ============
+  id: 61805298330859382
+  identification: 
+    name: Branch To URL Identified By Item
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:&P715_RETURN_PAGE.:&SESSION.:MEDDRA:&DEBUG.::&P715_RETURN_SELECTED_ITEM.:&P715_RETURN_SELECTED_ITEM.&success_msg=#SUCCESS_MSG#'
+      page: '&P715_RETURN_PAGE.'
+      request: MEDDRA
+      values: 
+        &p715_return_selected_item.: '&P715_RETURN_SELECTED_ITEM.'
+

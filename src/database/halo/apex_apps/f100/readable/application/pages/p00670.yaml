@@ -1,0 +1,1289 @@
+---
+# ====== Page: Confidence Score review =======================
+id: 670
+identification: 
+  name: Confidence Score review
+  alias: CONFIDENCE-SCORE-REVIEW
+  title: Confidence Score review
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Confidence Score review =====================
+  id: 308926511134633007
+  identification: 
+    name: Confidence Score review
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT * FROM (
+          select 
+          E.DATAELEMENT_NAME as DATAELEMENT_NAME,
+          GOM_LV.LV_CHARVAL1 as DATAELEMENT_NAME_LOOKUP,
+          E.ID as ID,
+          E.MASTER_ID as MASTER_ID,
+          E.CREATE_TIME as CREATE_TIME,
+          E.DATAELEMENT_ID as DATAELEMENT_ID,
+          ROUND(E.CONFIDENCE_SCORE,2)  as CONFIDENCE_SCORE,
+          ROUND(E.SCORE, 2) as SCORE,
+          E.SCORE_TYPE as SCORE_TYPE,
+          E.VERIFIED_BY_USER as VERIFIED_BY_USER,
+          E.REASON_ID as REASON_ID,
+          E.MASTER_REVISION as MASTER_REVISION,
+          E.VERIFIED_LASTCHANGED_TIME as VERIFIED_LASTCHANGED_TIME,
+          E.SEQ1 as SEQ1,
+          E.SEQ2 as SEQ2,
+          ROUND(GOM_LV.LV_NUMVAL4,2) as CONFIDENCE_THRESHOLD_HIGH,
+          ROUND(GOM_LV.LV_NUMVAL3,2) as THRESHOLD_HIGH,
+          GOM_LV.LV_CHARVAL2 as DATAELEMENT_DESCRIPTION, 
+          E.DATAELEMENT_VALUE || DECODE(HALO_PK_ID, NULL, ' [NEW]', NULL) as DATAELEMENT_VALUE,
+          VERIFIED_STATE,
+          nvl((SELECT PAR.DATAELEMENT_VALUE FROM GOM_MASTER_METADATA PAR WHERE PAR.ID = E.PARENT_ID), '-') PARENT, /* OBS: Do not change this nvl value - it is important for correct sorting of the items */
+          
+        CASE
+          WHEN E.CONFIDENCE_SCORE >=   nvl(GOM_LV.LV_NUMVAL4, 0)
+         THEN 'class="badge bg-success"'
+          WHEN E.CONFIDENCE_SCORE <   nvl(GOM_LV.LV_NUMVAL4, 0)
+          AND E.VERIFIED_STATE = 2
+          THEN 'class="badge bg-secondary"'
+          WHEN E.CONFIDENCE_SCORE < nvl(GOM_LV.LV_NUMVAL4, 0)
+          THEN 'class="badge bg-danger"'
+          ELSE NULL
+        END CSS_STYLE_CONFIDENCE,
+      
+          CASE
+          WHEN E.SCORE >=   nvl(GOM_LV.LV_NUMVAL3, 0)
+         THEN 'class="badge bg-success"'
+          WHEN E.SCORE <   nvl(GOM_LV.LV_NUMVAL3, 0)
+          AND E.VERIFIED_STATE = 2
+          THEN 'class="badge bg-secondary"'
+          WHEN E.SCORE < nvl(GOM_LV.LV_NUMVAL3, 0)
+          THEN 'class="badge bg-danger"'
+          ELSE NULL
+        END CSS_STYLE
+        
+       from GOM_MASTER_METADATA E
+        left join GOM_LV GOM_LV on E.DATAELEMENT_NAME=GOM_LV.LV_CHARVAL1 AND LV_REFID = 103 -- Dataelements
+       where 
+       E.MASTER_ID = :P670_MASTER_ID 
+       AND E.MASTER_REVISION = :P670_MASTER_REVISION
+       AND E.SCORE_TYPE > 2 -- Extension score type only + new custom types (i.e. distance)
+      )
+       ORDER BY SEQ1 asc nulls first -- Show parent elements first
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 308926599585633007
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+
+    messages: 
+      when-no-data-found: No data found.
+      when-more-data-found: 'The maximum row count for this report is #MAX_ROW_COUNT# rows.  Please apply a filter to reduce the number of records in your query.'
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: false
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 308936400328724330
+      identification: 
+        name: Primary Report
+        alias: 631404
+
+    columns: 
+    - # ====== Column: THRESHOLD_HIGH ==============================
+      id: 63723653667402697
+      identification: 
+        column-name: THRESHOLD_HIGH
+        type: Plain Text
+
+      heading: 
+        heading: Threshold High
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 254
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PARENT ======================================
+      id: 64564591120977091
+      identification: 
+        column-name: PARENT
+        type: Plain Text
+
+      heading: 
+        heading: Parent
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 244
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONFIDENCE_THRESHOLD_HIGH ===================
+      id: 64564918801977092
+      identification: 
+        column-name: CONFIDENCE_THRESHOLD_HIGH
+        type: Plain Text
+
+      heading: 
+        heading: Threshold
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 144
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CSS_STYLE ===================================
+      id: 64565395682977092
+      identification: 
+        column-name: CSS_STYLE
+        type: Hidden
+
+      heading: 
+        heading: Css Style
+
+      layout: 
+        sequence: 164
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: DATAELEMENT_DESCRIPTION =====================
+      id: 64565734124977092
+      identification: 
+        column-name: DATAELEMENT_DESCRIPTION
+        type: Plain Text
+
+      heading: 
+        heading: Dataelement Description
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 24
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ID ==========================================
+      id: 64566110041977092
+      identification: 
+        column-name: ID
+        type: Link
+
+      heading: 
+        heading: Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:671:&SESSION.::&DEBUG.:671:P671_DATAELEMENT_NAME,P671_MASTER_ID,P671_SEQ1,P671_MASTER_REVISION,P671_CALLED_FROM,P671_ID,P671_REASON_DESCRIPTION:#DATAELEMENT_NAME#,#MASTER_ID#,#SEQ1#,#MASTER_REVISION#,670,#ID#,#REASON_DESCRIPTION#'
+          page: 671 # METADATA REVIEW
+          clear-cache: 671
+          values: 
+            p671_dataelement_name: '#DATAELEMENT_NAME#'
+            p671_master_id: '#MASTER_ID#'
+            p671_seq1: '#SEQ1#'
+            p671_master_revision: '#MASTER_REVISION#'
+            p671_called_from: 670
+            p671_id: '#ID#'
+            p671_reason_description: '#REASON_DESCRIPTION#'
+
+        link-text: Review
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ID ===================================
+      id: 64566564936977093
+      identification: 
+        column-name: MASTER_ID
+        type: Hidden
+
+      heading: 
+        heading: Master Id
+
+      layout: 
+        sequence: 2
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: CREATE_TIME =================================
+      id: 64566911349977093
+      identification: 
+        column-name: CREATE_TIME
+        type: Plain Text
+
+      heading: 
+        heading: Create Time
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 3
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 'DD-MON-YYYY HH:MIPM'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DATAELEMENT_ID ==============================
+      id: 64567324507977093
+      identification: 
+        column-name: DATAELEMENT_ID
+        type: Hidden
+
+      heading: 
+        heading: Dataelement Id
+
+      layout: 
+        sequence: 4
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: DATAELEMENT_NAME ============================
+      id: 64567721004977093
+      identification: 
+        column-name: DATAELEMENT_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Dataelement Name
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 34
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONFIDENCE_SCORE ============================
+      id: 64568126931977094
+      identification: 
+        column-name: CONFIDENCE_SCORE
+        type: Plain Text
+
+      heading: 
+        heading: Confidence Score
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 174
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE_CONFIDENCE#>#CONFIDENCE_SCORE#</span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REASON_ID ===================================
+      id: 64568520651977094
+      identification: 
+        column-name: REASON_ID
+        type: Hidden
+
+      heading: 
+        heading: Reason Id
+
+      layout: 
+        sequence: 74
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: MASTER_REVISION =============================
+      id: 64568994682977094
+      identification: 
+        column-name: MASTER_REVISION
+        type: Hidden
+
+      heading: 
+        heading: Master Revision
+
+      layout: 
+        sequence: 84
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: VERIFIED_LASTCHANGED_TIME ===================
+      id: 64569339221977094
+      identification: 
+        column-name: VERIFIED_LASTCHANGED_TIME
+        type: Plain Text
+
+      heading: 
+        heading: Verified Lastchanged Time
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 94
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 'DD-MON-YYYY HH:MIPM'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ1 ========================================
+      id: 64569737341977094
+      identification: 
+        column-name: SEQ1
+        type: Plain Text
+
+      heading: 
+        heading: SEQ
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 104
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SEQ2 ========================================
+      id: 64570125342977095
+      identification: 
+        column-name: SEQ2
+        type: Hidden
+
+      heading: 
+        heading: Seq2
+
+      layout: 
+        sequence: 114
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: DATAELEMENT_VALUE ===========================
+      id: 64570546258977095
+      identification: 
+        column-name: DATAELEMENT_VALUE
+        type: Plain Text
+
+      heading: 
+        heading: Dataelement Value
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 14
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DATAELEMENT_NAME_LOOKUP =====================
+      id: 64570936654977095
+      identification: 
+        column-name: DATAELEMENT_NAME_LOOKUP
+        type: Hidden
+
+      heading: 
+        heading: Dataelement Name Lookup
+
+      layout: 
+        sequence: 214
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: SCORE_TYPE ==================================
+      id: 64571355671977095
+      identification: 
+        column-name: SCORE_TYPE
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: METADATA_SCORE_TYPE # 63676174159881512
+
+      heading: 
+        heading: Score Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 194
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: CSS_STYLE_CONFIDENCE ========================
+      id: 64571765334977096
+      identification: 
+        column-name: CSS_STYLE_CONFIDENCE
+        type: Hidden
+
+      heading: 
+        heading: Css Style Confidence
+
+      layout: 
+        sequence: 224
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: VERIFIED_STATE ==============================
+      id: 64572144631977096
+      identification: 
+        column-name: VERIFIED_STATE
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: CONFIDENCE_STATE # 34077706325184706
+
+      heading: 
+        heading: Verified State
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 234
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: SCORE =======================================
+      id: 64572516606977096
+      identification: 
+        column-name: SCORE
+        type: Plain Text
+
+      heading: 
+        heading: Score
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 184
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE#>#SCORE#</span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: VERIFIED_BY_USER ============================
+      id: 64572979956977096
+      identification: 
+        column-name: VERIFIED_BY_USER
+        type: Plain Text
+
+      heading: 
+        heading: Verified By User
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 204
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Confidence Score review
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P670_MASTER_ID ===========================
+  id: 64574158615977103
+  identification: 
+    name: P670_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Confidence Score review # 308926511134633007
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P670_MASTER_REVISION =====================
+  id: 64574536518977104
+  identification: 
+    name: P670_MASTER_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Confidence Score review # 308926511134633007
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P670_ACTION_ID ===========================
+  id: 64574993538977104
+  identification: 
+    name: P670_ACTION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Confidence Score review # 308926511134633007
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Back ========================================
+  id: 64573709120977100
+  identification: 
+    button-name: Back
+    label: Close
+
+  layout: 
+    sequence: 10
+    region: Confidence Score review # 308926511134633007
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-times
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Color_duedates ======================
+  id: 64575339959977108
+  identification: 
+    name: Color_duedates
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: Confidence Score review # 308926511134633007
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 64575826107977109
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 1000
+      event: Color_duedates # 64575339959977108
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Close ===============================
+  id: 64576207496977110
+  identification: 
+    name: Close
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Back # 64573709120977100
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 64576799450977110
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: Close # 64576207496977110
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Color_duedates ======================
+  id: 64577197891977110
+  identification: 
+    name: Color_duedates
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+      
+      
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 64577635393977110
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: Color_duedates # 64577197891977110
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

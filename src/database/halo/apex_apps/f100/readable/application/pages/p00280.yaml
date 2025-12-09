@@ -1,0 +1,2552 @@
+---
+# ====== Page: Multi-Tenant Data Sharing =====================
+id: 280
+identification: 
+  name: Multi-Tenant Data Sharing
+  alias: MULTI-TENANT-DATA-SHARING
+  title: Multi-Tenant Data Sharing
+  page-group: Application management # 32769459597564916675
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: |
+    This page provides an overview of configured Word document templates. From the overview page it is possible to:
+    - Create new document templates
+    - Modify existing document templates
+    - Modify placeholders in templates
+
+regions: 
+- # ====== Region: Allow New Data Sharing ======================
+  id: 27293594666337719
+  identification: 
+    name: Allow New Data Sharing
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Inline Dialog
+    template-options: 
+    - '#DEFAULT#'
+    - js-dialog-size600x400
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Share Data ==================================
+  id: 28024378730256094
+  identification: 
+    name: Share Data
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Choosing Agreement ==========================
+  id: 28024578127256096
+  identification: 
+    name: Choosing Agreement
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Share Data # 28024378730256094
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Choosing Case ===============================
+  id: 28024663127256097
+  identification: 
+    name: Choosing Case
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Share Data # 28024378730256094
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Multi-Tenant Data Sharing Permissions =======
+  id: 103133578527511062
+  identification: 
+    name: Multi-Tenant Data Sharing Permissions
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT tds.ID
+           , stn.tenant_environment as SOURCE_ENVIRONMENT
+           , stn.TENANT_NAME as SOURCE_TENANT
+           , ttn.tenant_environment as TARGET_ENVIRONMENT
+           , ttn.TENANT_NAME as TARGET_TENANT
+           , ords.name as MODULE
+           , tds.API_ENDPOINT
+      	 , tds.CREATED_DATE
+      	 , tds.LAST_MODIFIED_DATE
+           , tds.ID as DELETE_PERMISSION
+      FROM GOM_MULTI_TENANT_DATA_SHARING tds
+      JOIN GOM_TENANTS stn ON stn.id = tds.source_tenant_id
+      JOIN GOM_HALO_ENTITIES sent ON sent.root_orgentity_id = stn.tenant_id
+      JOIN GOM_TENANTS ttn ON ttn.id = tds.target_tenant_id
+      JOIN GOM_HALO_ENTITIES tent ON tent.root_orgentity_id = ttn.tenant_id
+      JOIN ORDS_METADATA.ORDS_MODULES ords
+        ON ords.ID = tds.MODULE_ORDS_ID 
+      WHERE :ENTITY_ID IN (sent.ENTITY_ID, tent.ENTITY_ID)
+        AND tds.nullified_date is null
+        AND ords.status = 'PUBLISHED'
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Collapsible_slim
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - is-collapsed
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_USER_IS_APP_ADMIN() = 1 OR GOM_USER_IS_ADMIN() = 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 27293732467337721
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 28017281287158091
+      identification: 
+        name: Primary Report
+        alias: 265844
+
+    columns: 
+    - # ====== Column: ID ==========================================
+      id: 27293848253337722
+      identification: 
+        column-name: ID
+        type: Hidden
+
+      heading: 
+        heading: Id
+
+      layout: 
+        sequence: 10
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: API_ENDPOINT ================================
+      id: 27294270646337726
+      identification: 
+        column-name: API_ENDPOINT
+        type: Plain Text
+
+      heading: 
+        heading: API Endpoint
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CREATED_DATE ================================
+      id: 27294396115337727
+      identification: 
+        column-name: CREATED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Created Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_MODIFIED_DATE ==========================
+      id: 27294427490337728
+      identification: 
+        column-name: LAST_MODIFIED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Modified Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE_TENANT ===============================
+      id: 28023837786256089
+      identification: 
+        column-name: SOURCE_TENANT
+        type: Plain Text
+
+      heading: 
+        heading: Source Tenant
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TARGET_TENANT ===============================
+      id: 28023949791256090
+      identification: 
+        column-name: TARGET_TENANT
+        type: Plain Text
+
+      heading: 
+        heading: Target Tenant
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MODULE ======================================
+      id: 28024071176256091
+      identification: 
+        column-name: MODULE
+        type: Plain Text
+
+      heading: 
+        heading: Module
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DELETE_PERMISSION ===========================
+      id: 28026432618256115
+      identification: 
+        column-name: DELETE_PERMISSION
+        type: Link
+
+      heading: 
+        heading: Revoke
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: "javascript:$s('P280_TDS_ID_TO_DELETE',#ID#);"
+        link-text: '<span class="fa fa-trash" style="//color: red;"></span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE_ENVIRONMENT ==========================
+      id: 28027354916256124
+      identification: 
+        column-name: SOURCE_ENVIRONMENT
+        type: Plain Text
+
+      heading: 
+        heading: Source Environment
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TARGET_ENVIRONMENT ==========================
+      id: 28027409859256125
+      identification: 
+        column-name: TARGET_ENVIRONMENT
+        type: Plain Text
+
+      heading: 
+        heading: Target Environment
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Multi-Tenant Data Sharing Permissions
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Breadcrumb ==================================
+  id: 103136208858511069
+  identification: 
+    name: Breadcrumb
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+page-items: 
+- # ====== Page Item: P280_SOURCE_TENANT_ID ====================
+  id: 27293646145337720
+  identification: 
+    name: P280_SOURCE_TENANT_ID
+    type: Popup LOV
+
+  label: 
+    label: Source Tenant
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT tnn.TENANT_NAME, tnn.ID
+      FROM GOM_TENANTS tnn
+      JOIN GOM_HALO_ENTITIES ent ON ent.root_orgentity_id = tnn.tenant_id
+      WHERE ent.entity_id = :ENTITY_ID
+        AND tnn.TENANT_ENVIRONMENT = :P280_SOURCE_ENVIRONMENT
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P280_SOURCE_ENVIRONMENT
+    items-to-submit: 
+    - P280_SOURCE_ENVIRONMENT
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      SELECT tnn.ID
+      FROM GOM_TENANTS tnn
+      JOIN GOM_HALO_ENTITIES ent ON ent.root_orgentity_id = tnn.tenant_id
+      WHERE ent.entity_id = :ENTITY_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_TARGET_TENANT_ID ====================
+  id: 27294570835337729
+  identification: 
+    name: P280_TARGET_TENANT_ID
+    type: Popup LOV
+
+  label: 
+    label: Target Tenant
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT TENANT_NAME, ID
+      FROM GOM_TENANTS
+      WHERE TENANT_ID != :P280_SOURCE_TENANT_ID
+        AND TENANT_ENVIRONMENT = :P280_TARGET_ENVIRONMENT
+    display-extra-values: false
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P280_SOURCE_TENANT_ID
+    - P280_TARGET_ENVIRONMENT
+    items-to-submit: 
+    - P280_SOURCE_TENANT_ID
+    - P280_TARGET_ENVIRONMENT
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_TARGET_TENANT_NAME ==================
+  id: 27295185835337735
+  identification: 
+    name: P280_TARGET_TENANT_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 100
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_DATA_TYPE ===========================
+  id: 28024485902256095
+  identification: 
+    name: P280_DATA_TYPE
+    type: Radio Group
+
+  label: 
+    label: Data Type
+    alignment: Left
+
+  settings: 
+    number-of-columns: 2
+    page-action-on-selection: None
+
+  layout: 
+    sequence: 10
+    region: Share Data # 28024378730256094
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    - t-Form-fieldContainer--radioButtonGroup
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Agreement;AGR,Case;CASE'
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_MODULE ==============================
+  id: 28024774994256098
+  identification: 
+    name: P280_MODULE
+    type: Popup LOV
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Choosing Case # 28024663127256097
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT lv_charval1, lv_id
+        FROM GOM_LV lv
+       WHERE lv.LV_REFID = 4 
+         AND lv.entity_id = 1
+         AND lv.lv_charval2 like '%APP_ID%:106:%SESSION%'
+         AND nullified_date is null
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_SHARE_WITH_TENANT_ID ================
+  id: 28024870110256099
+  identification: 
+    name: P280_SHARE_WITH_TENANT_ID
+    type: Popup LOV
+
+  label: 
+    label: Target Tenant
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Share Data # 28024378730256094
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT TENANT_NAME, TENANT_ID
+      FROM GOM_TENANTS
+      WHERE TENANT_ENVIRONMENT = :P280_SHARE_WITH_TARGET_ENVIRONMENT
+    display-extra-values: true
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P280_SHARE_WITH_TARGET_ENVIRONMENT
+    items-to-submit: 
+    - P280_SHARE_WITH_TARGET_ENVIRONMENT
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_SHARE_IS_VALID_IND ==================
+  id: 28025351246256104
+  identification: 
+    name: P280_SHARE_IS_VALID_IND
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 70
+    region: Share Data # 28024378730256094
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_MODULES_TO_SHARE ====================
+  id: 28025406658256105
+  identification: 
+    name: P280_MODULES_TO_SHARE
+    type: Select2
+
+  label: 
+    label: Modules To Share
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+    lazy-loading: ' '
+
+  layout: 
+    sequence: 80
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT name, id
+      FROM ORDS_METADATA.ORDS_MODULES
+      WHERE status = 'PUBLISHED'
+      MINUS
+      SELECT ords.name, tds.MODULE_ORDS_ID as id
+      FROM GOM_MULTI_TENANT_DATA_SHARING tds
+      JOIN GOM_TENANTS stn ON stn.id = tds.source_tenant_id
+      JOIN GOM_TENANTS ttn ON ttn.id = tds.target_tenant_id
+      JOIN ORDS_METADATA.ORDS_MODULES ords
+        ON ords.ID = tds.MODULE_ORDS_ID 
+      WHERE tds.SOURCE_TENANT_ID = :P280_SOURCE_TENANT_ID
+        AND tds.TARGET_TENANT_ID = :P280_TARGET_TENANT_ID 
+        AND tds.nullified_date is null
+        AND ords.status = 'PUBLISHED'
+      order by 1 asc
+    display-extra-values: false
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P280_SOURCE_TENANT_ID
+    - P280_TARGET_TENANT_ID
+    items-to-submit: 
+    - P280_SOURCE_TENANT_ID
+    - P280_TARGET_TENANT_ID
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_MODULES_TO_SHARE_NAME ===============
+  id: 28025633960256107
+  identification: 
+    name: P280_MODULES_TO_SHARE_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 110
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_TDS_ID_TO_DELETE ====================
+  id: 28026510582256116
+  identification: 
+    name: P280_TDS_ID_TO_DELETE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Multi-Tenant Data Sharing Permissions # 103133578527511062
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_TARGET_ENVIRONMENT ==================
+  id: 28027583029256126
+  identification: 
+    name: P280_TARGET_ENVIRONMENT
+    type: Popup LOV
+
+  label: 
+    label: Target Environment
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:HALO DEV;HALODEV.INSIFE.CLOUD,MHRA DEV;HALODEV.MHRA.INSIFE.CLOUD,Pharmacosmos DEV;HALODEV.PHARMACOSMOS.INSIFE.CLOUD,Novo Nordisk DEV;HALODEV.NOVONORDISK.INSIFE.CLOUD,Novartis DEV;HALODEV2.NOVARTIS.INSIFE.CLOUD,Novartis CDM DEV;HALODEVCDM.NOVARTIS.INSIFE.CLOUD'
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_SOURCE_ENVIRONMENT ==================
+  id: 28027676674256127
+  identification: 
+    name: P280_SOURCE_ENVIRONMENT
+    type: Popup LOV
+
+  label: 
+    label: Source Environment
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:HALO DEV;HALODEV.INSIFE.CLOUD,MHRA DEV;HALODEV.MHRA.INSIFE.CLOUD,Pharmacosmos DEV;HALODEV.PHARMACOSMOS.INSIFE.CLOUD,Novo Nordisk DEV;HALODEV.NOVONORDISK.INSIFE.CLOUD,Novartis DEV;HALODEV2.NOVARTIS.INSIFE.CLOUD,Novartis CDM DEV;HALODEVCDM.NOVARTIS.INSIFE.CLOUD'
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_CURRENT_URL =========================
+  id: 28027776490256128
+  identification: 
+    name: P280_CURRENT_URL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Allow New Data Sharing # 27293594666337719
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_SHARE_WITH_TARGET_ENVIRONMENT =======
+  id: 28028368994256134
+  identification: 
+    name: P280_SHARE_WITH_TARGET_ENVIRONMENT
+    type: Popup LOV
+
+  label: 
+    label: Target Environment
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Share Data # 28024378730256094
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:HALO DEV;HALODEV.INSIFE.CLOUD,MHRA DEV;HALODEV.MHRA.INSIFE.CLOUD,Pharmacosmos DEV;HALODEV.PHARMACOSMOS.INSIFE.CLOUD,Novo Nordisk DEV;HALODEV.NOVONORDISK.INSIFE.CLOUD,Novartis DEV;HALODEV2.NOVARTIS.INSIFE.CLOUD,Novartis CDM DEV;HALODEVCDM.NOVARTIS.INSIFE.CLOUD'
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P280_CASE_ID =============================
+  id: 28312607993132548
+  identification: 
+    name: P280_CASE_ID
+    type: Text Field
+
+  label: 
+    label: Master ID
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: Share Data # 28024378730256094
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 12
+    value-placeholder: 123456
+
+  validation: 
+    value-required: false
+    maximum-length: 9
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: Allowlist for a-Z, 0-9 and space
+
+- # ====== Page Item: P280_API_RESPONSE ========================
+  id: 28634973815180088
+  identification: 
+    name: P280_API_RESPONSE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Multi-Tenant Data Sharing Permissions # 103133578527511062
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: ALLOW_NEW_DATA_SHARING ======================
+  id: 26533588855759803
+  identification: 
+    button-name: ALLOW_NEW_DATA_SHARING
+    label: Allow New Data Sharing
+
+  layout: 
+    sequence: 30
+    region: Multi-Tenant Data Sharing Permissions # 103133578527511062
+    slot: RIGHT_OF_IR_SEARCH_BAR
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: CONFIRM =====================================
+  id: 27294809202337732
+  identification: 
+    button-name: CONFIRM
+    label: Confirm
+
+  layout: 
+    sequence: 40
+    region: Allow New Data Sharing # 27293594666337719
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: SHARE =======================================
+  id: 28024928765256100
+  identification: 
+    button-name: SHARE
+    label: Share
+
+  layout: 
+    sequence: 50
+    region: Share Data # 28024378730256094
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--padTop
+    icon: fa-share
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: CANCEL ======================================
+  id: 28025988824256110
+  identification: 
+    button-name: CANCEL
+    label: Cancel
+
+  layout: 
+    sequence: 70
+    region: Allow New Data Sharing # 27293594666337719
+    slot: CLOSE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: onClick - ALLOW_NEW_DATA_SHARING ====
+  id: 27294647298337730
+  identification: 
+    name: onClick - ALLOW_NEW_DATA_SHARING
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: ALLOW_NEW_DATA_SHARING # 26533588855759803
+
+  actions: 
+  - # ====== Action: Open Region =================================
+    id: 27294762863337731
+    identification: 
+      action: Open Region
+
+    affected-elements: 
+      selection-type: Region
+      region: Allow New Data Sharing # 27293594666337719
+
+    execution: 
+      sequence: 10
+      event: onClick - ALLOW_NEW_DATA_SHARING # 27294647298337730
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onClick - CONFIRM ===================
+  id: 27294951159337733
+  identification: 
+    name: onClick - CONFIRM
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CONFIRM # 27294809202337732
+
+  client-side-condition: 
+    type: Item is not null
+    item: P280_MODULES_TO_SHARE
+
+  actions: 
+  - # ====== Action: Confirm =====================================
+    id: 27295073900337734
+    identification: 
+      action: Confirm
+
+    settings: 
+      message: Are you sure you want to grant the permission to share the data from module(s) &P280_MODULES_TO_SHARE_NAME. with the tenant &P280_TARGET_TENANT_NAME.?
+      style: Warning
+      icon: fa-warning
+      confirm-label: Yes
+
+    execution: 
+      sequence: 10
+      event: onClick - CONFIRM # 27294951159337733
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 27295252778337736
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: CONFIRM_ADD
+      show-processing: true
+
+    execution: 
+      sequence: 20
+      event: onClick - CONFIRM # 27294951159337733
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Alert =======================================
+    id: 28024164419256092
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Module(s) and tenants to share between need to be selected.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: onClick - CONFIRM # 27294951159337733
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onChange - P280_TARGET_TENANT_ID ====
+  id: 27295330874337737
+  identification: 
+    name: onChange - P280_TARGET_TENANT_ID
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P280_TARGET_TENANT_ID
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 28023790124256088
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: SQL Statement
+      sql-statement: |
+        SELECT tenant_name
+        FROM GOM_TENANTS
+        WHERE id = :P280_TARGET_TENANT_ID
+      items-to-submit: 
+      - P280_TARGET_TENANT_ID
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P280_TARGET_TENANT_NAME
+
+    execution: 
+      sequence: 10
+      event: onChange - P280_TARGET_TENANT_ID # 27295330874337737
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: onClick - SHARE =====================
+  id: 28025009665256101
+  identification: 
+    name: onClick - SHARE
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SHARE # 28024928765256100
+
+  actions: 
+  - # ====== Action: Check if share is valid =====================
+    id: 28025199743256102
+    identification: 
+      name: Check if share is valid
+      action: Set Value
+
+    settings: 
+      set-type: SQL Statement
+      sql-statement: |
+        SELECT tds.ID
+             , stn.TENANT_NAME as SOURCE_TENANT
+             , ttn.TENANT_NAME as TARGET_TENANT
+             , ords.name as MODULE
+             , tds.API_ENDPOINT
+        	 , tds.CREATED_DATE
+        	 , tds.LAST_MODIFIED_DATE
+        FROM GOM_MULTI_TENANT_DATA_SHARING tds
+        JOIN GOM_TENANTS stn ON stn.id = tds.source_tenant_id
+        JOIN GOM_TENANTS ttn ON ttn.id = tds.target_tenant_id
+        JOIN ORDS_METADATA.ORDS_MODULES ords
+          ON ords.ID = tds.MODULE_ORDS_ID 
+        WHERE tds.SOURCE_TENANT_ID = :ENTITY_ID
+          AND ttn.TENANT_NAME = :P280_SHARE_WITH_TENANT_ID
+          AND tds.nullified_date is null
+          AND ords.status = 'PUBLISHED'
+          AND stn.TENANT_ID IN (SELECT MASTER_ORGENTITY_ID
+                                  FROM GOM_PROCESS_MASTER
+                                 WHERE MASTER_ID = :P280_CASE_ID
+                                   AND CURRENT_REVISION = 1)
+          -- AND CASE_ID PART OF MODULE - LEFT TO BE IMPLEMENTED
+      items-to-submit: 
+      - P280_SHARE_WITH_TENANT_ID
+      - P280_CASE_ID
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P280_SHARE_IS_VALID_IND
+
+    execution: 
+      sequence: 10
+      event: onClick - SHARE # 28025009665256101
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: onChange - P280_MODULES_TO_SHARE ====
+  id: 28025794831256108
+  identification: 
+    name: onChange - P280_MODULES_TO_SHARE
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P280_MODULES_TO_SHARE
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 28025860000256109
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        DECLARE
+          v_pos    PLS_INTEGER := 1;
+          v_start  PLS_INTEGER := 1;
+        BEGIN
+          LOOP
+            v_pos := INSTR(:P280_MODULES_TO_SHARE, ':', v_start);
+        
+            IF v_pos > 0 THEN
+              IF v_start = 1
+              THEN
+                begin
+                    select name
+                      into :P280_MODULES_TO_SHARE_NAME
+                      from ORDS_METADATA.ORDS_MODULES
+                     where id = TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start, v_pos - v_start))
+                       and status = 'PUBLISHED';
+                exception
+                    when others then null;
+                end;
+              ELSE
+                begin
+                    select :P280_MODULES_TO_SHARE_NAME ||', '|| name
+                      into :P280_MODULES_TO_SHARE_NAME
+                      from ORDS_METADATA.ORDS_MODULES
+                     where id = TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start, v_pos - v_start))
+                       and status = 'PUBLISHED';
+                exception
+                    when others then null;
+                end;
+              END IF;
+        
+              v_start := v_pos + 1;
+            ELSE
+              IF v_start = 1
+              THEN
+                begin
+                    select name
+                      into :P280_MODULES_TO_SHARE_NAME
+                      from ORDS_METADATA.ORDS_MODULES
+                     where id = TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start))
+                       and status = 'PUBLISHED';
+                exception
+                    when others then null;
+                end;
+              ELSE
+                begin
+                    select :P280_MODULES_TO_SHARE_NAME ||', '|| name
+                      into :P280_MODULES_TO_SHARE_NAME
+                      from ORDS_METADATA.ORDS_MODULES
+                     where id = TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start))
+                       and status = 'PUBLISHED';
+                exception
+                    when others then null;
+                end;
+              END IF;
+        
+              EXIT;
+            END IF;
+          END LOOP;
+        END;
+      items-to-submit: 
+      - P280_MODULES_TO_SHARE
+      items-to-return: 
+      - P280_MODULES_TO_SHARE_NAME
+      suppress-change-event: false
+
+    execution: 
+      sequence: 10
+      event: onChange - P280_MODULES_TO_SHARE # 28025794831256108
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: onClick - CANCEL ====================
+  id: 28026009964256111
+  identification: 
+    name: onClick - CANCEL
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CANCEL # 28025988824256110
+
+  actions: 
+  - # ====== Action: Close Region ================================
+    id: 28026141483256112
+    identification: 
+      action: Close Region
+
+    affected-elements: 
+      selection-type: Region
+      region: Allow New Data Sharing # 27293594666337719
+
+    execution: 
+      sequence: 10
+      event: onClick - CANCEL # 28026009964256111
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Clear items =========================
+  id: 28026271022256113
+  identification: 
+    name: Clear items
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 28026309675256114
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P280_TARGET_TENANT_ID
+      - P280_MODULES_TO_SHARE
+      - P280_TARGET_TENANT_NAME
+      - P280_MODULES_TO_SHARE_NAME
+      - P280_TARGET_ENVIRONMENT
+
+    execution: 
+      sequence: 10
+      event: Clear items # 28026271022256113
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onChange - P280_TDS_ID_TO_DELETE ====
+  id: 28026624839256117
+  identification: 
+    name: onChange - P280_TDS_ID_TO_DELETE
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P280_TDS_ID_TO_DELETE
+
+  actions: 
+  - # ====== Action: Confirm =====================================
+    id: 28026747218256118
+    identification: 
+      action: Confirm
+
+    settings: 
+      message: Are you sure you want to revoke this data sharing permission?
+      style: Default
+
+    execution: 
+      sequence: 20
+      event: onChange - P280_TDS_ID_TO_DELETE # 28026624839256117
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 28026865224256119
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: CONFIRM_REVOKE
+      show-processing: true
+
+    execution: 
+      sequence: 40
+      event: onChange - P280_TDS_ID_TO_DELETE # 28026624839256117
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Set P280_CURRENT_URL and P280_SOURCE_
+  id: 28027874753256129
+  identification: 
+    name: Set P280_CURRENT_URL and P280_SOURCE_ENVIRONMENT
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Set P280_CURRENT_URL ========================
+    id: 28027920591256130
+    identification: 
+      name: Set P280_CURRENT_URL
+      action: Set Value
+
+    settings: 
+      set-type: JavaScript Expression
+      javascript-expression: window.location.href
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P280_CURRENT_URL
+
+    execution: 
+      sequence: 10
+      event: Set P280_CURRENT_URL and P280_SOURCE_ENVIRONMENT # 28027874753256129
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Set P280_SOURCE_ENVIRONMENT =================
+    id: 28028160545256132
+    identification: 
+      name: Set P280_SOURCE_ENVIRONMENT
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        SELECT UPPER(SUBSTR(:P280_CURRENT_URL
+                          , INSTR(:P280_CURRENT_URL,'://') + LENGTH('://')
+                          , INSTR(:P280_CURRENT_URL,'/ords/') - (INSTR(:P280_CURRENT_URL,'://') + LENGTH('://'))))
+                as environment
+          INTO :P280_SOURCE_ENVIRONMENT
+          FROM dual;
+      items-to-submit: 
+      - P280_CURRENT_URL
+      - ENTITY_ID
+      items-to-return: 
+      - P280_SOURCE_ENVIRONMENT
+      suppress-change-event: false
+
+    execution: 
+      sequence: 20
+      event: Set P280_CURRENT_URL and P280_SOURCE_ENVIRONMENT # 28027874753256129
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 28635188222180090
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P280_SOURCE_TENANT_ID
+
+    execution: 
+      sequence: 40
+      event: Set P280_CURRENT_URL and P280_SOURCE_ENVIRONMENT # 28027874753256129
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: onChange - P280_SHARE_IS_VALID_IND ==
+  id: 28028502637256135
+  identification: 
+    name: onChange - P280_SHARE_IS_VALID_IND
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P280_SHARE_IS_VALID_IND
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 28028552079256136
+    identification: 
+      action: Submit Page
+
+    settings: 
+      request-/-button-name: SHARE
+      show-processing: true
+
+    execution: 
+      sequence: 20
+      event: onChange - P280_SHARE_IS_VALID_IND # 28028502637256135
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Execute Server-side Code ====================
+    id: 28635090567180089
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: ':P280_SHARE_IS_VALID_IND := null;'
+      items-to-return: 
+      - P280_SHARE_IS_VALID_IND
+      suppress-change-event: true
+
+    execution: 
+      sequence: 10
+      event: onChange - P280_SHARE_IS_VALID_IND # 28028502637256135
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: onChange - 	 P280_TARGET_ENVIRONMENT 
+  id: 28635233834180091
+  identification: 
+    name: onChange - 	 P280_TARGET_ENVIRONMENT
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P280_TARGET_ENVIRONMENT
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 28635305344180092
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P280_TARGET_TENANT_ID
+
+    execution: 
+      sequence: 10
+      event: onChange - 	 P280_TARGET_ENVIRONMENT # 28635233834180091
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: Add New Data Sharing Permission ============
+  id: 28025564038256106
+  identification: 
+    name: Add New Data Sharing Permission
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+        v_pos    PLS_INTEGER := 1;
+        v_start  PLS_INTEGER := 1;
+      BEGIN
+        LOOP
+          v_pos := INSTR(:P280_MODULES_TO_SHARE, ':', v_start);
+      
+          IF v_pos > 0 THEN
+              begin
+                  insert into GOM_MULTI_TENANT_DATA_SHARING (SOURCE_TENANT_ID, 
+                                                             TARGET_TENANT_ID, 
+                                                             MODULE_ORDS_ID,
+                                                             API_ENDPOINT
+                                                             )
+                  values (:P280_SOURCE_TENANT_ID, 
+                          :P280_TARGET_TENANT_ID, 
+                          TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start, v_pos - v_start)),
+                          (SELECT 'https://'
+                                  || lower(tenant_environment)
+                                  || '/ords/halo/multi_tenant_data_sharing/'
+                                  || replace(replace(replace(replace(replace(lower(trim(ords.name))
+                                     , ' ', '_'), '('), ')'), '/'), '\')
+                             FROM GOM_TENANTS tnn
+                             JOIN ORDS_METADATA.ORDS_MODULES ords ON 1=1
+                            WHERE tnn.id = :P280_SOURCE_TENANT_ID
+                              AND ords.id = TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start, v_pos - v_start))
+                              AND ords.status = 'PUBLISHED'
+                            )
+                          );
+              exception
+                  when others then null;
+              end;
+      
+              v_start := v_pos + 1;
+          ELSE
+              begin
+                  insert into GOM_MULTI_TENANT_DATA_SHARING (SOURCE_TENANT_ID, 
+                                                             TARGET_TENANT_ID, 
+                                                             MODULE_ORDS_ID,
+                                                             API_ENDPOINT
+                                                             )
+                  values (:P280_SOURCE_TENANT_ID, 
+                          :P280_TARGET_TENANT_ID, 
+                          TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start)),
+                          (SELECT 'https://'
+                                  || lower(tenant_environment)
+                                  || '/ords/halo/multi_tenant_data_sharing/'
+                                  || replace(replace(replace(replace(replace(lower(trim(ords.name))
+                                     , ' ', '_'), '('), ')'), '/'), '\')
+                             FROM GOM_TENANTS tnn
+                             JOIN ORDS_METADATA.ORDS_MODULES ords ON 1=1
+                            WHERE tnn.id = :P280_SOURCE_TENANT_ID
+                              AND ords.id = TO_NUMBER(SUBSTR(:P280_MODULES_TO_SHARE, v_start))
+                              AND ords.status = 'PUBLISHED'
+                            )
+                          );
+              exception
+                  when others then null;
+              end;
+      
+              EXIT;
+          END IF;
+        END LOOP;
+      END;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Permission successfully granted.
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request = Value
+    value: CONFIRM_ADD
+
+- # ====== Process: Revoke Data Sharing Permission =============
+  id: 28026994966256120
+  identification: 
+    name: Revoke Data Sharing Permission
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      update GOM_MULTI_TENANT_DATA_SHARING
+      set nullified_date = current_timestamp
+      where id = :P280_TDS_ID_TO_DELETE;
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Permission successfully revoked.
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request = Value
+    value: CONFIRM_REVOKE
+
+- # ====== Process: Share Record ===============================
+  id: 28028697480256137
+  identification: 
+    name: Share Record
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+        l_response CLOB;
+      BEGIN
+      
+        l_response := apex_web_service.make_rest_request(
+          p_url          => 'https://halodev.insife.cloud/ords/halo/multi_tenant_data_sharing/icsrs_medicine_incidents',
+          p_http_method  => 'POST'
+        );
+      
+        :P280_API_RESPONSE := DBMS_LOB.SUBSTR(l_response, 4000, 1);
+      END;
+      
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: 'API call successful: &P280_API_RESPONSE.'
+
+  error: 
+    error-message: API call in error
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    type: Request = Value
+    value: SHARE
+

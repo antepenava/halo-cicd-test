@@ -1,0 +1,2257 @@
+---
+# ====== Page: My tasks ======================================
+id: 41
+identification: 
+  name: My tasks
+  title: My tasks
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    .custom-input-file input[type="file"] {
+        border: 0;
+        clip: rect(0 0 0 0);
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        width: 1px;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: |
+    This page contains a list (interactive report) of the current users active tasks including a switch to enable completed tasks.
+    
+    The page also contains a chart showing a count of all tasks in the current users assign groups per workflow within the past month.
+
+regions: 
+- # ====== Region: My completed tasks ==========================
+  id: 38923233688712040919
+  identification: 
+    name: My completed tasks
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT * from ( 
+           select 
+           gm.master_title as Title,  
+           gi.wf_task_processrecordid        AS recordid,  
+           gi.process_record_revision        AS recordrevision,  
+           gom_wf_tasks.wf_task_name                           AS wf_task_name,  
+           DECODE(gi.wf_task_instance_routedback,1,'Yes','No') AS "Re-routed",  
+           null css_style_routed,  
+           gi.wf_task_instance_completedtime,  
+           CASE  
+               WHEN wf_task_instance_completedif < 0 THEN ''  
+               WHEN wf_task_instance_completedif = 0 THEN 'class="badge bg-warning"'  
+               WHEN wf_task_instance_completedif > 0 THEN 'class="badge bg-danger"'  
+               ELSE NULL  
+           END css_style,  
+           CASE  
+               WHEN wf_task_instance_completedif > 0 THEN 'view late task info'  
+               ELSE NULL  
+           END lti_link,  
+           gi.wf_task_instance_completedif   AS timely,  
+           gi.wf_task_instance_id            AS wf_task_instance_id,  
+           gi.wf_id                          AS wf_id,  
+           gom_wf.wf_recordprefix                              AS prefix,  
+           gi.wf_task_instance_completed Completed,  
+           gm.master_created_by Creator,  
+           gm.master_user_id Assignee,  
+           (select l.lv_charval1 from gom_lv l where l.lv_numval1 = gm.master_type and l.lv_numval2= gm.master_wf_id and l.lv_refid = 10 FETCH FIRST ROW ONLY) type,
+           (select territories from view_master_territories where master_id = gm.master_id and revision = gm.revision) territories,  
+           decode(gom_user_task_instance_access(gi.wf_task_instance_id,:APP_USER), 1, 'Read', 2,  'Write', 'No access') user_access      
+       ,(select trunc(UPDATE_TIME) from GOM_AUDIT_CHARS where GOM_AUDIT_CHARS_ID = (select max(GOM_AUDIT_CHARS_ID) from GOM_AUDIT_CHARS where PROCESS_RECORD_ID=gm.master_id and gm.MASTER_USER_ID is not null and FIELD_LABEL = 'Master Record User ID')) assignment_date  
+       FROM  
+           gom_wf_task_instance gi,  
+           gom_wf_tasks gom_wf_tasks,  
+           gom_wf,
+           gom_process_master gm  
+       WHERE  
+           gm.current_revision = 1 and gm.master_id = gi.wf_task_processrecordid  -- All task instances, all revisions
+           -- Check data access
+           AND GM.MASTER_ORGENTITY_ID IN (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER) -- Note, we do not filter specifically on the current user. The columns allows to filter on the exact scenario (i.e. Assignee, Creator, read/write etc.)
+      
+           AND gom_wf.wf_id = gi.wf_id  
+           AND gom_wf_tasks.wf_task_id = gi.wf_task_instance_taskid  
+           AND wf_task_instance_completedtime is not null 
+      
+           -- check if user has access to wf (must have access to at least one task within the wf)
+           AND (
+              exists(
+              select 1 from GOM_WF_TASKS GT, GOM_USERS_IN_GROUPS GG 
+              where GT.wf_id = gi.wf_id
+              and GG.USERS_IN_GROUPS_USERGROUP_ID = GT.WF_TASK_ASSIGNMENT_1 
+              and GG.users_in_groups_user_id = :APP_USER
+              )
+              OR 
+              GOM_USER_IS_ADMIN = 1
+           )
+           
+           ) 
+           
+       ORDER BY  
+           wf_task_instance_completedtime DESC
+      
+      
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: completed_tasks
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P41_SHOW_COMPLETED
+    value: 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 38923233810645040920
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 38923613196884274581
+      identification: 
+        name: Primary Report
+        alias: 388435572
+
+    columns: 
+    - # ====== Column: TITLE =======================================
+      id: 35485837025657259
+      identification: 
+        column-name: TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 141
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED ===================================
+      id: 35557834691713216
+      identification: 
+        column-name: COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 151
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ASSIGNMENT_DATE =============================
+      id: 43023044140644394
+      identification: 
+        column-name: ASSIGNMENT_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Assignment Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 201
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TYPE ========================================
+      id: 52977583699361990
+      identification: 
+        column-name: TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 211
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CREATOR =====================================
+      id: 67535853977788511
+      identification: 
+        column-name: CREATOR
+        type: Plain Text
+
+      heading: 
+        heading: Created by
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 161
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ASSIGNEE ====================================
+      id: 67670197406900833
+      identification: 
+        column-name: ASSIGNEE
+        type: Plain Text
+
+      heading: 
+        heading: Assigned to
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 171
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERRITORIES =================================
+      id: 67670300681900834
+      identification: 
+        column-name: TERRITORIES
+        type: Plain Text
+
+      heading: 
+        heading: Countries
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 181
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: USER_ACCESS =================================
+      id: 67670471980900836
+      identification: 
+        column-name: USER_ACCESS
+        type: Plain Text
+
+      heading: 
+        heading: User Access
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 191
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORDREVISION ==============================
+      id: 77786983747819340
+      identification: 
+        column-name: RECORDREVISION
+        type: Hidden
+
+      heading: 
+        heading: Recordrevision
+
+      layout: 
+        sequence: 131
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: TIMELY ======================================
+      id: 80092625283148130
+      identification: 
+        column-name: TIMELY
+        type: Plain Text
+
+      heading: 
+        heading: Completed vs. due
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 61
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE#><a href="#LTI_LINK#"><span #CSS_STYLE#>#TIMELY# days</span></a></span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: LTI_LINK ====================================
+      id: 80092695481148131
+      identification: 
+        column-name: LTI_LINK
+        type: Hidden
+
+      heading: 
+        heading: Lti link
+
+      layout: 
+        sequence: 71
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PREFIX ======================================
+      id: 80211596382413946
+      identification: 
+        column-name: PREFIX
+        type: Hidden
+
+      heading: 
+        heading: Prefix
+
+      layout: 
+        sequence: 81
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: Re-routed ===================================
+      id: 83192317874195651
+      identification: 
+        column-name: Re-routed
+        type: Plain Text
+
+      heading: 
+        heading: Re-routed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 111
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE_ROUTED#>#Re-routed#</span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CSS_STYLE_ROUTED ============================
+      id: 83192356306195652
+      identification: 
+        column-name: CSS_STYLE_ROUTED
+        type: Hidden
+
+      heading: 
+        heading: Css style routed
+
+      layout: 
+        sequence: 121
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: CSS_STYLE ===================================
+      id: 38923233957990040921
+      identification: 
+        column-name: CSS_STYLE
+        type: Hidden
+
+      heading: 
+        heading: Css style
+
+      layout: 
+        sequence: 21
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_TASK_INSTANCE_ID =========================
+      id: 38923234033675040922
+      identification: 
+        column-name: WF_TASK_INSTANCE_ID
+        type: Hidden
+
+      heading: 
+        heading: Wf task instance id
+
+      layout: 
+        sequence: 31
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_ID =======================================
+      id: 38923234178285040923
+      identification: 
+        column-name: WF_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WORKFLOWS # 38915345931985607974
+
+      heading: 
+        heading: Workflow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 41
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: WF_TASK_NAME ================================
+      id: 38923234278587040924
+      identification: 
+        column-name: WF_TASK_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Task Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 1
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORDID ====================================
+      id: 38923234454455040926
+      identification: 
+        column-name: RECORDID
+        type: Link
+
+      heading: 
+        heading: Record
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 51
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID,P119_REVISION:#RECORDID#,#RECORDREVISION#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#RECORDID#'
+            p119_revision: '#RECORDREVISION#'
+
+        link-text: '#PREFIX#-#RECORDID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_INSTANCE_COMPLETEDTIME ==============
+      id: 38923457409241040956
+      identification: 
+        column-name: WF_TASK_INSTANCE_COMPLETEDTIME
+        type: Plain Text
+
+      heading: 
+        heading: Completed date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 11
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: My Open Tasks ===============================
+  id: 69397899219349126827
+  identification: 
+    name: My Open Tasks
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: My active tasks =============================
+  id: 70621949765855060057
+  identification: 
+    name: My active tasks
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT gi.wf_task_processrecordid
+                     AS recordid,
+                  gi.process_record_revision
+                     AS recordrevision,
+                  DECODE (gi.wf_task_instance_routedback, 1, 'Yes', 'No')
+                     AS "Re-routed",
+                  NULL
+                     css_style_routed,
+                  gt.wf_task_name
+                     AS wf_task_name,
+                  gi.wf_task_instance_dueby
+                     AS dueby,
+                  CASE
+                     WHEN TRUNC (wf_task_instance_dueby) > TRUNC (CURRENT_DATE) + 2
+                     THEN
+                        'data-style="color:green"'
+                     WHEN     TRUNC (wf_task_instance_dueby) >= TRUNC (CURRENT_DATE)
+                          AND TRUNC (wf_task_instance_dueby) <
+                              TRUNC (CURRENT_DATE) + 2
+                     THEN
+                        'class="badge bg-warning"'
+                     WHEN TRUNC (wf_task_instance_dueby) < TRUNC (CURRENT_DATE)
+                     THEN
+                        'class="badge bg-danger"'
+                     ELSE
+                        NULL
+                  END
+                     css_style,
+                  gi.wf_task_instance_id
+                     AS wf_task_instance_id,
+                  gi.wf_id
+                     AS wf_id,
+                  gom_wf.wf_recordprefix
+                     AS prefix,
+                  gm.master_title
+                     AS Title,
+                  gm.MASTER_LASTCHANGED,
+                  gm.MASTER_USER_ID,
+                  gm.master_orgentity_id,
+                  gm.MASTER_CREATED_BY
+                     creator,
+                  (select l.lv_charval1 from gom_lv l where l.lv_numval1 = gm.master_type and l.lv_numval2 = gm.master_wf_id and l.lv_refid = 10 FETCH FIRST ROW ONLY) type,
+                  (SELECT territories
+                     FROM view_master_territories
+                    WHERE master_id = gm.master_id AND revision = gm.revision)
+                     territories,
+                  GOM_WF.WF_NAME,
+                  GM.MASTER_PRIORITY
+                     PRIORITY,
+                  gm.master_duedate
+             FROM gom_wf_task_instance gi,
+                  gom_wf_tasks        gt,
+                  gom_wf,
+                  gom_process_master  gm
+            WHERE     NVL (gm.master_Deactivated, 0) = 0
+                  AND gm.current_revision = 1
+                  AND gm.master_id = gi.wf_task_processrecordid
+                  AND gm.revision = gi.PROCESS_RECORD_REVISION
+                  -- Check data access
+                  AND GM.MASTER_ORGENTITY_ID IN (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER)
+                  AND (
+                      gm.MASTER_USER_ID = :APP_USER
+                      or exists (select 1 from gom_process_master_x_assignee gxa where gm.master_id = gxa.gxa_master_id and gm.revision = gxa.gxa_revision and gxa.gxa_master_user_id = :APP_USER)
+                  )
+                  AND gt.wf_task_id = gi.wf_task_instance_taskid
+                  AND gom_wf.wf_id = gi.wf_id
+                  AND gi.wf_task_instance_completed != 1
+                  AND  wf_task_instance_taskid in (select wf_task_id 
+                                  from gom_wf_tasks gt 
+                                  join GOM_USERS_IN_GROUPS GG -- Get information on users specific assigned roles 
+                                  on GG.USERS_IN_GROUPS_USERGROUP_ID = gt.WF_TASK_ASSIGNMENT_1
+                                  and GG.users_in_groups_user_id = :APP_USER
+                              )
+                  AND GM.MASTER_LASTCHANGED > CURRENT_DATE - 1 /* Performance opt. - view causes massive performance issues as-is. This is a workaround until further notice (psp, 31-may-2023) */
+         ORDER BY gi.wf_task_instance_dueby ASC
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: open_tasks
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 70621949798605060058
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 75469589249606825972
+      identification: 
+        name: Primary Report
+        alias: 388350403
+
+    columns: 
+    - # ====== Column: WF_NAME =====================================
+      id: 24757897946890288
+      identification: 
+        column-name: WF_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Wf Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_DUEDATE ==============================
+      id: 24757954173890289
+      identification: 
+        column-name: MASTER_DUEDATE
+        type: Plain Text
+
+      heading: 
+        heading: Master Duedate
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DUEBY =======================================
+      id: 35557711522713215
+      identification: 
+        column-name: DUEBY
+        type: Plain Text
+
+      heading: 
+        heading: Dueby
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE#>#DUEBY#</span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TITLE =======================================
+      id: 35557842938713217
+      identification: 
+        column-name: TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Title
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRIORITY ====================================
+      id: 42484768456591625
+      identification: 
+        column-name: PRIORITY
+        type: Plain Text
+
+      heading: 
+        heading: Priority
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_LASTCHANGED ==========================
+      id: 45603268267382521
+      identification: 
+        column-name: MASTER_LASTCHANGED
+        type: Plain Text
+
+      heading: 
+        heading: Master Lastchanged
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_USER_ID ==============================
+      id: 45603407127382522
+      identification: 
+        column-name: MASTER_USER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Assigned to
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ORGENTITY_ID =========================
+      id: 45606298407382551
+      identification: 
+        column-name: MASTER_ORGENTITY_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: ORGENTITIES # 36897160416066728948
+
+      heading: 
+        heading: Organization
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    - # ====== Column: TYPE ========================================
+      id: 52977636524361991
+      identification: 
+        column-name: TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CREATOR =====================================
+      id: 67443263198083960
+      identification: 
+        column-name: CREATOR
+        type: Plain Text
+
+      heading: 
+        heading: Creator
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERRITORIES =================================
+      id: 67670101167900832
+      identification: 
+        column-name: TERRITORIES
+        type: Plain Text
+
+      heading: 
+        heading: Countries
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORDREVISION ==============================
+      id: 77786952951819339
+      identification: 
+        column-name: RECORDREVISION
+        type: Hidden
+
+      heading: 
+        heading: Recordrevision
+
+      layout: 
+        sequence: 140
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PREFIX ======================================
+      id: 80211508236413945
+      identification: 
+        column-name: PREFIX
+        type: Plain Text
+
+      heading: 
+        heading: Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Re-routed ===================================
+      id: 83192068964195649
+      identification: 
+        column-name: Re-routed
+        type: Plain Text
+
+      heading: 
+        heading: Re-routed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<span #CSS_STYLE_ROUTED#>#Re-routed#</span>'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CSS_STYLE_ROUTED ============================
+      id: 83192249713195650
+      identification: 
+        column-name: CSS_STYLE_ROUTED
+        type: Hidden
+
+      heading: 
+        heading: Css style routed
+
+      layout: 
+        sequence: 130
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: RECORDID ====================================
+      id: 38915094480491360839
+      identification: 
+        column-name: RECORDID
+        type: Link
+
+      heading: 
+        heading: Identifier
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#RECORDID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#RECORDID#'
+
+        link-text: '#PREFIX#-#RECORDID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CSS_STYLE ===================================
+      id: 38915094823072360839
+      identification: 
+        column-name: CSS_STYLE
+        type: Hidden
+
+      heading: 
+        heading: Css style
+
+      layout: 
+        sequence: 60
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_TASK_NAME ================================
+      id: 38915095189515360839
+      identification: 
+        column-name: WF_TASK_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Task to be performed
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WF_TASK_INSTANCE_ID =========================
+      id: 38915095607073360840
+      identification: 
+        column-name: WF_TASK_INSTANCE_ID
+        type: Hidden
+
+      heading: 
+        heading: Wf task instance id
+
+      layout: 
+        sequence: 70
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: WF_ID =======================================
+      id: 38915096066269360840
+      identification: 
+        column-name: WF_ID
+        type: Plain Text (based on List of Values)
+
+      list-of-values: 
+        list-of-values: WORKFLOWS # 38915345931985607974
+
+      heading: 
+        heading: Workflow
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Use Named List of Values to Filter Exact Match
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P41_SHOW_COMPLETED =======================
+  id: 79538978422880072
+  identification: 
+    name: P41_SHOW_COMPLETED
+    type: Switch
+
+  label: 
+    label: Show Completed Tasks
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Show
+    off-value: 0
+    off-label: Hide
+
+  layout: 
+    sequence: 10
+    region: My active tasks # 70621949765855060057
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+dynamic-actions: 
+- # ====== Dynamic Action: Color_duedates_load =================
+  id: 78935994330034164
+  identification: 
+    name: Color_duedates_load
+
+  execution: 
+    sequence: 1020
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 78936095383034165
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: Color_duedates_load # 78935994330034164
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Color_duedates_1 ====================
+  id: 78936362896034168
+  identification: 
+    name: Color_duedates_1
+
+  execution: 
+    sequence: 1010
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: My completed tasks # 38923233688712040919
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 78936487938034169
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 10
+      event: Color_duedates_1 # 78936362896034168
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Change ==============================
+  id: 79539141054880073
+  identification: 
+    name: Change
+
+  execution: 
+    sequence: 1030
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P41_SHOW_COMPLETED
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 79539185055880074
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: Change # 79539141054880073
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Color_duedates ======================
+  id: 38915857296864656074
+  identification: 
+    name: Color_duedates
+
+  execution: 
+    sequence: 1000
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: My active tasks # 70621949765855060057
+
+  client-side-condition: 
+    type: JavaScript expression
+    javascript-expression: |
+      apex.jQuery("span[data-style]").each(
+        function()
+        { 
+          apex.jQuery(this).
+            parent().attr( 'style'
+                         , apex.jQuery(this).attr('data-style')
+                         ); 
+        }
+      );
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 38915857774895656076
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: |
+        apex.jQuery("span[data-style]").each(
+          function()
+          { 
+            apex.jQuery(this).
+              parent().attr( 'style'
+                           , apex.jQuery(this).attr('data-style')
+                           ); 
+          }
+        );
+
+    execution: 
+      sequence: 1000
+      event: Color_duedates # 38915857296864656074
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: ClearSessionState ==========================
+  id: 29982333975074224
+  identification: 
+    name: ClearSessionState
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on Page(s)
+    page(s): 
+    - 119
+
+  execution: 
+    sequence: 10
+    point: Before Regions
+    run-process: Once Per Page Visit (default)
+

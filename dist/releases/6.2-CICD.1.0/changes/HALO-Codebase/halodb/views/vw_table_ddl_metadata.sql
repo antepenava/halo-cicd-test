@@ -1,0 +1,68 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329940339 stripComments:false  logicalFilePath:HALO-Codebase\halodb\views\vw_table_ddl_metadata.sql
+-- sqlcl_snapshot src/database/halodb/views/vw_table_ddl_metadata.sql:null:fc5e06d07ef5c5567a9df2f14f3ab33ec6f4a7ac:create
+
+create or replace force editionable view halodb.vw_table_ddl_metadata (
+    table_owner,
+    table_name,
+    table_name_mart,
+    sequence_name,
+    pk_column_name,
+    trig_pk_name,
+    trig_audit_name,
+    trig_last_mod_name,
+    num_rows,
+    last_analyzed,
+    main_page_num,
+    is_in_mart,
+    is_root_mastered,
+    is_mastered,
+    is_audit,
+    is_delete_log,
+    is_in_memory,
+    is_dropped,
+    is_duplicate,
+    has_audit_trg,
+    has_pk_trg,
+    has_last_mod_trg,
+    has_delete_log_trg,
+    tablespace_name,
+    logging,
+    partitioned,
+    comments,
+    nullified_date,
+    pages
+) as
+    select
+        src.table_owner,
+        src.table_name,
+        src.table_name_mart,
+        src.sequence_name,
+        src.pk_column_name,
+        src.trig_pk_name,
+        src.trig_audit_name,
+        src.trig_last_mod_name,
+        src.num_rows,
+        src.last_analyzed,
+        src.main_page_num,
+        src.is_in_mart,
+        src.is_root_mastered,
+        src.is_mastered,
+        src.is_audit,
+        src.is_delete_log,
+        src.is_in_memory,
+        src.is_dropped,
+        src.is_duplicate,
+        src.has_audit_trg,
+        src.has_pk_trg,
+        src.has_last_mod_trg,
+        src.has_delete_log_trg,
+        src.tablespace_name,
+        src.logging,
+        src.partitioned,
+        src.comments,
+        src.nullified_date,
+        src.pages
+    from
+        halodb.table_ddl_metadata src;
+

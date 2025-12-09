@@ -1,0 +1,372 @@
+---
+# ====== Page: Record Tree view ==============================
+id: 6
+identification: 
+  name: Record Tree view
+  title: Record Tree view
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  height: 640
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Title =======================================
+  id: 121103464506625762
+  identification: 
+    name: Title
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: &P6_TITLE. ==================================
+  id: 207173089548618566
+  identification: 
+    name: '&P6_TITLE.'
+    type: Tree
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT
+          CASE
+              WHEN CONNECT_BY_ISLEAF = 1 THEN 0
+              WHEN level = 1             THEN 1
+              ELSE -1
+          END AS status,
+          level,
+           gm.master_title as name,
+           
+        -- Icons   
+        case when gom_wf.wf_icon is not null then gom_wf.wf_icon 
+        when gm.mpd_substance_id is not null then 'fa-flask' -- Set icon for substances..
+        end icon,
+        gm.master_id as value,
+        NULL AS tooltip,
+        -- Links
+        case when gm.master_id is not null then 
+          'f?p=&APP_ID.:119:'||:app_session || '::::P119_MASTER_ID,P119_REVISION:' || gm.master_id  || ',' || gm.revision 
+        when mpd_substance_id is not null then 
+          null -- Here we need to a link to the substance page..
+        else null
+        end link
+      
+      FROM (
+      
+          -- Normal records
+          select master_id, master_title, revision, master_parent_id, master_wf_id, current_revision, master_deactivated, null mpd_substance_id from gom_process_master 
+          where gom_master_access(master_id) > 0
+          
+          -- Special rows for substances
+          union all
+          select null master_id, nam.SUBSTANCE_NAME master_title, null revision, gr.master_id master_parent_id, null master_wf_id, 1 current_revision, 0 master_deactivated, sub.MPD_SUBSTANCE_ID mpd_substance_id  from 
+              gom_process_master gm
+                  join MPD_SUBSTANCE_GROUP gr 
+                      join mpd_substance_group_substance x
+                          join mpd_substance sub 
+      	                    join MPD_SUBSTANCE_NAME nam on nam.MPD_SUBSTANCE_ID = sub.MPD_SUBSTANCE_ID
+                          on sub.MPD_SUBSTANCE_ID = x.MPD_SUBSTANCE_ID
+                      on gr.mpd_substance_group_id = x.mpd_substance_group_id
+                  on gr.master_id = gm.master_id and gr.revision = gm.revision
+              where gm.current_revision = 1 
+              and nvl(gm.master_deactivated, 0) = 0
+              and gom_master_access(gm.master_id) > 0
+          ) gm
+      
+        left join gom_wf on gom_wf.wf_id = gm.master_wf_id
+        
+      WHERE
+          gm.current_revision = 1
+          AND NVL(GM.MASTER_DEACTIVATED, 0) = 0
+      START WITH gm.master_parent_id is NULL
+               AND gm.master_wf_id in v('P6_WF_ID')
+                     AND gm.current_revision = 1 CONNECT BY 
+          PRIOR master_id = gm.master_parent_id and current_revision = 1
+      order siblings by gm.master_title
+      
+      
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      node-label-column: NAME
+      hierarchy: Not Computed
+      node-status-column: STATUS
+      hierarchy-level-column: LEVEL
+      tooltip: None
+      activate-node-link-with: Single Click
+      link: 
+        url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&VALUE.'
+        page: 119 # View/edit record
+        clear-cache: RP,119
+        values: 
+          p119_master_id: '&VALUE.'
+
+      icon-css-class-column: ICON
+      icon-type-css-class: fa
+
+    performance: 
+      lazy-loading: true
+
+page-items: 
+- # ====== Page Item: P6_TITLE =================================
+  id: 57862075261924262
+  identification: 
+    name: P6_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Title # 121103464506625762
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select wf_name from gom_wf where wf_id = :P6_WF_ID'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P6_WF_ID =================================
+  id: 57863572271924265
+  identification: 
+    name: P6_WF_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P6_TITLE.' # 207173089548618566
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: CONTRACT_ALL ================================
+  id: 57862799808924264
+  identification: 
+    button-name: CONTRACT_ALL
+    label: Collapse All
+
+  layout: 
+    sequence: 10
+    region: '&P6_TITLE.' # 207173089548618566
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: EXPAND_ALL ==================================
+  id: 57863168392924264
+  identification: 
+    button-name: EXPAND_ALL
+    label: Expand All
+
+  layout: 
+    sequence: 10
+    region: '&P6_TITLE.' # 207173089548618566
+    slot: CREATE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: CONTRACT_ALL ========================
+  id: 57863989053924267
+  identification: 
+    name: CONTRACT_ALL
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CONTRACT_ALL # 57862799808924264
+
+  actions: 
+  - # ====== Action: Collapse Tree ===============================
+    id: 57864442482924267
+    identification: 
+      action: Collapse Tree
+
+    affected-elements: 
+      selection-type: Region
+      region: '&P6_TITLE.' # 207173089548618566
+
+    execution: 
+      sequence: 10
+      event: CONTRACT_ALL # 57863989053924267
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: EXPAND_ALL ==========================
+  id: 57864857621924267
+  identification: 
+    name: EXPAND_ALL
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: EXPAND_ALL # 57863168392924264
+
+  actions: 
+  - # ====== Action: Expand Tree =================================
+    id: 57865434447924267
+    identification: 
+      action: Expand Tree
+
+    affected-elements: 
+      selection-type: Region
+      region: '&P6_TITLE.' # 207173089548618566
+
+    execution: 
+      sequence: 10
+      event: EXPAND_ALL # 57864857621924267
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

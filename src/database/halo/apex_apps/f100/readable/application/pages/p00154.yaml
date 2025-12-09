@@ -1,0 +1,396 @@
+---
+# ====== Page: Working files =================================
+id: 154
+identification: 
+  name: Working files
+  title: Working files
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page provides e-signature features. It takes the users credentials and validates against the APEX authentication framework. The page must be called by a configured action to enable the signature to work in conjunction with a workflow task step. The signature page will mark the action complete on successful authentication.
+
+regions: 
+- # ====== Region: Open external links =========================
+  id: 189952344002655263
+  identification: 
+    name: Open external links
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Working files (Sharepoint/Onedrive) =========
+  id: 266736475767638626
+  identification: 
+    name: Working files (Sharepoint/Onedrive)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      with files as (select 
+      jt.name,
+      GOM_GET_LOCAL_TIMESTAMP(substr(replace(jt.lastModifiedDateTime, 'T', ' '), 1, 19)  ||  ' +0:00', 'YYYY-MM-DD HH24:MI:SS TZH:TZM') lastModifiedDateTime,
+      jt.webUrl,
+      jt.id,
+      jt.mimeType,
+      jt.fsize
+      from (
+          json_table(
+              GOM_GET_ONEDRIVE_OBJECTS(P_FOLDER => GET_UNIQUE_KEY_ONEDRIVE(:P154_MASTER_ID)) FORMAT JSON, '$'
+              columns (
+                nested path '$."value"[*]'
+                  columns (
+                      name VARCHAR2(1000) PATH '$."name"'  DEFAULT '' ON ERROR,
+                      lastModifiedDateTime VARCHAR2(1000) PATH '$."lastModifiedDateTime"'  DEFAULT '' ON ERROR,
+                      webUrl VARCHAR2(1000) PATH '$."webUrl"'  DEFAULT '' ON ERROR,
+                      id VARCHAR2(1000) PATH '$."id"'  DEFAULT '' ON ERROR,
+                      mimeType VARCHAR2(1000)  PATH '$."file"."mimeType"'  DEFAULT '' ON ERROR,
+                      fsize NUMBER  PATH '$."size"'  DEFAULT '' ON ERROR
+      
+                  )
+              )
+           ) as jt
+      )
+      )
+      select name Object, webUrl Link, id  
+      from files 
+      where fsize > 0
+      order by upper(name)
+       -- exclude folders
+
+  layout: 
+    sequence: 20
+    parent-region: Open external links # 189952344002655263
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: 'Note: For larger files it will take more time to appear in the list'
+
+  server-cache: 
+    caching: Enabled
+    cache-timeout: 1 minute
+    depends-on-item(s): 
+    - APP_REQUEST_DATA_HASH
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  comments: 
+    comments: It may take a minute or two for updates to be reflected in the list
+
+  attributes: 
+    id: 266736559589638627
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No files found. To see working folder files, you need to be signed in with a valid SSO account (using the single-sign-on feature).
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 267109242226739155
+      identification: 
+        name: Primary Report
+        alias: 409255
+
+    columns: 
+    - # ====== Column: LINK ========================================
+      id: 32019302813098477
+      identification: 
+        column-name: LINK
+        type: Hidden
+
+      heading: 
+        heading: Link
+
+      layout: 
+        sequence: 20
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: ID ==========================================
+      id: 32020019551098480
+      identification: 
+        column-name: ID
+        type: Hidden
+
+      heading: 
+        heading: Id
+
+      layout: 
+        sequence: 50
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: OBJECT ======================================
+      id: 32020432021098480
+      identification: 
+        column-name: OBJECT
+        type: Plain Text
+
+      heading: 
+        heading: Object
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: '<a href=#LINK# target="_blank">#OBJECT#</a>  '
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+page-items: 
+- # ====== Page Item: P154_MASTER_ID ===========================
+  id: 75703076316078129
+  identification: 
+    name: P154_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Open external links # 189952344002655263
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P154_REVISION ============================
+  id: 75703525099078133
+  identification: 
+    name: P154_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Open external links # 189952344002655263
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: GoBack ======================================
+  id: 75834375573715528
+  identification: 
+    button-name: GoBack
+    label: Return
+
+  layout: 
+    sequence: 70
+    region: Open external links # 189952344002655263
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP::'
+      page: 119 # View/edit record
+      clear-cache: RP
+
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: AzureLogin =================================
+  id: 39172046826337401
+  identification: 
+    name: AzureLogin
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      GOM_AZURE_LOGIN (p_client => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Client ID')), p_secret => gom_decrypt(GOM_GET_COMMON_PROFILE_VALUE('Onedrive Integration', 'Secret')), p_user_login_id => v('APP_USER'));
+      
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+

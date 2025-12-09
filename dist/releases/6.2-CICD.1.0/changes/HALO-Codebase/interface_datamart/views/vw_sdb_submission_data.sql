@@ -1,0 +1,66 @@
+-- liquibase formatted sql
+-- changeset INTERFACE_DATAMART:1764329994494 stripComments:false  logicalFilePath:HALO-Codebase\interface_datamart\views\vw_sdb_submission_data.sql
+-- sqlcl_snapshot src/database/interface_datamart/views/vw_sdb_submission_data.sql:null:f782e42aa9e2113e3816da59ccd0da6375867462:create
+
+create or replace force editionable view interface_datamart.vw_sdb_submission_data (
+    id,
+    process_record_id,
+    case_id,
+    submitdate,
+    regreptrule,
+    country,
+    destination,
+    duedate,
+    submissiontype,
+    regreportid,
+    reportstatus,
+    sdbnumber,
+    processed,
+    reportform,
+    process_record_revision,
+    serious,
+    seriousnessdeath,
+    seriousnesslifethreatening,
+    fulfillexpeditecriteria,
+    submissionversion,
+    c11,
+    product,
+    eventllt,
+    coi,
+    related,
+    listed,
+    aware_date,
+    source_rowid
+) as
+    select
+        src.id,
+        src.process_record_id,
+        src.case_id,
+        src.submitdate,
+        src.regreptrule,
+        src.country,
+        src.destination,
+        src.duedate,
+        src.submissiontype,
+        src.regreportid,
+        src.reportstatus,
+        src.sdbnumber,
+        src.processed,
+        src.reportform,
+        src.process_record_revision,
+        src.serious,
+        src.seriousnessdeath,
+        src.seriousnesslifethreatening,
+        src.fulfillexpeditecriteria,
+        src.submissionversion,
+        src.c11,
+        src.product,
+        src.eventllt,
+        src.coi,
+        src.related,
+        src.listed,
+        src.aware_date,
+        src.rowid as source_rowid
+    from
+        halodb.vw_sdb_submission_data src;
+

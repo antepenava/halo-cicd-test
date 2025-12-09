@@ -1,0 +1,1357 @@
+---
+# ====== Page: RMD Report ====================================
+id: 5817
+identification: 
+  name: RMD Report
+  alias: RMD-REPORT
+  title: RMD Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #custreport .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles t-fht-thead
+    {
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles th#notes1, th#notes2, th#notes3, th#notes4,        
+    td[headers="notes1"], td[headers="notes2"] , td[headers="notes3"] , td[headers="notes4"]  {  
+      min-width: 20em;  
+    }  
+    
+    .irCustomStyles td
+    {
+     max-width: 25em;
+     text-align:left;
+     vertical-align: top;
+     border: 1px solid lightgrey;
+    }
+    
+    .irCustomStyles th
+    {
+     border: 1px solid lightgrey;
+     overflow: auto !important;
+    }
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: RMD information =============================
+  id: 219393450143167001
+  identification: 
+    name: RMD information
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      rtrim(fam_m.master_title,'Family') as PRODUCT_FAMILY,
+      (select listagg(m_products.master_title,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp, gom_process_master_linked_records lr_fam_prd, gom_process_master m_products
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = rmd_m.master_id
+      and gxp.GXP_REVISION = rmd_m.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0
+      ) as PRODUCT,
+      (select listagg(vt.territory,'; ')
+      from gom_process_master_x_territory gxt, view_territories vt
+      where gxt.gxt_master_id = rmd_m.master_id
+      and gxt.gxt_revision = rmd_m.revision
+      and gxt.gxt_territory_id = vt.territory_id) TERRITORIES ,
+      rmd_m.master_id as HALO_ID,
+      rmd_m.revision as HALO_REVISION,
+      rmd_m.master_title RMD_TITLE,
+      (select vt.type from view_master_types vt where rmd_m.master_type = vt.type_id and vt.wf_id = rmd_m.master_wf_id) as RMD_TYPE,
+      rmd_c5816.CHILD_CHAR255_3 RMD_VERSION,
+      decode(rmd_c5816.CHILD_NUM_1,1,'Initial Marketing authorization application',2,'Renewal of marketing authorization',3,'Variation procedure',4,'Upon request by CA',5,'Upon request by business partner',6,'Proactively by Grünenthal',7,'Update of previous RMP',8,'Other: '|| rmd_c5816.CHILD_CHAR255_1) SUBMISSION_REASON,
+      rmd_c5816.CHILD_DATE_1 RMD_SUBMISSION_DATE,
+      rmd_c5816.CHILD_DATE_2 RMD_EXPECTED_APPROVAL,
+      rmd_c5816.CHILD_DATE_3 RMD_APPROVAL_DATE,
+      (select case when master_id = rmd_m.master_id then 'Yes' else 'No' end  
+      from
+      (select lrmd.master_id,lcrmd.CHILD_DATE_3
+      from gom_process_master lrmd, gom_process_child lcrmd
+      where 
+      exists(select 1 from gom_process_master_x_territory lterr,gom_process_master_x_territory gxt
+      where lterr.gxt_master_id = lrmd.master_id
+      and lterr.gxt_revision = lrmd.revision
+      and gxt.gxt_master_id = rmd_m.master_id
+      and gxt.gxt_revision = rmd_m.revision
+      and gxt.gxt_territory_id = lterr.gxt_territory_id)
+      and exists( select 1 from gom_process_master_linked_records lr_lrmd_lfam,gom_process_master lfam
+      where lrmd.master_id = lr_lrmd_lfam.linked_master_id
+      and lr_lrmd_lfam.master_id = lfam.master_id
+      and lr_lrmd_lfam.revision = lfam.revision
+      and nvl(lfam.master_deactivated, 0) = 0
+      and lfam.master_wf_id = 841
+      and lfam.current_revision = 1
+      and lfam.master_id = fam_m.master_id
+      )
+      and lrmd.master_wf_id = 181 
+      and lrmd.current_revision = 1 
+      and nvl(lrmd.master_deactivated,0)=0
+      and lrmd.master_id = lcrmd.child_id
+      and lrmd.revision = lcrmd.child_revision
+      and lcrmd.page_id = 5816
+      and lcrmd.CHILD_DATE_3 is not null
+      order by lcrmd.CHILD_DATE_3 desc,lrmd.master_id desc
+      )fetch first 1 row only) latest_approval,
+      
+      decode(rmd_c5816.CHILD_NUM_4,1,'Yes',2,'No') RMD_CONTAINS_ARMM,
+      decode(rmd_c5816.CHILD_NUM_5,1,'Yes',2,'No') RMD_EFFECTIVENESS,
+      case when rmd_c5816.CHILD_NUM_9 > 0 then 'Yes' else 'No' end RMD_CONT_ADD_MEASURES,
+      decode(rmd_c5816.CHILD_NUM_2,1,'Yes',2,'No') RMD_OBLIG_SHARE_RMP,
+      rmd_c5816.CHILD_CHAR4000_1 RMD_SHARE_RMP_PARTNER,
+      decode(rmd_c5816.CHILD_NUM_3,1,'Yes',2,'No') RMD_SHARED
+      from gom_process_master rmd_m
+      ,(select distinct
+      lr_risk_fam.linked_master_id,
+      m_fam.master_id,
+      m_fam.revision,
+      m_fam.master_title
+      from
+      gom_process_master_linked_records lr_risk_fam
+      ,gom_process_master m_fam 
+      where
+      lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      ) fam_m,
+      gom_process_child rmd_c5816
+      where rmd_m.master_wf_id = 181 and rmd_m.current_revision = 1 and nvl(rmd_m.master_deactivated,0)=0
+      and rmd_m.master_id = fam_m.linked_master_id(+) 
+      and rmd_m.master_id = rmd_c5816.child_id(+)
+      and rmd_m.revision = rmd_c5816.child_revision(+)
+      and rmd_c5816.page_id(+) = 5816
+      and (fam_m.master_id = :P5817_PRODUCT_FAMILY or :P5817_PRODUCT_FAMILY is null)
+      order by fam_m.master_title,rmd_m.master_title
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: custreport
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 221576521481120852
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 221610205415268055
+      identification: 
+        name: Primary Report
+        alias: 658928
+
+    columns: 
+    - # ====== Column: LATEST_APPROVAL =============================
+      id: 76269742108879628
+      identification: 
+        column-name: LATEST_APPROVAL
+        type: Plain Text
+
+      heading: 
+        heading: Last approved RMD for the product in the territory
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_FAMILY ==============================
+      id: 79054313763779847
+      identification: 
+        column-name: PRODUCT_FAMILY
+        type: Plain Text
+
+      heading: 
+        heading: Product Family
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_TYPE ====================================
+      id: 79054786483779848
+      identification: 
+        column-name: RMD_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: RMD Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT =====================================
+      id: 79055201420779849
+      identification: 
+        column-name: PRODUCT
+        type: Plain Text
+
+      heading: 
+        heading: Product
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERRITORIES =================================
+      id: 79055595200779849
+      identification: 
+        column-name: TERRITORIES
+        type: Plain Text
+
+      heading: 
+        heading: Territories
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_ID =====================================
+      id: 79055983300779849
+      identification: 
+        column-name: HALO_ID
+        type: Link
+
+      heading: 
+        heading: HALO ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#HALO_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#HALO_ID#'
+
+        link-text: '#HALO_ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_REVISION ===============================
+      id: 79056320052779849
+      identification: 
+        column-name: HALO_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Halo Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_TITLE ===================================
+      id: 79056786891779850
+      identification: 
+        column-name: RMD_TITLE
+        type: Link
+
+      heading: 
+        heading: RMD Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#HALO_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#HALO_ID#'
+
+        link-text: '#RMD_TITLE#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_VERSION =================================
+      id: 79057106223779850
+      identification: 
+        column-name: RMD_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: RMD Version No.
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SUBMISSION_REASON ===========================
+      id: 79057592061779850
+      identification: 
+        column-name: SUBMISSION_REASON
+        type: Plain Text
+
+      heading: 
+        heading: Reason for RMD Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_SUBMISSION_DATE =========================
+      id: 79057994698779851
+      identification: 
+        column-name: RMD_SUBMISSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: RMD submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_EXPECTED_APPROVAL =======================
+      id: 79058312654779851
+      identification: 
+        column-name: RMD_EXPECTED_APPROVAL
+        type: Plain Text
+
+      heading: 
+        heading: Expected RMD Approval Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_APPROVAL_DATE ===========================
+      id: 79058745608779852
+      identification: 
+        column-name: RMD_APPROVAL_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Actual RMD Approval Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_CONTAINS_ARMM ===========================
+      id: 79059161404779853
+      identification: 
+        column-name: RMD_CONTAINS_ARMM
+        type: Plain Text
+
+      heading: 
+        heading: RMD contains aRMM
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_EFFECTIVENESS ===========================
+      id: 79059580248779853
+      identification: 
+        column-name: RMD_EFFECTIVENESS
+        type: Plain Text
+
+      heading: 
+        heading: RMD defines effectivness evaluation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_CONT_ADD_MEASURES =======================
+      id: 79059983090779854
+      identification: 
+        column-name: RMD_CONT_ADD_MEASURES
+        type: Plain Text
+
+      heading: 
+        heading: RMD contains additional PV measures
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_OBLIG_SHARE_RMP =========================
+      id: 79060383747779854
+      identification: 
+        column-name: RMD_OBLIG_SHARE_RMP
+        type: Plain Text
+
+      heading: 
+        heading: Obligation to share RMD w BP
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_SHARE_RMP_PARTNER =======================
+      id: 79060770992779856
+      identification: 
+        column-name: RMD_SHARE_RMP_PARTNER
+        type: Plain Text
+
+      heading: 
+        heading: Name of BP
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_SHARED ==================================
+      id: 79061178042779857
+      identification: 
+        column-name: RMD_SHARED
+        type: Plain Text
+
+      heading: 
+        heading: RMD Shared w BP
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: RMD information
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 221576861113120855
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5817_REPORT =============================
+  id: 79062577382779862
+  identification: 
+    name: P5817_REPORT
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Main # 221576861113120855
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5817_REPORT_TITLE =======================
+  id: 79062940795779862
+  identification: 
+    name: P5817_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Main # 221576861113120855
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5817_PRODUCT_FAMILY =====================
+  id: 79063338109779862
+  identification: 
+    name: P5817_PRODUCT_FAMILY
+    type: Popup LOV
+
+  label: 
+    label: Product Family
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Main # 221576861113120855
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select
+      m_fam.master_title a, m_fam.master_id b
+      from
+      gom_process_master m_fam 
+      where
+      m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      order by m_fam.master_title
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Download ====================================
+  id: 79062169559779861
+  identification: 
+    button-name: Download
+    label: Download Reports
+
+  layout: 
+    sequence: 10
+    region: Main # 221576861113120855
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5825:&SESSION.::&DEBUG.::P5825_PAGE:5817'
+      page: 5825 # Download Report
+      values: 
+        p5825_page: 5817
+
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Change Product Family ===============
+  id: 79063744922779863
+  identification: 
+    name: Change Product Family
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5817_PRODUCT_FAMILY
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 79064259909779863
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: Change Product Family # 79063744922779863
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

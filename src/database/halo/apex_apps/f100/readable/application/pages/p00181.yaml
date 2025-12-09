@@ -1,0 +1,6187 @@
+---
+# ====== Page: Agreements form ===============================
+id: 181
+identification: 
+  name: Agreements form
+  alias: AGREEMENTS-FORM
+  title: Agreements form
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1200
+  height: 800
+  css-classes: 
+  - main_orgentities_window
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+
+css: 
+  inline: |
+    .a-GV-floatingItem {
+    max-width: 20% !important;
+    }
+    .apex-item-group--shuttle {
+    width: 100%;
+    border-collapse: collapse;
+    }
+    .shuttleSelect1 select, .shuttleSelect2 select {
+    max-width: 50%pt;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This is the Organizational Entities child form
+
+regions: 
+- # ====== Region: &P181_TITLE.- &P181_TYPE. ===================
+  id: 52637450388037193
+  identification: 
+    name: '&P181_TITLE.- &P181_TYPE.'
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: Involved Organizational entities ============
+  id: 93990534843012900
+  identification: 
+    name: Involved Organizational entities
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_FIELD_DISPLAY_FILTER (P_ITEMNAME => 'Involved Organizational entities', 
+      						  P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), 
+      						  P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Entities ====================================
+  id: 93990744398012902
+  identification: 
+    name: Entities
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select rowid, AXO_ID, ORGENTITY_ID
+      from GOM_AGREEMENT_X_ORG
+      where  AGREEMENT_MASTER_ID = :P181_MASTER_ID
+      and AGREEMENT_REVISION = :P181_REVISION
+
+  layout: 
+    sequence: 10
+    parent-region: Involved Organizational entities # 93990534843012900
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 93990900193012903
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Add Row
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+      add-row-if-empty: true
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      show-null-values-as: '-'
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Scroll
+      show-total-count: true
+
+    toolbar: 
+      show: false
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - PDF
+      - Excel
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 94212961416163448
+      identification: 
+        name: Primary Report
+        alias: 927801
+
+  columns: 
+  - # ====== Column: ROWID =======================================
+    id: 93991187045012906
+    identification: 
+      column-name: ROWID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 30
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: ROWID
+      data-type: ROWID
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 93991216337012907
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 40
+
+    server-side-condition: 
+      type: Page/Region is NOT Read Only
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 93991396787012908
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 50
+
+  - # ====== Column: AXO_ID ======================================
+    id: 93991455541012909
+    identification: 
+      column-name: AXO_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 60
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: AXO_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: ORGENTITY_ID ================================
+    id: 93991601517012910
+    identification: 
+      column-name: ORGENTITY_ID
+      type: Select List
+
+    heading: 
+      heading: Org. Entity
+      alignment: start
+
+    layout: 
+      sequence: 70
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: ORGENTITIES # 36897160416066728948
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: ORGENTITY_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Entities in the agreement ===================
+  id: 93991970281012914
+  identification: 
+    name: Entities in the agreement
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: Table / View
+    table-owner: Parsing Schema
+    table-name: GOM_AGREEMENT_X_ORG
+    include-rowid-column: true
+    where-clause: |
+      AGREEMENT_MASTER_ID =:P181_MASTER_ID
+      AND AGREEMENT_REVISION =:P181_REVISION
+
+  layout: 
+    sequence: 20
+    parent-region: Involved Organizational entities # 93990534843012900
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: |
+      The following table contains a list of organizations that have a relation to the Agreement. Click on "Add Org. Entity" to include an Org. entity to this Agreement. 
+      
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 93992018611012915
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Add Row
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+      add-row-if-empty: true
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      show-null-values-as: No data
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Scroll
+      show-total-count: true
+
+    messages: 
+      when-no-data-found: No data
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Save Button
+      add-button-label: Add Org. entity
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: false
+      define-chart-view: false
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 94234532830955927
+      identification: 
+        name: Primary Report
+        alias: 928017
+
+  columns: 
+  - # ====== Column: AXO_ID ======================================
+    id: 93992110428012916
+    identification: 
+      column-name: AXO_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 30
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: AXO_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: AGREEMENT_MASTER_ID =========================
+    id: 93992235460012917
+    identification: 
+      column-name: AGREEMENT_MASTER_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 40
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: AGREEMENT_MASTER_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      type: Item
+      item: P181_MASTER_ID
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: AGREEMENT_REVISION ==========================
+    id: 93992341118012918
+    identification: 
+      column-name: AGREEMENT_REVISION
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 50
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: AGREEMENT_REVISION
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      type: Item
+      item: P181_REVISION
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: ORGENTITY_ID ================================
+    id: 93992428579012919
+    identification: 
+      column-name: ORGENTITY_ID
+      type: Popup LOV
+
+    heading: 
+      heading: Org. Entity
+      alignment: start
+
+    settings: 
+      display-as: Inline Popup
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 60
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: ORGENTITIES # 36897160416066728948
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: ORGENTITY_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: RELATION ====================================
+    id: 93992531164012920
+    identification: 
+      column-name: RELATION
+      type: Popup LOV
+
+    heading: 
+      heading: Relation
+      alignment: start
+
+    settings: 
+      display-as: Inline Popup
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 70
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 20
+
+    list-of-values: 
+      type: Static Values
+      static-values: 'STATIC:Owner;Owner,Participant;Participant'
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: RELATION
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: ROWID =======================================
+    id: 93992689258012921
+    identification: 
+      column-name: ROWID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 80
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: ROWID
+      data-type: ROWID
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 93992795661012922
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 93992901671012923
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 10
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+      page-header-text: Entities in the agreement
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Master Agreement Details ====================
+  id: 98972183581309390
+  identification: 
+    name: Master Agreement Details
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Agreement info # 186118790999245334
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Studies =====================================
+  id: 126151229827658543
+  identification: 
+    name: Studies
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select rowid, oxs_id, oxs_studyid
+      from GOM_ORGENTITY_X_STUDY
+      where oxs_orgentityid = :P181_MASTER_ID
+      and org_revision = :P181_REVISION
+
+  layout: 
+    sequence: 20
+    parent-region: Studies # 191698697197994528
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 157636176250379421
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: true
+
+    appearance: 
+      show-null-values-as: '-'
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Scroll
+      show-total-count: true
+
+    toolbar: 
+      show: false
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - PDF
+      - Excel
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 157816436030182679
+      identification: 
+        name: Primary Report
+        alias: 40565
+
+  columns: 
+  - # ====== Column: OXS_ID ======================================
+    id: 157636322057379422
+    identification: 
+      column-name: OXS_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 40
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: OXS_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: OXS_STUDYID =================================
+    id: 157636464204379423
+    identification: 
+      column-name: OXS_STUDYID
+      type: Select List
+
+    heading: 
+      heading: Studies
+      alignment: start
+
+    layout: 
+      sequence: 50
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: SUBSCRIBED_STUDIES # 89871551463102123
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: OXS_STUDYID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: ROWID =======================================
+    id: 157637317125379432
+    identification: 
+      column-name: ROWID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 30
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: ROWID
+      data-type: ROWID
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 157637395151379433
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+    server-side-condition: 
+      type: Page/Region is NOT Read Only
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 157637484663379434
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 10
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Products ====================================
+  id: 126256783308879834
+  identification: 
+    name: Products
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: |
+      select 1 from gom_wf where wf_id = :P181_WF_ID and WF_ORG_PRODUCTS= 1
+      and (:BASIC_VIEW = 0 or :P181_WF_ID NOT IN (83))
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Products ====================================
+  id: 126258294652879849
+  identification: 
+    name: Products
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Products # 126256783308879834
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Basic information ===========================
+  id: 128166656056414749
+  identification: 
+    name: Basic information
+    type: Static Content
+
+  layout: 
+    sequence: 80
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Party Roles =================================
+  id: 140102239091466410
+  identification: 
+    name: Party Roles
+    type: Static Content
+
+  layout: 
+    sequence: 70
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: 'select 1 from gom_wf where wf_id = :P181_WF_ID and WF_ORG_ROLES = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Countries (Territories) =====================
+  id: 157636505341379424
+  identification: 
+    name: Countries (Territories)
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: 'select 1 from gom_wf where wf_id = :P181_WF_ID and WF_ORG_TERRITORIES= 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Metadata ====================================
+  id: 180085870776813139
+  identification: 
+    name: Metadata
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Agreement info ==============================
+  id: 186118790999245334
+  identification: 
+    name: Agreement info
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: 'select 1 from gom_wf where wf_id = :P181_WF_ID and WF_ORG_AGREEMENT_INFO = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Countries (territories) =====================
+  id: 186546430287299299
+  identification: 
+    name: Countries (territories)
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select rowid, Gxt_id, Gxt_territory_id
+      from GOM_PROCESS_MASTER_X_TERRITORY
+      where Gxt_MASTER_ID = :P181_MASTER_ID
+      and GXT_REVISION = :P181_REVISION
+
+  layout: 
+    sequence: 10
+    parent-region: Countries (Territories) # 157636505341379424
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 157636610283379425
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: false
+
+    appearance: 
+      show-null-values-as: '-'
+      select-first-row: false
+      fixed-row-height: true
+
+    pagination: 
+      type: Scroll
+      show-total-count: false
+
+    toolbar: 
+      show: false
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - PDF
+      - Excel
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 157823003551194100
+      identification: 
+        name: Primary Report
+        alias: 40564
+
+  columns: 
+  - # ====== Column: GXT_ID ======================================
+    id: 157636676782379426
+    identification: 
+      column-name: GXT_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 40
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: GXT_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: GXT_TERRITORY_ID ============================
+    id: 157636787855379427
+    identification: 
+      column-name: GXT_TERRITORY_ID
+      type: Select List
+
+    heading: 
+      heading: Country
+      alignment: start
+
+    layout: 
+      sequence: 50
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: SUBSCRIBED_TERRITORIES # 40398704205814223361
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: GXT_TERRITORY_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: ROWID =======================================
+    id: 157636949578379428
+    identification: 
+      column-name: ROWID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 30
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: ROWID
+      data-type: ROWID
+      primary-key: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 157637007579379429
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+    server-side-condition: 
+      type: Page/Region is NOT Read Only
+
+  - # ====== Column: APEX$ROW_SELECTOR ===========================
+    id: 157637160173379430
+    identification: 
+      column-name: APEX$ROW_SELECTOR
+      type: Row Selector
+
+    settings: 
+      enable-multi-select: true
+      show-select-all: true
+      hide-control: false
+
+    layout: 
+      sequence: 10
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+- # ====== Region: Agreement configuration =====================
+  id: 191696746974994509
+  identification: 
+    name: Agreement configuration
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_PROCESS_LOCK_STATE(:P181_MASTER_ID, :P181_REVISION, null, 2, NULL) = 1'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Studies =====================================
+  id: 191698697197994528
+  identification: 
+    name: Studies
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: Agreement configuration # 191696746974994509
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: |
+      select 1 from gom_wf where wf_id = :P181_WF_ID and WF_ORG_PRODUCTS= 1
+      and (:BASIC_VIEW = 0 or :P181_WF_ID NOT IN (83))
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Error review ================================
+  id: 247753189393940682
+  identification: 
+    name: Error review
+    type: PL/SQL Dynamic Content [Legacy]
+
+  source: 
+    pl/sql-code: "sys.htp.p(GOM_GET_PAGE_VALIDATION_BANNER (p_page_id => :APP_PAGE_ID, p_master_id => :P181_MASTER_ID, p_execute_validations => 1, p_element_item => 'P181_ELEMENT_ID', p_response_item => 'P181_ISSUE_RESPONSE'));"
+
+  layout: 
+    sequence: 20
+    parent-region: Button_region # 506049399312845494
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+- # ====== Region: Button_region ===============================
+  id: 506049399312845494
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Products ====================================
+  id: 37007179745882081586
+  identification: 
+    name: Products
+    type: Interactive Grid
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select OXP.OXP_ID, OXP.GXP_MASTER_ID, OXP.GXP_PRODUCT_ID, OXP.MAH, OXP.DATABASEHOLDER, OXP.JOINT_ESCALATION, OXP.CCSI_IN_PLACE, OXP.COUNTRIES,
+      (SELECT listagg(FAMILY,', ') FROM VIEW_PRODUCT_FAMILIES F
+      JOIN GOM_PROCESS_MASTER_LINKED_RECORDS X ON X.MASTER_ID = F.FAMILY_ID AND X.REVISION = F.REVISION
+      WHERE X.LINKED_MASTER_ID = OXP.GXP_PRODUCT_ID) FAMILY
+      from GOM_PROCESS_MASTER_X_PRODUCT OXP
+      where OXP.GXP_MASTER_ID = :P181_MASTER_ID
+      and OXP.GXP_REVISION = :P181_REVISION
+      
+
+  layout: 
+    sequence: 20
+    parent-region: Products # 126256783308879834
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: |
+      <div style="min-height:200px">
+      <!-- this ensures that the drop-down / shuttle lists are shown completely and not cut off when few data are present in the interactive grid -->  
+    footer-text: </div>
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Products') = 1"
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 169515567441410426
+    edit: 
+      enabled: true
+      allowed-operations: 
+      - Update Row
+      - Delete Row
+      lost-update-type: Row Values
+
+    performance: 
+      lazy-loading: true
+
+    appearance: 
+      show-null-values-as: '-'
+      select-first-row: true
+      fixed-row-height: true
+
+    pagination: 
+      type: Page
+      show-total-count: false
+
+    toolbar: 
+      show: true
+      controls: 
+      - Search Column Selection
+      - Search Field
+      - Actions Menu
+      - Reset Button
+      - Save Button
+
+    enable-users-to: 
+      save-public-report: false
+      flashback: true
+      define-chart-view: true
+      download: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - PDF
+      - Excel
+      send-as-email: true
+
+    heading: 
+      fixed-to: None
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 169697915564576738
+      identification: 
+        name: Primary Report
+        alias: 40562
+
+  columns: 
+  - # ====== Column: GXP_MASTER_ID ===============================
+    id: 118148144959276935
+    identification: 
+      column-name: GXP_MASTER_ID
+      type: Number Field
+
+    heading: 
+      heading: Gxp Master Id
+      alignment: end
+
+    settings: 
+      number-alignment: End
+      virtual-keyboard: Text
+
+    layout: 
+      sequence: 140
+      column-alignment: end
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: true
+
+    source: 
+      type: Database Column
+      database-column: GXP_MASTER_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: GXP_PRODUCT_ID ==============================
+    id: 118148249847276936
+    identification: 
+      column-name: GXP_PRODUCT_ID
+      type: Popup LOV
+
+    heading: 
+      heading: Product
+      alignment: start
+
+    settings: 
+      display-as: Inline Popup
+      initial-fetch: Automatic
+      manual-entry: false
+      search-as-you-type: false
+
+    multiple-values: 
+      type: No
+
+    layout: 
+      sequence: 150
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: true
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: SUBSCRIBED_PRODUCTS # 89829979723560538
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: GXP_PRODUCT_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+  - # ====== Column: FAMILY ======================================
+    id: 126936455221076917
+    identification: 
+      column-name: FAMILY
+      type: Textarea
+
+    heading: 
+      heading: Family
+      alignment: start
+
+    settings: 
+      resizable: true
+      auto-height: false
+      character-counter: false
+      trim-spaces: Leading and Trailing
+
+    layout: 
+      sequence: 160
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 4000
+
+    source: 
+      type: Database Column
+      database-column: FAMILY
+      data-type: VARCHAR2
+      query-only: true
+      primary-key: false
+
+    session-state: 
+      data-type: VARCHAR2
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  - # ====== Column: OXP_ID ======================================
+    id: 169515797253410428
+    identification: 
+      column-name: OXP_ID
+      type: Hidden
+
+    settings: 
+      value-protected: true
+
+    layout: 
+      sequence: 40
+
+    accessibility: 
+      value-identifies-row: false
+
+    source: 
+      type: Database Column
+      database-column: OXP_ID
+      data-type: NUMBER
+      query-only: false
+      primary-key: true
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    session-state: 
+      data-type: VARCHAR2
+
+    export-/-printing: 
+      include-in-export-/-print: false
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+
+  - # ====== Column: APEX$ROW_ACTION =============================
+    id: 169516193690410432
+    identification: 
+      column-name: APEX$ROW_ACTION
+      type: Actions Menu
+
+    layout: 
+      sequence: 20
+
+    server-side-condition: 
+      type: Page/Region is NOT Read Only
+
+  - # ====== Column: MAH =========================================
+    id: 169516693183410437
+    identification: 
+      column-name: MAH
+      type: Text Field
+
+    heading: 
+      heading: MAH
+      alignment: start
+
+    settings: 
+      trim-spaces: Leading and Trailing
+      text-case: NO CHANGE
+
+    layout: 
+      sequence: 80
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+      maximum-length: 2000
+
+    source: 
+      type: Database Column
+      database-column: MAH
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: None
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+    server-side-condition: 
+      type: Expression
+      language: SQL
+      sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Organizational Entities > Products', 'MAH') = 'Show'
+
+  - # ====== Column: DATABASEHOLDER ==============================
+    id: 169516821706410438
+    identification: 
+      column-name: DATABASEHOLDER
+      type: Select List
+
+    heading: 
+      heading: Global Databaseholder
+      alignment: center
+
+    layout: 
+      sequence: 90
+      column-alignment: center
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: SUBSCRIBED_ORGENTITIES # 81799947829439633
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: DATABASEHOLDER
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+    server-side-condition: 
+      type: Expression
+      language: SQL
+      sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Organizational Entities > Products', 'Global Database Holder') = 'Show'
+
+  - # ====== Column: JOINT_ESCALATION ============================
+    id: 169516929798410439
+    identification: 
+      column-name: JOINT_ESCALATION
+      type: Select List
+
+    heading: 
+      heading: Joint escalation
+      alignment: center
+
+    layout: 
+      sequence: 100
+      column-alignment: center
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: JOINT_ESCALATION_PROCESS # 76294339129468286
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: JOINT_ESCALATION
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+    server-side-condition: 
+      type: Expression
+      language: SQL
+      sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Organizational Entities > Products', 'Joint Escalation Process') = 'Show'
+
+  - # ====== Column: CCSI_IN_PLACE ===============================
+    id: 169517060690410440
+    identification: 
+      column-name: CCSI_IN_PLACE
+      type: Select List
+
+    heading: 
+      heading: CCSI in place
+      alignment: center
+
+    layout: 
+      sequence: 110
+      column-alignment: center
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: CCSI_IN_PLACE # 76300036936599721
+      display-extra-values: true
+      display-null-value: true
+
+    source: 
+      type: Database Column
+      database-column: CCSI_IN_PLACE
+      data-type: NUMBER
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: true
+      control-break/aggregate: true
+      hide: true
+
+    server-side-condition: 
+      type: Expression
+      language: SQL
+      sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Organizational Entities > Products', 'CCSI in Place') = 'Show'
+
+  - # ====== Column: COUNTRIES ===================================
+    id: 169517510127410445
+    identification: 
+      column-name: COUNTRIES
+      type: Shuttle
+
+    heading: 
+      heading: Countries
+      alignment: start
+
+    settings: 
+      show-controls: All
+
+    multiple-values: 
+      type: Delimited List
+      separator: ':'
+
+    layout: 
+      sequence: 130
+      column-alignment: start
+      stretch: Use Report Setting
+
+    accessibility: 
+      value-identifies-row: false
+
+    validation: 
+      value-required: false
+
+    list-of-values: 
+      type: SQL Query
+      sql-query: |
+        select vt.territory, vt.territory_id from view_territories vt 
+        join GOM_PROCESS_MASTER_X_TERRITORY gt
+        on gt.Gxt_MASTER_ID  = :P181_MASTER_ID AND GT.GXT_REVISION = :P181_REVISION
+        AND GT.GXT_TERRITORY_ID = vt.territory_id;
+      display-extra-values: false
+
+    source: 
+      type: Database Column
+      database-column: COUNTRIES
+      data-type: VARCHAR2
+      query-only: false
+      primary-key: false
+
+    default: 
+      duplicate-copies-existing-value: true
+
+    column-filter: 
+      enabled: true
+      performance-impacting-operators: 
+      - Contains
+      - Starts With
+      - Case Insensitive
+      - Regular Expression
+      text-case: Mixed
+      lov-type: Use List of Values
+      exact-match: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    enable-users-to: 
+      sort: false
+      hide: true
+
+  printing: 
+    page: 
+      size: Letter
+      orientation: Landscape
+      units: Inches
+      width: 11
+      height: 8.5
+      border-width: 0.5
+      border-color: '#666666'
+
+    page-header: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+    column-headings: 
+      font: Helvetica
+      font-weight: Bold
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#EEEEEE'
+
+    columns: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 10
+      font-color: '#000000'
+      background-color: '#FFFFFF'
+
+    page-footer: 
+      font: Helvetica
+      font-weight: Normal
+      font-size: 12
+      font-color: '#000000'
+      alignment: center
+
+page-items: 
+- # ====== Page Item: P181_MASTER_PVA ==========================
+  id: 9529608404381388
+  identification: 
+    name: P181_MASTER_PVA
+    type: Checkbox Group
+
+  label: 
+    label: Master PVA
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 30
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CHECKBOX_NO_DISPLAY_VALUE # 30232391440102717
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_MASTER_PVA
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: PVA is Master PVA with partner and an cover multiple activities (e.g Market Research Programs) with one PVA
+
+- # ====== Page Item: P181_TYPE ================================
+  id: 92024178547275488
+  identification: 
+    name: P181_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: '&P181_TITLE.- &P181_TYPE.' # 52637450388037193
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P181_MASTER_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_NAME ======================
+  id: 92025217562275489
+  identification: 
+    name: P181_AGREEMENT_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = :P181_MASTER_ID AND CURRENT_REVISION = 1'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_TYPE ======================
+  id: 92025612186275489
+  identification: 
+    name: P181_AGREEMENT_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_type from gom_process_master where master_id = :P181_MASTER_ID AND CURRENT_REVISION = 1'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_RETURN_PAGE =========================
+  id: 92026025296275490
+  identification: 
+    name: P181_RETURN_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_RETURN_PAGE_MASTER_ID ===============
+  id: 92026443055275490
+  identification: 
+    name: P181_RETURN_PAGE_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_RETURN_PAGE_ITEM_ID =================
+  id: 92026848461275490
+  identification: 
+    name: P181_RETURN_PAGE_ITEM_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_ELEMENT_ID ==========================
+  id: 92029863830275492
+  identification: 
+    name: P181_ELEMENT_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Error review # 247753189393940682
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_ISSUE_RESPONSE ======================
+  id: 92030258669275492
+  identification: 
+    name: P181_ISSUE_RESPONSE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Error review # 247753189393940682
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_NEWTERRITORY ========================
+  id: 92034894748275502
+  identification: 
+    name: P181_NEWTERRITORY
+    type: Popup LOV
+
+  label: 
+    label: Territory to add to list
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Countries (Territories) # 157636505341379424
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_TERRITORIES # 40398704205814223361
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P181_MASTER_ID, :P181_REVISION, null, 2, NULL) = 0
+      AND :P181_MASTER_ID IS NOT NULL
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Select one or more territories to add to the entity. If left blank, the entity will not be limited to specific territories. Be careful if you are modifying your own organization: Limiting values will take effect immediately and limit you access to other territories.'
+
+- # ====== Page Item: P181_NO_AGREEMENT_REQUIRED ===============
+  id: 92053586588275511
+  identification: 
+    name: P181_NO_AGREEMENT_REQUIRED
+    type: Select List
+
+  label: 
+    label: No SDEA required
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: AGREEMENT_NOT_REQUIRED # 22795878826776150
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_NO_AGREEMENT
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'No SDEA required') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_NO_AGREEMENT_REQUIRED_DESC ==========
+  id: 92053916182275511
+  identification: 
+    name: P181_NO_AGREEMENT_REQUIRED_DESC
+    type: Textarea
+
+  label: 
+    label: No SDEA required (provide rationale)
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 50
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 80
+    height: 2
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_NO_AGREEMENT_DESC
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'No SDEA required') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_OWNER_TYPE ================
+  id: 92054308177275511
+  identification: 
+    name: P181_AGREEMENT_OWNER_TYPE
+    type: Popup LOV
+
+  label: 
+    label: Agreement owned by
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: PROGRAMME_OWNER_TYPE # 35704937130608894
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_OWNER_TYPE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 181, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement owned by') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_OWNER =====================
+  id: 92054753254275512
+  identification: 
+    name: P181_AGREEMENT_OWNER
+    type: Popup LOV
+
+  label: 
+    label: Agreement owner / Department
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: PROGRAM_OWNER_P181 # 123478392126427133
+    display-extra-values: false
+    display-null-value: true
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P181_AGREEMENT_OWNER_TYPE
+    items-to-submit: 
+    - P181_AGREEMENT_OWNER_TYPE
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_OWNER
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 181, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement owner') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGGREMENT_DESCR_LABEL ===============
+  id: 92055115236275512
+  identification: 
+    name: P181_AGGREMENT_DESCR_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 100
+    region: Agreement info # 186118790999245334
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Field Label', 'Organizational Entity - Agreement Info - Description')
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGGREMENTID_LABEL ===================
+  id: 92055563405275512
+  identification: 
+    name: P181_AGGREMENTID_LABEL
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 110
+    region: Agreement info # 186118790999245334
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Field Label', 'Organizational Entity - Agreement Info - Agreement ID')
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_CONTRACT_NO =========================
+  id: 92055974372275512
+  identification: 
+    name: P181_CONTRACT_NO
+    type: Text Field
+
+  label: 
+    label: AGREEMENT ID
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 120
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_CONTRACT_NO
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => '&P181_AGGREMENTID_LABEL.') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Number or reference to the contract if stored outside HALO
+
+- # ====== Page Item: P181_CONTRACT_LOCATION ===================
+  id: 92056896274275513
+  identification: 
+    name: P181_CONTRACT_LOCATION
+    type: Popup LOV
+
+  label: 
+    label: Location of Contract
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 160
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: AGREEMENT_LOCATIONS # 44975746981767207
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_LOCATION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Location of contract') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_CONTRACT_OWNER_INTERNAL =============
+  id: 92057798541275513
+  identification: 
+    name: P181_CONTRACT_OWNER_INTERNAL
+    type: Text Field
+
+  label: 
+    label: Internal Contract Owner
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 150
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_CONTRACT_OWNER
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Internal contract owner') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Enter initials and department name on contract owner
+
+- # ====== Page Item: P181_AGREEMENT_VERSION ===================
+  id: 92058639396275513
+  identification: 
+    name: P181_AGREEMENT_VERSION
+    type: Popup LOV
+
+  label: 
+    label: Agreement Version
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 130
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: VERSION_NO # 39689940117726910
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_VERSION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement version') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_START_DATE ================
+  id: 92059098369275513
+  identification: 
+    name: P181_AGREEMENT_START_DATE
+    type: Date Picker
+
+  label: 
+    label: Agreement Start Date
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 170
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_START_DATE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement Start date') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_STOP_DATE =================
+  id: 92059414191275514
+  identification: 
+    name: P181_AGREEMENT_STOP_DATE
+    type: Date Picker
+
+  label: 
+    label: Agreement Stop Date (Planned)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 180
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_STOP_DATE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement Stop date') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_DESCR =====================
+  id: 92059888247275514
+  identification: 
+    name: P181_AGREEMENT_DESCR
+    type: Textarea
+
+  label: 
+    label: '&P181_AGGREMENT_DESCR_LABEL.'
+    alignment: Left
+
+  settings: 
+    resizable: false
+    auto-height: true
+    character-counter: true
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 200
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 80
+    height: 4
+
+  validation: 
+    value-required: false
+    maximum-length: 2000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_DESCR
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => '&P181_AGGREMENTDESCR_LABEL.') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Additional information (e.g. special responsibilities, information on plans for termination of contract)
+
+- # ====== Page Item: P181_AGREEMENT_APPENDIX_UPDATE ===========
+  id: 92060724997275514
+  identification: 
+    name: P181_AGREEMENT_APPENDIX_UPDATE
+    type: Textarea
+
+  label: 
+    label: Appendix Update
+    alignment: Left
+
+  settings: 
+    resizable: false
+    auto-height: true
+    character-counter: true
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 210
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 80
+    height: 4
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_APPENDIX_UPDATE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Appendix update') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Additional updates
+
+- # ====== Page Item: P181_AGREEMENT_TEMPLATE ==================
+  id: 92061130900275514
+  identification: 
+    name: P181_AGREEMENT_TEMPLATE
+    type: Popup LOV
+
+  label: 
+    label: Agreement Template
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 220
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: AGREEMENT_TEMPLATES # 39705858168855081
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_TEMPLATE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement template') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_TEMPLATE_VERSION ==========
+  id: 92061552678275514
+  identification: 
+    name: P181_AGREEMENT_TEMPLATE_VERSION
+    type: Popup LOV
+
+  label: 
+    label: Agreement Template Version
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 230
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: VERSION_NO # 39689940117726910
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_TEMPLATE_VERSION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement template version') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_ID ========================
+  id: 92061908195275514
+  identification: 
+    name: P181_AGREEMENT_ID
+    type: Text Field
+
+  label: 
+    label: Master Agreement ID
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 10
+    region: Master Agreement Details # 98972183581309390
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Master agreement ID') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Number or reference to the contract if stored outside HALO
+
+- # ====== Page Item: P181_AGREEMENT_MASTER_START_DATE =========
+  id: 92062804681275515
+  identification: 
+    name: P181_AGREEMENT_MASTER_START_DATE
+    type: Date Picker
+
+  label: 
+    label: Master Agreement Start Date
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 20
+    region: Master Agreement Details # 98972183581309390
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: MASTER_AGREEMENT_START_DATE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Master Agreement Start date') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_LATE_DESCRIPTION ==========
+  id: 92063208431275515
+  identification: 
+    name: P181_AGREEMENT_LATE_DESCRIPTION
+    type: Textarea
+
+  label: 
+    label: If the SDEA is late, then please describe reason
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 240
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 80
+    height: 4
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: MASTER_AGREEMENT_LATE_REASON
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Master Agreement Start date') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: '&P128_AGREEMENT_LATE_DAYS.'
+    help-text: To change the days allowed between master agreement start and agreement start please go to System configuration > External Agreements > Agreement due days after Master agreement
+
+- # ====== Page Item: P181_AGREEMENT_LATE_DAYS =================
+  id: 92064127119275515
+  identification: 
+    name: P181_AGREEMENT_LATE_DAYS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 250
+    region: Agreement info # 186118790999245334
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: return 'The agreement must have a start date no more than ' || GOM_GET_COMMON_PROFILE_VALUE('External Agreements > Agreement due days after Master agreement', 'Days') || ' days after the master agreement start date'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'P181_AGREEMENT_LATE_DAYS') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_LATE_CALC =================
+  id: 92064510945275515
+  identification: 
+    name: P181_AGREEMENT_LATE_CALC
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 260
+    region: Agreement info # 186118790999245334
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select TRUNC(TO_DATE(:P181_AGREEMENT_MASTER_START_DATE, 'DD-MON-YYYY')) + GOM_GET_COMMON_PROFILE_VALUE('External Agreements > Agreement due days after Master agreement', 'Days') FROM DUAL"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'P181_AGREEMENT_LATE_CALC') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_EU_OBLIGATIONS ============
+  id: 92064944465275516
+  identification: 
+    name: P181_AGREEMENT_EU_OBLIGATIONS
+    type: Switch
+
+  label: 
+    label: EU Marketing Authorization?
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    on-value: 1
+    on-label: Yes
+    off-value: 0
+    off-label: No
+
+  layout: 
+    sequence: 40
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_EU_OBLIGATIONS
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'EU Marketing Authorization?') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_NEWSTUDY ============================
+  id: 92069146366275518
+  identification: 
+    name: P181_NEWSTUDY
+    type: Popup LOV
+
+  label: 
+    label: Study to add to list
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Studies # 191698697197994528
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_STUDIES # 89871551463102123
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P181_MASTER_ID, :P181_REVISION, null, 2, NULL) = 0
+      AND :P181_MASTER_ID IS NOT NULL
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Select one or more studies and click Add to add to the list of studies for which the entity is involved. Be careful if you are modifying your own organization: Limiting values will take effect immediately and limit you access to other studies.'
+
+- # ====== Page Item: P181_ID ==================================
+  id: 92078393270275523
+  identification: 
+    name: P181_ID
+    type: Display Only
+
+  label: 
+    label: Unique registration no.
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Basic information # 128166656056414749
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GET_UNIQUE_RECORD_ID(:P181_MASTER_ID)'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_MASTER_ID ===========================
+  id: 92078712297275523
+  identification: 
+    name: P181_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Basic information # 128166656056414749
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: MASTER_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_WF_ID ===============================
+  id: 92079140884275523
+  identification: 
+    name: P181_WF_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'SELECT MASTER_WF_ID FROM GOM_PROCESS_MASTER WHERE CURRENT_REVISION = 1 AND MASTER_ID = :P181_MASTER_ID'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_REVISION ============================
+  id: 92079558816275523
+  identification: 
+    name: P181_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Basic information # 128166656056414749
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: REVISION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_WF_NAME =============================
+  id: 92079936796275523
+  identification: 
+    name: P181_WF_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 100
+    region: Basic information # 128166656056414749
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_PRODUCT_FAMILIES ==========
+  id: 92088488245275526
+  identification: 
+    name: P181_AGREEMENT_PRODUCT_FAMILIES
+    type: Popup LOV
+
+  label: 
+    label: Product group / family
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 10
+    region: Products # 126258294652879849
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_PRODUCT_FAMILIES # 32528123791391364
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_PRODUCT_FAMILIES
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Product group / family') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Select one or more products and click Add to add the products to the list of products for which the entity is involved. The list only includes products within the groups selected above. Be careful if you are modifying your own organization: Limiting values will take effect immediately and limit you access to other products.'
+
+- # ====== Page Item: P181_NEWPRODUCT ==========================
+  id: 92088832606275526
+  identification: 
+    name: P181_NEWPRODUCT
+    type: Popup LOV
+
+  label: 
+    label: Add Product
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Products # 126258294652879849
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT PRODUCT || ' (' || FAMILY || ')' AS DISPLAY_NAME, PRODUCT_ID
+      FROM VIEW_SUBSCRIBED_PRODUCTS_WITH_FAMILY_FILTER
+      WHERE (:P181_AGREEMENT_PRODUCT_FAMILIES IS NULL 
+         --OR INSTR(':' || :P181_AGREEMENT_PRODUCT_FAMILIES || ':', ':' || FAMILY_ID || ':') > 0)
+         OR INSTR(:P181_AGREEMENT_PRODUCT_FAMILIES ,  FAMILY_ID) > 0)
+      ORDER BY LOWER(PRODUCT) ASC;
+      
+      
+      
+    display-extra-values: false
+    display-null-value: false
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P181_AGREEMENT_PRODUCT_FAMILIES
+    items-to-submit: 
+    - P181_AGREEMENT_PRODUCT_FAMILIES
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P181_MASTER_ID, :P181_REVISION, null, 2, NULL) = 0
+      AND :P181_MASTER_ID IS NOT NULL
+      AND GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Products') = 1
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_ROLES_DESCRIPTION =========
+  id: 92094995902275530
+  identification: 
+    name: P181_AGREEMENT_ROLES_DESCRIPTION
+    type: Popup LOV
+
+  label: 
+    label: Select party role(s)
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Party Roles # 140102239091466410
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SDEA_PARTY_ROLE_DESCRIPTIONS # 45631841019746887
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_ROLES_DESCRIPTION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: |
+      Select the roles relevant for the SDEA. 
+      The selections made here will limit the options available when selecting roles for the SDEA under a specific Data collection program. If left blank, all roles related to the SDEA Type will be available for selection under the Data collection program configuration.
+
+- # ====== Page Item: P181_NEWENTITY ===========================
+  id: 93990698932012901
+  identification: 
+    name: P181_NEWENTITY
+    type: Popup LOV
+
+  label: 
+    label: Org. Entity to add to list
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Involved Organizational entities # 93990534843012900
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: ORGENTITIES # 36897160416066728948
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Select one or more studies and click Add to add to the list of studies for which the entity is involved. Be careful if you are modifying your own organization: Limiting values will take effect immediately and limit you access to other studies.'
+
+- # ====== Page Item: P181_AGREEMENT_STATUS_BUSINESS_REL =======
+  id: 94551568947489924
+  identification: 
+    name: P181_AGREEMENT_STATUS_BUSINESS_REL
+    type: Popup LOV
+
+  label: 
+    label: Status of Business Relationship
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 140
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1 a, LV_NUMVAL1 b FROM GOM_lv WHERE LV_REFID = 210
+      ORDER BY LV_SORTORDER, UPPER(LV_CHARVAL1)
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_STATUS_BUSINESS_REL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => '&P181_AGREEMENT_STATUS_BUSINESS_REL_LABEL.') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Number or reference to the contract if stored outside HALO
+
+- # ====== Page Item: P181_AGREEMENT_STOP_DATE_ACTUAL ==========
+  id: 94551804062489927
+  identification: 
+    name: P181_AGREEMENT_STOP_DATE_ACTUAL
+    type: Date Picker
+
+  label: 
+    label: Agreement Stop Date (Actual)
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 190
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+    maximum-length: 255
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_STOP_DATE_ACTUAL
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 128, p_workflow_id => :P181_WF_ID, p_item_name => 'Agreement Stop date') = 1"
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_TITLE ===============================
+  id: 94616800345218732
+  identification: 
+    name: P181_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P181_TITLE.- &P181_TYPE.' # 52637450388037193
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P181_MASTER_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_SHOWMENU ============================
+  id: 94617105406218734
+  identification: 
+    name: P181_SHOWMENU
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Metadata # 180085870776813139
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_PRODUCT_DESCRIPTION =================
+  id: 114983739411533990
+  identification: 
+    name: P181_PRODUCT_DESCRIPTION
+    type: Textarea
+
+  label: 
+    label: Partner products in scope of SDEA
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 10
+    region: Products # 37007179745882081586
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 5
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_PRODUCT_DESCRIPTION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P128_AGREEMENT_RECONCILIATION ============
+  id: 114988211375534035
+  identification: 
+    name: P128_AGREEMENT_RECONCILIATION
+    type: Checkbox Group
+
+  label: 
+    label: Periodic reconciliation required
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 20
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CHECKBOX_NO_DISPLAY_VALUE # 30232391440102717
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ORGENTITIES_AGREEMENT_RECONCILIATION
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_ADDRESS ===================
+  id: 117020613550782108
+  identification: 
+    name: P181_AGREEMENT_ADDRESS
+    type: Textarea
+
+  label: 
+    label: Partners Address
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 80
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 3
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_ADDRESS
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 181, p_workflow_id => :P181_WF_ID, p_item_name => 'P181_AGREEMENT_ADDRESS') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P181_AGREEMENT_CONTACT_INFO ==============
+  id: 117020715820782109
+  identification: 
+    name: P181_AGREEMENT_CONTACT_INFO
+    type: Textarea
+
+  label: 
+    label: Partners Contact Details
+    alignment: Left
+
+  settings: 
+    resizable: true
+    auto-height: false
+    character-counter: false
+    trim-spaces: Leading and Trailing
+
+  layout: 
+    sequence: 90
+    region: Agreement info # 186118790999245334
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    height: 3
+
+  validation: 
+    value-required: false
+    maximum-length: 4000
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: AGREEMENT_CONTACT_INFO
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: "GET_FIELD_DISPLAY_CONFIG(p_page_id => 181, p_workflow_id => :P181_WF_ID, p_item_name => 'P181_AGREEMENT_ADDRESS') = 1"
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SAVE_CONTINUE ===============================
+  id: 92027556565275490
+  identification: 
+    button-name: SAVE_CONTINUE
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Button_region # 506049399312845494
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P181_MASTER_ID, :P181_REVISION, null, 2, NULL) = 0
+      AND :P181_MASTER_ID IS NOT NULL
+
+- # ====== Button: CREATE ======================================
+  id: 92027923315275491
+  identification: 
+    button-name: CREATE
+    label: Create form
+
+  layout: 
+    sequence: 20
+    region: Button_region # 506049399312845494
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P119_MASTER_ID, :P119_REVISION, null, 2, NULL) = 0
+      AND :P181_MASTER_ID IS NULL
+
+- # ====== Button: SAVE_DISABLED ===============================
+  id: 92028373408275491
+  identification: 
+    button-name: SAVE_DISABLED
+    label: Read Only
+
+  layout: 
+    sequence: 30
+    region: Button_region # 506049399312845494
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+    database-action: SQL UPDATE action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_PROCESS_LOCK_STATE(:P181_MASTER_ID, :P181_REVISION, null, 2, NULL) = 1
+      AND :P181_MASTER_ID IS NOT NULL
+
+- # ====== Button: GOBACK ======================================
+  id: 92028798058275491
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 40
+    region: Button_region # 506049399312845494
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:&P181_RETURN_PAGE.:&SESSION.::&DEBUG.:RP,&P181_RETURN_PAGE.:&P181_RETURN_PAGE_ITEM_ID.:&P181_RETURN_PAGE_MASTER_ID.'
+      page: '&P181_RETURN_PAGE.'
+      clear-cache: RP,&P181_RETURN_PAGE.
+      values: 
+        &p181_return_page_item_id.: '&P181_RETURN_PAGE_MASTER_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P181_RETURN_PAGE
+
+- # ====== Button: CLOSE =======================================
+  id: 92029106244275491
+  identification: 
+    button-name: CLOSE
+    label: Return
+
+  layout: 
+    sequence: 50
+    region: Button_region # 506049399312845494
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P181_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P181_MASTER_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P181_RETURN_PAGE
+
+dynamic-actions: 
+- # ====== Dynamic Action: Check Access ========================
+  id: 92100515996275533
+  identification: 
+    name: Check Access
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  server-side-condition: 
+    type: Expression
+    language: SQL
+    sql-expression: "GOM_MASTER_ACCESS(:P181_MASTER_ID, V('APP_USER')) <> 1"
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 92101010242275534
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Your subscribed organizational entity do not give you access to this record.
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Check Access # 92100515996275533
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Close Dialog ================================
+    id: 92101525894275534
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 20
+      event: Check Access # 92100515996275533
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Help ================================
+  id: 92101968464275534
+  identification: 
+    name: Help
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: SAVE_DISABLED # 92028373408275491
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 92102488526275534
+    identification: 
+      action: Alert
+
+    settings: 
+      message: |
+        The record is in read-only state. This can be caused by several things:
+        
+        - The workflow task is configured to lock the record (either in the current step or on completion)
+        - Your subscribed role for the current process is marked as read-only
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: Help # 92101968464275534
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SetTitle ============================
+  id: 92102890587275534
+  identification: 
+    name: SetTitle
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 92103335869275535
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: apex.util.getTopApex().jQuery(".page_119.ui-dialog-title").text($v("P181_WF_NAME"));
+
+    execution: 
+      sequence: 10
+      event: SetTitle # 92102890587275534
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: NoAgreement =========================
+  id: 92103723606275535
+  identification: 
+    name: NoAgreement
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P181_NO_AGREEMENT_REQUIRED
+
+  client-side-condition: 
+    type: Item = Value
+    item: P181_NO_AGREEMENT_REQUIRED
+    value: 1
+
+  actions: 
+  - # ====== Action: Show ========================================
+    id: 92104263901275535
+    identification: 
+      action: Show
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P181_NO_AGREEMENT_REQUIRED_DESC
+
+    execution: 
+      sequence: 10
+      event: NoAgreement # 92103723606275535
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+
+  - # ====== Action: Clear =======================================
+    id: 92104714401275535
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P181_NO_AGREEMENT_REQUIRED_DESC
+
+    execution: 
+      sequence: 10
+      event: NoAgreement # 92103723606275535
+      fire-when-event-result-is: False
+      fire-on-initialization: false
+
+  - # ====== Action: Hide ========================================
+    id: 92105206070275535
+    identification: 
+      action: Hide
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P181_NO_AGREEMENT_REQUIRED_DESC
+
+    execution: 
+      sequence: 20
+      event: NoAgreement # 92103723606275535
+      fire-when-event-result-is: False
+      fire-on-initialization: true
+
+- # ====== Dynamic Action: AddStudy ============================
+  id: 92107097305275535
+  identification: 
+    name: AddStudy
+
+  execution: 
+    sequence: 140
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P181_NEWSTUDY
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 92107531612275536
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        BEGIN
+        
+             IF GOM_CHECK_ACCESS_ON_ATTRIBUTES(p_study_id => :P181_NEWSTUDY) > 0 THEN
+        
+        #OWNER#.GOM_ORGENTITY_X_STUDY_ADD(
+        p_STUDY_ID =>   :P181_NEWSTUDY,
+        p_ORGENTITY_ID =>   :P181_MASTER_ID
+        );
+        
+             END IF;
+        END;
+        
+      items-to-submit: 
+      - P181_NEWSTUDY
+
+    execution: 
+      sequence: 10
+      event: AddStudy # 92107097305275535
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 92108101819275536
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Studies # 126151229827658543
+
+    execution: 
+      sequence: 20
+      event: AddStudy # 92107097305275535
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AddProduct ==========================
+  id: 92108415854275536
+  identification: 
+    name: AddProduct
+
+  execution: 
+    sequence: 150
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P181_NEWPRODUCT
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 92108918834275536
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        DECLARE
+           resultString varchar2(2000);
+           singleLovValueNum NUMBER;
+           lovs    apex_t_varchar2;
+        
+        BEGIN
+        
+         lovs := apex_string.split (:P181_NEWPRODUCT, ':');
+        
+            for i in 1..lovs.count LOOP
+        
+            IF GOM_CHECK_ACCESS_ON_ATTRIBUTES(p_product_id => lovs(i)) > 0 THEN
+        
+              #OWNER#.GOM_PROCESS_MASTER_X_PRODUCT_ADD(
+              p_PRODUCT_ID =>   lovs(i),
+              p_master_ID =>   :P181_MASTER_ID
+              );
+            END IF;
+        
+            end loop;
+               
+        
+        END;
+        
+      items-to-submit: 
+      - P181_NEWPRODUCT
+
+    execution: 
+      sequence: 10
+      event: AddProduct # 92108415854275536
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 92109433549275536
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Products # 37007179745882081586
+
+    execution: 
+      sequence: 20
+      event: AddProduct # 92108415854275536
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AddCountry ==========================
+  id: 92110775695275537
+  identification: 
+    name: AddCountry
+
+  execution: 
+    sequence: 180
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P181_NEWTERRITORY
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 92111250760275537
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        DECLARE
+           resultString varchar2(2000);
+           singleLovValueNum NUMBER;
+           lovs    apex_t_varchar2;
+        BEGIN
+        
+         lovs := apex_string.split (:P181_NEWTERRITORY, ':');
+          for i in 1..lovs.count LOOP
+        
+             IF GOM_CHECK_ACCESS_ON_ATTRIBUTES(p_territory_id => lovs(i)) > 0 THEN
+        
+             #OWNER#.GOM_PROCESS_MASTER_X_TERRITORY_ADD(
+             p_TERRITORY_ID =>   lovs(i),
+             p_MASTER_ID =>   :P181_MASTER_ID
+             );
+           END IF;
+        
+          End loop; 
+        
+        END;
+        
+        
+      items-to-submit: 
+      - P181_NEWTERRITORY
+
+    execution: 
+      sequence: 20
+      event: AddCountry # 92110775695275537
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 92111737727275537
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Countries (territories) # 186546430287299299
+
+    execution: 
+      sequence: 30
+      event: AddCountry # 92110775695275537
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: AddEntity ===========================
+  id: 93991682260012911
+  identification: 
+    name: AddEntity
+
+  execution: 
+    sequence: 160
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P181_NEWENTITY
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 93991709611012912
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        DECLARE
+           resultString varchar2(2000);
+           singleLovValueNum NUMBER;
+           lovs    apex_t_varchar2;
+        
+        BEGIN
+        
+         lovs := apex_string.split (:P181_NEWENTITY, ':');
+        
+            for i in 1..lovs.count LOOP
+        
+        --    IF GOM_CHECK_ACCESS_ON_ATTRIBUTES(p_product_id => lovs(i)) > 0 THEN
+        
+              #OWNER#.GOM_PROCESS_MASTER_X_ENTITY_ADD(
+              p_ENTITY_ID =>   lovs(i),
+              p_master_ID =>   :P181_MASTER_ID
+              );
+        --    END IF;
+        
+            end loop;
+               
+        
+        END;
+        
+      items-to-submit: 
+      - P181_NEWENTITY
+
+    execution: 
+      sequence: 10
+      event: AddEntity # 93991682260012911
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Refresh =====================================
+    id: 93991837297012913
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Products # 37007179745882081586
+
+    execution: 
+      sequence: 20
+      event: AddEntity # 93991682260012911
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: Countries (territories) - Save Interactive G
+  id: 92038211772275504
+  identification: 
+    name: Countries (territories) - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Countries (territories) # 186546430287299299
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: Studies - Save Interactive Grid Data =======
+  id: 92072585565275520
+  identification: 
+    name: Studies - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Studies # 126151229827658543
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: Agreed products - Save Interactive Grid Data
+  id: 92094247028275530
+  identification: 
+    name: Agreed products - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Products # 37007179745882081586
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: CreateNewRecord ============================
+  id: 92098125791275532
+  identification: 
+    name: CreateNewRecord
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P181_MASTER_ID is null then
+              select :P119_MASTER_ID, :P119_REVISION
+                into :P181_MASTER_ID, :P181_REVISION
+                from sys.dual;
+      
+          INSERT INTO GOM_AGREEMENTS (MASTER_ID, REVISION) VALUES (:P119_MASTER_ID,:P181_REVISION);
+      
+          end if;
+      end;
+
+  execution: 
+    sequence: 30
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: CheckMasterID ==============================
+  id: 92098946268275533
+  identification: 
+    name: CheckMasterID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Make sure that the ID actually exists in the child record.
+      -- If not then the ID sent to the page is overwritten with null, to force creation of a new PK
+      begin
+        select MASTER_ID, REVISION into :P181_MASTER_ID, :P181_REVISION
+        from GOM_AGREEMENTS where MASTER_ID = :P181_MASTER_ID AND REVISION = NVL(:P181_REVISION, GOM_CURRENT_PREC_REVISION(:P181_MASTER_ID))
+        and rownum = 1;
+        exception when no_data_found then 
+           :P181_MASTER_ID:= null;
+      end;
+
+  execution: 
+    sequence: 20
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Fetch Row from GOM_AGREEMENTS ==============
+  id: 92099768901275533
+  identification: 
+    name: Fetch Row from GOM_AGREEMENTS
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_AGREEMENTS
+    primary-key-column-: MASTER_ID
+    primary-key-item: P181_MASTER_ID
+    secondary-key-column: REVISION
+    secondary-key-item: P181_REVISION
+
+  execution: 
+    sequence: 50
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Process Row of GOM_AGREEMENTS ==============
+  id: 92100108829275533
+  identification: 
+    name: Process Row of GOM_AGREEMENTS
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_AGREEMENTS
+    primary-key-column-: MASTER_ID
+    primary-key-item: P181_MASTER_ID
+    secondary-key-column: REVISION
+    secondary-key-item: P181_REVISION
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Action Processed
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Entities in the agreement - Save Interactive
+  id: 93992943285012924
+  identification: 
+    name: Entities in the agreement - Save Interactive Grid Data
+    type: Interactive Grid - Automatic Row Processing (DML)
+    execution-chain: None
+    editable-region: Entities in the agreement # 93991970281012914
+
+  settings: 
+    target-type: Region Source
+    prevent-lost-updates: true
+    lock-row: Yes
+    return-primary-key(s)-after-insert: true
+
+  execution: 
+    sequence: 50
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: AuditLog ===================================
+  id: 115564427867201464
+  identification: 
+    name: AuditLog
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      Begin
+        GOM_PROCESS_MASTER_X_PRODUCTS_AUD_PROC(p_master_id => :P181_MASTER_ID);
+      End;
+
+  execution: 
+    sequence: 181
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+

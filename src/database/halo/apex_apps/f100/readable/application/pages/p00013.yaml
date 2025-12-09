@@ -1,0 +1,565 @@
+---
+# ====== Page: Merge PDF attachments =========================
+id: 13
+identification: 
+  name: Merge PDF attachments
+  title: Merge PDF attachments
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page provides e-signature features. It takes the users credentials and validates against the APEX authentication framework. The page must be called by a configured action to enable the signature to work in conjunction with a workflow task step. The signature page will mark the action complete on successful authentication.
+
+regions: 
+- # ====== Region: Include documents ===========================
+  id: 147583606635254208
+  identification: 
+    name: Include documents
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P13_MERGED_FILE ==========================
+  id: 69377276838022678
+  identification: 
+    name: P13_MERGED_FILE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Include documents # 147583606635254208
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P13_MERGE_NAME ===========================
+  id: 69377651706022678
+  identification: 
+    name: P13_MERGE_NAME
+    type: Text Field
+
+  label: 
+    label: Name of merged file
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: Include documents # 147583606635254208
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+    value-placeholder: MyPDFFile
+
+  validation: 
+    value-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: Blocklist &<>"/;,*|=% or -- and new line
+
+- # ====== Page Item: P13_MERGE_FILES ==========================
+  id: 69378115444022678
+  identification: 
+    name: P13_MERGE_FILES
+    type: Shuttle
+
+  label: 
+    label: Select documents to merge
+    alignment: Left
+
+  settings: 
+    show-controls: All
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 50
+    region: Include documents # 147583606635254208
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 5
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select substr(key, instr(key, '/', 1, 3) + 1, length(key)) label,
+             key from (
+          select xt."Key" key
+          from gom_process_master,
+            xmltable(xmlnamespaces(default 'http://s3.amazonaws.com/doc/2006-03-01/') ,'ListBucketResult/Contents'
+              passing (
+               SYS.XMLTYPE.CREATEXML(GOM_S3_LISTOBJECTS(Gom_Get_Common_Profile_Value('S3 Integration', 'S3_PROCESSREC_FOLDER') || '/' || GET_UNIQUE_KEY(master_id, GOM_CURRENT_PREC_REVISION(master_id)) || '/')))
+          COLUMNS 
+               "Key" varchar2(4000) PATH 'Key') xt
+      where (master_id = :P13_MASTER_ID or (master_parent_id = :P13_MASTER_ID)) 
+      and current_revision = 1
+      and nvl(master_deactivated, 0) = 0
+      )
+      where instr(upper(key), '.PDF') > 0
+      order by UPPER(LABEL) asc
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P13_MERGED_ERROR =========================
+  id: 69378530618022678
+  identification: 
+    name: P13_MERGED_ERROR
+    type: Display Only
+
+  label: 
+    label: "We couldn't merge due to the following error:"
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Include documents # 147583606635254208
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P13_MERGED_ERROR
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P13_MASTER_ID ============================
+  id: 69379549188022681
+  identification: 
+    name: P13_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Include documents # 147583606635254208
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: DownloadMergedFile ==========================
+  id: 69376072485022670
+  identification: 
+    button-name: DownloadMergedFile
+    label: Download merged file
+
+  layout: 
+    sequence: 40
+    region: Include documents # 147583606635254208
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-cloud-download fa-anim-flash
+
+  behavior: 
+    action: Redirect to URL
+    target: 'javascript:window.open($v("P13_MERGED_FILE"));'
+    execute-validations: true
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P13_MERGED_FILE
+
+- # ====== Button: Merge =======================================
+  id: 69415680022084311
+  identification: 
+    button-name: Merge
+    label: Merge selected files
+
+  layout: 
+    sequence: 60
+    region: Include documents # 147583606635254208
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: GoBack ======================================
+  id: 69415779889084312
+  identification: 
+    button-name: GoBack
+    label: Return
+
+  layout: 
+    sequence: 70
+    region: Include documents # 147583606635254208
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P13_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P13_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+validations: 
+- # ====== Validation: Merge ===================================
+  id: 69391982376022707
+  identification: 
+    name: Merge
+
+  execution: 
+    sequence: 70
+
+  validation: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      :P13_MERGE_NAME is not null
+      and instr(:P13_MERGE_FILES, ':') > 0
+    always-execute: false
+
+  error: 
+    error-message: Please make sure that a merge file name is provided and that at least two files are selected
+    display-location: Inline with Field and in Notification
+
+  server-side-condition: 
+    when-button-pressed: Merge # 69415680022084311
+
+processes: 
+- # ====== Process: Merge ======================================
+  id: 69394656266022710
+  identification: 
+    name: Merge
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+         l_object_keys    apex_t_varchar2;
+         l_json CLOB := '';
+         l_signature VARCHAR2(4000);
+         l_error VARCHAR2(4000);
+      
+      begin
+      
+          dbms_lob.createtemporary(l_json, false);
+      
+          l_object_keys  := apex_string.split (:P13_MERGE_FILES, ':');
+      
+          for i in 1..l_object_keys.count 
+             loop
+               DBMS_LOB.append (l_json, GOM_S3_PRESIGNED_URL(l_object_keys(i)) || ',');
+          end loop;
+          
+          l_json := trim(trailing ',' from l_json);
+      
+          GOM_PDF_MERGE(p_urls => l_json, p_filename => :P13_MERGE_NAME||'.PDF', p_response => :P13_MERGED_FILE, p_error => :P13_MERGED_ERROR);
+      
+      end;
+      
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    error-message: An unexpected error occurred during merging
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Merge # 69415680022084311
+    type: Item is NOT NULL
+    item: P13_MASTER_ID
+
+- # ====== Process: UploadMergedFile ===========================
+  id: 69395127940022710
+  identification: 
+    name: UploadMergedFile
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+         binarydoc   BLOB;
+         l_folder VARCHAR2(4000);
+         l_id NUMBER; 
+      
+      begin
+      
+          l_folder := :S3_PROCESSREC_FOLDER || '/' || GET_UNIQUE_KEY(:P13_MASTER_ID, GOM_CURRENT_PREC_REVISION(:P13_MASTER_ID)) || '/';
+       
+          dbms_lob.createtemporary(binarydoc, false);
+          
+          binarydoc := GOM_DOWNLOAD_URL_OBJECT_BLOB(p_object_url => :P13_MERGED_FILE);
+      
+          if binarydoc is not null then
+      
+                GOM_ADD_ATTACHMENT
+                ( 
+                   P_MASTER_ID => :P13_MASTER_ID,  
+                   P_REVISION => GOM_CURRENT_PREC_REVISION(:P13_MASTER_ID),  
+                   P_OBJECT_STORE_REF_KEY => l_folder || :P13_MERGE_NAME || '.PDF',  
+                   P_FILENAME => :P13_MERGE_NAME || '.PDF',  
+                   P_TITLE => :P13_MERGE_NAME || '.PDF',  
+                   P_DESCRIPTION => null,  
+                   P_AUTHOR => 'SYSTEM',  
+                   P_COMMENTS => 'Generated from HALO',  
+                   P_RELATED_NARRATIVE => null, 
+                   P_BLOB => binarydoc, 
+                   P_ID => l_id 
+               );
+               
+          end if;   
+      end;
+
+  execution: 
+    sequence: 80
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: The selected are successfully merged and uploaded
+
+  error: 
+    error-message: Upload failed
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Merge # 69415680022084311
+    type: Item is NULL
+    item: P13_MERGED_ERROR
+

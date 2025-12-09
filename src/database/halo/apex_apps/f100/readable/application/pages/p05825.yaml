@@ -1,0 +1,441 @@
+---
+# ====== Page: Download Report ===============================
+id: 5825
+identification: 
+  name: Download Report
+  alias: DOWNLOAD-REPORT
+  title: Download Report
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Always
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page enables the user to create a related (child) record for the current process record. The record type to created can be selected from a drop-down list. The user can enter basic information for the new record (e.g. Title) and further details can then be added (after creation).
+
+regions: 
+- # ====== Region: Download ====================================
+  id: 507620967126370980
+  identification: 
+    name: Download
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5825_PAGE ===============================
+  id: 79136803947822103
+  identification: 
+    name: P5825_PAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Download # 507620967126370980
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+dynamic-actions: 
+- # ====== Dynamic Action: Submit ==============================
+  id: 79137223587822104
+  identification: 
+    name: Submit
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 79137774244822105
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: false
+
+    execution: 
+      sequence: 10
+      event: Submit # 79137223587822104
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+branches: 
+- # ====== Branch: Download P5821 Report =======================
+  id: 79138210745822105
+  identification: 
+    name: Download P5821 Report
+
+  execution: 
+    sequence: 30
+    point: After Processing
+
+  behavior: 
+    type: PL/SQL procedure [Legacy]
+    pl/sql-code: |
+      declare
+      	
+          l_blob BLOB;        
+          L_SQL VARCHAR2(32767);
+          L_SHEET PLS_INTEGER;
+      
+      BEGIN
+      
+      /****************************************/
+      
+      /****************************************/
+      
+      /*clear workbook*/
+      	xlsx_builder_Pkg.clear_workbook;
+      	
+      	/*Risks (including Safety Concerns)*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('Risks');
+      	L_SQL := GOM_GET_IR_SQL(5821,'Risks (including Safety Concerns)') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'Risks (including Safety Concerns)', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')' , p_sheet => L_SHEET);
+      	/*end Risks (including Safety Concerns)*/
+      
+      	/*additional Risk Minimization Measures*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('aRMMs');
+      	L_SQL := GOM_GET_IR_SQL(5821,'additional Risk Minimization Measures') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'additional Risk Minimization Measures', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')'  , p_sheet => L_SHEET);
+       	/*end additional Risk Minimization Measures*/
+      
+      	/*Core RMP Information*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('CRMP');
+      	L_SQL := GOM_GET_IR_SQL(5821,'Core RMP Information') ;
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'Core RMP Information', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')'  , p_sheet => L_SHEET);
+       	/*end Core RMP Information*/
+      
+      
+          l_blob := xlsx_builder_pkg.finish;
+      
+      /****************************************/
+      DOWNLOAD_BLOB(l_blob, 'CCRMS Report.xlsx');
+      
+      END;
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5825_PAGE
+    value: 5821
+
+- # ====== Branch: Download P5824 Report =======================
+  id: 79138695364822105
+  identification: 
+    name: Download P5824 Report
+
+  execution: 
+    sequence: 20
+    point: After Processing
+
+  behavior: 
+    type: PL/SQL procedure [Legacy]
+    pl/sql-code: |
+      declare
+      	
+          l_blob BLOB;        
+          L_SQL VARCHAR2(32767);
+          L_SHEET PLS_INTEGER;
+      
+      BEGIN
+      
+      /****************************************/
+      
+      /*clear workbook*/
+      	xlsx_builder_Pkg.clear_workbook;
+      
+      	/*KPI Timeline for PSC Endorsement*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('PSC_ENDORSEMENT');
+      	L_SQL := GOM_GET_IR_SQL(5824,'KPI Timeline for PSC Endorsement') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'KPI Timeline for PSC Endorsement)', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')', p_sheet => L_SHEET);
+       
+      	/*end KPI Timeline for PSC Endorsement*/
+      
+      	/*KPI Timeline for CA Decisions*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('CA_DECISION');
+      	L_SQL := GOM_GET_IR_SQL(5824,'KPI Timeline for CA Decision') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'KPI Timeline for CA Decision', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')', p_sheet => L_SHEET);
+       
+      	/*end KPI Timeline for CA Decision*/
+      
+      
+          l_blob := xlsx_builder_pkg.finish;
+      
+      /****************************************/
+      DOWNLOAD_BLOB(l_blob, 'KPI timelines.xlsx');
+      
+      END;
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5825_PAGE
+    value: 5824
+
+- # ====== Branch: Download P5817 Report =======================
+  id: 79139012046822105
+  identification: 
+    name: Download P5817 Report
+
+  execution: 
+    sequence: 40
+    point: After Processing
+
+  behavior: 
+    type: PL/SQL procedure [Legacy]
+    pl/sql-code: |
+      declare
+      	
+          l_blob BLOB;        
+          L_SQL VARCHAR2(32767);
+          L_SHEET PLS_INTEGER;
+      
+      BEGIN
+      
+      /****************************************/
+      
+      /****************************************/
+      
+      /*clear workbook*/
+      	xlsx_builder_Pkg.clear_workbook;
+      	
+      	/*Risks Documents*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('Risk Documents');
+      	L_SQL := GOM_GET_IR_SQL(5817,'RMD information') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'Risks Documents', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')' , p_sheet => L_SHEET);
+      	/*end Risks Documents*/
+      
+          l_blob := xlsx_builder_pkg.finish;
+      
+      /****************************************/
+      DOWNLOAD_BLOB(l_blob, 'RMD Report.xlsx');
+      
+      END;
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5825_PAGE
+    value: 5817
+
+- # ====== Branch: Download P5820 Report =======================
+  id: 79139431386822106
+  identification: 
+    name: Download P5820 Report
+
+  execution: 
+    sequence: 50
+    point: After Processing
+
+  behavior: 
+    type: PL/SQL procedure [Legacy]
+    pl/sql-code: |
+      declare
+      	
+          l_blob BLOB;        
+          L_SQL VARCHAR2(32767);
+          L_SHEET PLS_INTEGER;
+      
+      BEGIN
+      
+      /****************************************/
+      
+      /****************************************/
+      
+      /*clear workbook*/
+      	xlsx_builder_Pkg.clear_workbook;
+      	
+      	/*Risks Documents*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('LIMP Report');
+      	L_SQL := GOM_GET_IR_SQL(5820,'LIMP information') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'Local Implementation Plans', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')' , p_sheet => L_SHEET);
+      	/*end Risks Documents*/
+      
+          l_blob := xlsx_builder_pkg.finish;
+      
+      /****************************************/
+      DOWNLOAD_BLOB(l_blob, 'LIMP Report.xlsx');
+      
+      END;
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5825_PAGE
+    value: 5820
+
+- # ====== Branch: Download P5822 Report =======================
+  id: 79139887416822106
+  identification: 
+    name: Download P5822 Report
+
+  execution: 
+    sequence: 60
+    point: After Processing
+
+  behavior: 
+    type: PL/SQL procedure [Legacy]
+    pl/sql-code: |
+      declare
+      	
+          l_blob BLOB;        
+          L_SQL VARCHAR2(32767);
+          L_SHEET PLS_INTEGER;
+      
+      BEGIN
+      
+      /****************************************/
+      
+      /****************************************/
+      
+      /*clear workbook*/
+      	xlsx_builder_Pkg.clear_workbook;
+      	
+      	/*Risks Documents*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('KPI Achievements');
+      	L_SQL := GOM_GET_IR_SQL(5822,'KPI Achievements') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'KPI Achievements', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')' , p_sheet => L_SHEET);
+      	/*end Risks Documents*/
+      
+          l_blob := xlsx_builder_pkg.finish;
+      
+      /****************************************/
+      DOWNLOAD_BLOB(l_blob, 'KPI Achievements.xlsx');
+      
+      END;
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5825_PAGE
+    value: 5822
+
+- # ====== Branch: Download P5827 Report =======================
+  id: 79140206271822106
+  identification: 
+    name: Download P5827 Report
+
+  execution: 
+    sequence: 70
+    point: After Processing
+
+  behavior: 
+    type: PL/SQL procedure [Legacy]
+    pl/sql-code: |
+      declare
+      	
+          l_blob BLOB;        
+          L_SQL VARCHAR2(32767);
+          L_SHEET PLS_INTEGER;
+      
+      BEGIN
+      
+      /****************************************/
+      
+      /****************************************/
+      
+      /*clear workbook*/
+      	xlsx_builder_Pkg.clear_workbook;
+      	
+      	/*Risks Documents*/
+      	L_SHEET:=xlsx_builder_pkg.new_sheet('aRMM Report');
+      	L_SQL := GOM_GET_IR_SQL(5827,'aRMM information') ;
+          --gom_write_log(substr(L_SQL,1,4000));
+      	xlsx_builder_pkg.query2sheet_halo(p_sql => L_SQL, p_sheet_header => 'aRMM Report', p_sheet_footer => 'CONFIDENTIAL'||chr(13) || chr(10)||'Report generated on '||to_char(current_timestamp, 'DD-MON-YYYY HH24:MI:SS') || ' (' || DBTIMEZONE || ')' , p_sheet => L_SHEET);
+      	/*end Risks Documents*/
+      
+          l_blob := xlsx_builder_pkg.finish;
+      
+      /****************************************/
+      DOWNLOAD_BLOB(l_blob, 'aRMM Report.xlsx');
+      
+      END;
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5825_PAGE
+    value: 5827
+

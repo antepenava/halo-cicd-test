@@ -1,0 +1,69 @@
+---
+- # ====== Application Process: ASSIGN_NEXT_URL ================
+  id: 64712324416151288
+  identification: 
+    name: ASSIGN_NEXT_URL
+    type: NATIVE_PLSQL
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+       V_URL_TO_GO varchar2(2000);
+       V_ACTION varchar2(10);
+      BEGIN
+          V_ACTION := apex_application.g_x01;
+          CASE V_ACTION
+              WHEN 'SET' THEN 
+                  V_URL_TO_GO := apex_application.g_x02;
+                  APEX_UTIL.SET_SESSION_STATE('ASSIGNED_NEXT_URL',V_URL_TO_GO);
+              WHEN 'GET' THEN 
+                  V_URL_TO_GO := APEX_UTIL.GET_SESSION_STATE('ASSIGNED_NEXT_URL');
+                  htp.p(V_URL_TO_GO);
+              WHEN 'CLEAR' THEN 
+                  APEX_UTIL.SET_SESSION_STATE('ASSIGNED_NEXT_URL','');
+          END CASE;
+      END;
+
+  execution: 
+    sequence: 1
+    point: Ajax Callback
+
+  security: 
+    authorization-scheme: MODEL.LOV.MUST_NOT_BE_PUBLIC_USER
+
+  subscription: 
+    version-number: 1
+
+- # ====== Application Process: PREPARE_REDIRECT_URL ===========
+  id: 72211982956756988
+  identification: 
+    name: PREPARE_REDIRECT_URL
+    type: NATIVE_PLSQL
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+          l_url varchar2(2000);   
+          v_result varchar2(4000);
+      begin
+          v_result := apex_util.prepare_url(p_url =>apex_application.g_x01,p_url_charset =>'UTF-8');
+          htp.prn(v_result);
+      end;
+
+  execution: 
+    sequence: 1
+    point: Ajax Callback
+
+  server-side-condition: 
+    type: Always
+
+  security: 
+    authorization-scheme: MODEL.LOV.MUST_NOT_BE_PUBLIC_USER
+
+  subscription: 
+    version-number: 1
+

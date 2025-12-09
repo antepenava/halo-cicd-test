@@ -1,0 +1,86 @@
+-- liquibase formatted sql
+-- changeset HALO:1764329054303 stripComments:false  logicalFilePath:HALO-Codebase\halo\views\view_gom_process_master_incl_approved.sql
+-- sqlcl_snapshot src/database/halo/views/view_gom_process_master_incl_approved.sql:null:309438332e0b73e15f9118f235963cf48e8bb1b4:create
+
+create or replace force editionable view halo.view_gom_process_master_incl_approved (
+    master_user_id,
+    revision,
+    current_revision,
+    master_id,
+    master_lastchanged,
+    master_createtime,
+    master_orgentity_id,
+    orgentity,
+    master_product_id,
+    product,
+    territory,
+    master_territory_id,
+    master_study_id,
+    study,
+    master_title,
+    master_description,
+    master_wf_id,
+    wf_name,
+    master_notes,
+    master_duedate,
+    master_type,
+    type,
+    master_coreprocess,
+    process,
+    master_parent_id,
+    master_orgentity_dest_id,
+    dest_orgentity,
+    master_snippets,
+    current_task_name,
+    master_workflow_complete,
+    task_completed_time,
+    master_approved_revision,
+    master_deactivated,
+    master_url,
+    creator,
+    region_id
+) as
+    select
+        master_user_id,
+        revision,
+        current_revision,
+        master_id,
+        master_lastchanged,
+        master_createtime,
+        master_orgentity_id,
+        orgentity,
+        master_product_id,
+        product,
+        territory,
+        master_territory_id,
+        master_study_id,
+        study,
+        master_title,
+        master_description,
+        master_wf_id,
+        wf_name,
+        master_notes,
+        master_duedate,
+        master_type,
+        type,
+        master_coreprocess,
+        process,
+        master_parent_id,
+        master_orgentity_dest_id,
+        dest_orgentity,
+        master_snippets,
+        current_task_name,
+        master_workflow_complete,
+        task_completed_time,
+        master_approved_revision,
+        master_deactivated,
+        master_url,
+        creator,
+        region_id
+    from
+        view_gom_process_master_all_rev
+    where
+        ( master_approved_revision = 1
+          or current_revision = 1 )
+        and master_deactivated = 0;
+

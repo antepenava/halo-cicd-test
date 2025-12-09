@@ -1,0 +1,29 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329643001 stripComments:false  logicalFilePath:HALO-Codebase\halodb\tables\gom_adr_comm_import_log.sql
+-- sqlcl_snapshot src/database/halodb/tables/gom_adr_comm_import_log.sql:null:41a9ed4554d2f5fbb823428f198aa86287c29b17:create
+
+create table halodb.gom_adr_comm_import_log (
+    batch_id                   number,
+    adr_number                 number,
+    adr_version                number,
+    master_id                  number,
+    revision                   number,
+    import_status              varchar2(50 char),
+    error_message              clob,
+    version_json               clob,
+    doc_json                   clob,
+    import_date                date,
+    entity_id                  number default nvl(
+        sys_context('halo_ctx', 'HALO_ENTITY_ID'),
+        0
+    ) not null enable,
+    gom_adr_comm_import_log_id number default ( halo.seq_gom_adr_comm_import_log_pk.nextval ) not null enable
+)
+    parallel;
+
+alter table halodb.gom_adr_comm_import_log
+    add constraint gom_adr_comm_import_log_master_id_nn check ( master_id is not null ) enable;
+
+alter table halodb.gom_adr_comm_import_log
+    add constraint gom_adr_comm_import_log_revision_nn check ( revision is not null ) enable;
+

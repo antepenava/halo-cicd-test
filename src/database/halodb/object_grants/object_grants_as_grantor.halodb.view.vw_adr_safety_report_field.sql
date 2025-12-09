@@ -1,0 +1,14 @@
+grant delete on halodb.vw_adr_safety_report_field to halo;
+
+grant insert on halodb.vw_adr_safety_report_field to halo;
+
+grant select on halodb.vw_adr_safety_report_field to halo with grant option;
+
+grant select on halodb.vw_adr_safety_report_field to interface_datamart with grant option;
+
+grant update on halodb.vw_adr_safety_report_field to halo;
+
+
+
+
+-- sqlcl_snapshot {"hash":"fb3050b705966b4df278c93f81b143545e342842","type":"OBJECT_GRANT","name":"object_grants_as_grantor.HALODB.VIEW.VW_ADR_SAFETY_REPORT_FIELD","schemaName":"HALODB","sxml":""}

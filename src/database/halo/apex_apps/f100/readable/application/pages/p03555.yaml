@@ -1,0 +1,3868 @@
+---
+# ====== Page: 234 Advanced MedDRA query builder =============
+id: 3555
+identification: 
+  name: 234 Advanced MedDRA query builder
+  alias: 234-ADVANCED-MEDDRA-QUERY-BUILDER1
+  title: 234 Advanced MedDRA query builder
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+html-header: 
+  html-header: |
+    <script src="#APP_IMAGES#Grid/GridE.js">
+    </script>
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Load Data ===================================
+  id: 101607499496405626
+  identification: 
+    name: Load Data
+    type: Dynamic Content
+
+  source: 
+    language: PL/SQL
+    pl/sql-function-body-returning-a-clob: |
+      declare
+          l_clob clob;
+          l_clob_meddra clob;
+      begin
+      
+          DBMS_LOB.CREATETEMPORARY(l_clob, false);
+          DBMS_LOB.CREATETEMPORARY(l_clob_meddra, false);
+      
+          -- Get standard medddra
+          begin
+              select data into l_clob_meddra from GOM_MEDDRA_DICT_XML_FULL where rownum = 1
+              AND VERSION = :P3555_MEDDRA_VERSION AND LANGUAGE = :P3555_MEDDRA_LANGUAGE;
+              exception when others then l_clob_meddra := EMPTY_CLOB();
+          end;
+      
+      if :P3555_MASTER_ID is null or (
+      GOM_PROCESS_LOCK_STATE(:P3555_MASTER_ID, :P3555_REVISION, null, 2, NULL) = 0
+      ) then
+          dbms_lob.append(l_clob, to_clob('<textarea hidden id="P3555_DATA_GRID_MEDDRA">'));
+          dbms_lob.append(l_clob, l_clob_meddra);
+          dbms_lob.append(l_clob, to_clob('</textarea>'));
+      end if;
+      
+          -- Get collections
+          begin
+              SELECT
+          	XMLELEMENT(
+          		"Grid",
+                  XMLELEMENT("Par",
+                      XMLELEMENT("P", XMLATTRIBUTES('P1' AS "Name", 'L,MC,C,S,P,A,SA,W,H,Def' as "List"))
+                      ),
+                      
+          		XMLELEMENT(
+          			"Body",
+          			XMLELEMENT(
+          				"B",
+          				XMLAGG(XMLELEMENT(
+          					"I",
+          				       
+      
+                                     -- Level 1
+          						    '@P1@' || t1.lvl || '@' || (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = t1.code and current_Revision = 1
+                                        ) || '@' || t1.code  || '@' ||                                
+                                      
+                                      nvl(case when t1.lvl = 'SMQ' then 
+                                          (
+                                              select DISTINCT SMQ_NAME from MEDDRA_SMQ_LIST where language_code = :P3555_MEDDRA_LANGUAGE and meddra_version = :P3555_MEDDRA_VERSION and smq_code = 
+                                                  (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = t1.code and current_Revision = 1
+                                        )
+                                          ) 
+                                          end,  replace(t1.name, '"', '')) 
+                                           
+                                      || '@' || 
+                                      t1.path  || '@' || t1.category  || '@' || t1.scope  || '@' ||  t1.weight  || '@' || t1.hierarchy  || '@Node'
+                          
+                              )
+                          )
+          			)
+          		)
+          	).getClobVal() into l_clob_meddra
+          FROM
+          	(
+          	
+                  SELECT 
+                  m.master_id as code,
+                  m.revision as revision,
+                  nvl(m.master_title, c.child_char255_2) as name,
+                  nvl((select LV_CHARVAL1 from gom_LV where LV_REFID = 102840 and lv_numval1 = c.child_num_9), 'MQ')  as lvl,
+                  c.child_num_3 as hierarchy,
+                  null as category,
+                  c.CHILD_NUM_11 as scope, 
+                  null as weight,
+                  null as path
+                  from gom_process_master m
+                  join gom_process_child c on c.child_id = m.master_id and c.child_revision = m.revision   and c.page_id = 291       
+                  where nvl(m.master_deactivated, 0) = 0 and m.current_revision = 1
+                  and master_approved_revision = 1
+                  and (m.master_wf_id = :P3555_COLLECTION_WORKFLOW or nvl(:P3555_COLLECTION_WORKFLOW, (select master_wf_id from gom_process_master
+                  where master_id = :P3555_MASTER_ID and current_Revision = 1)) = m.master_wf_id)
+                  
+          	) t1;
+              exception when others then l_clob_meddra := EMPTY_CLOB();
+          end;
+      
+          dbms_lob.append(l_clob, to_clob('<textarea hidden id="P3555_DATA_GRID_CMQ">'));
+          dbms_lob.append(l_clob, l_clob_meddra);
+          dbms_lob.append(l_clob, to_clob('</textarea>'));
+      
+          /* Currently not used */
+          -- dbms_lob.append(l_clob, to_clob('<textarea hidden id="P3555_DATA_GRID_2" name="P3555_DATA_GRID_INCL"><Grid><Body><B><I></I></B></Body></Grid></textarea>'));
+          -- dbms_lob.append(l_clob, to_clob('<textarea hidden id="P3555_DATA_SUBMITTED" name="P3555_DATA_SUBMITTED_INCL"><Grid><Body><B><I></I></B></Body></Grid></textarea>'));
+          
+          
+          return l_clob;
+          
+      end;
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+
+- # ====== Region: Buttons =====================================
+  id: 101607763413405628
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 130519594334694590
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Browsers ====================================
+  id: 130520698350694601
+  identification: 
+    name: Browsers
+    type: Static Content
+
+  layout: 
+    sequence: 100
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tabs ========================================
+  id: 130520801214694602
+  identification: 
+    name: Tabs
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Browsers # 130520698350694601
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Tabs Container
+    template-options: 
+    - '#DEFAULT#'
+    - js-useLocalStorage
+    - t-TabsRegion-mod--simple
+    render-components: Above Content
+
+  advanced: 
+    static-id: MEDDRA_TABS
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: MedDRA Dictionary ===========================
+  id: 130520970875694603
+  identification: 
+    name: MedDRA Dictionary
+    type: Static Content
+
+  source: 
+    html-code: |2
+         
+         <center class="Border">
+      	<div class="Main">
+      
+      		<bdo Cache="0" Debug="0" Layout_Data="
+      			
+                  <?xml version=&quot;1.0&quot;?>
+      			<Grid>
+      
+                     <!-- <Cfg id='Search' NoHScroll='0' IdChars='0123456789' NumberId='1' SuppressCfg='1'/>
+      <Cfg id='Filter' IdChars='0123456789' NumberId='1' SuppressCfg='1'/> -->
+      
+      <!-- <Cfg SearchExpression='' SearchAction='Filter,Mark,Find' SearchCells='1' SearchMethod='1' Filtering='1' SearchNumbers='3' SearchAction='Mark' SearchAlertFound='1000' SearchWhiteChars=' ' FilterReplaceOne='?' FilterReplaceMore='*'/> -->
+      
+      
+      				<Cfg SearchLap='1'  SearchExpression='' Code='STRESGVHJMWSDB' id='Browser_10' Style='Office' ExportType='Selected'    StandardFilter='2' SearchMethod='1'  FilterReplaceOne='?' FilterReplaceMore='*'  Deleting='0'  Tag='GRID' MaxHeight='1' MinTagHeight='450' MainCol='S'  CanDelete='0' SuppressCfg='1' AutoSort='0' DateStrings='1'/>
+                         <Def >  
+                             
+                          <D Name='Node' CanFilter='1'
+                              Type='Text'  
+                              CDef='NODE' AcceptDef=''           
+                              Expanded='0'
+                              FocusRow='Border'
+                              FocusCell='Border'
+                              CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit'
+                               Calculated='1'
+                              Calculate='1'
+                               SOnClick='apex.item(&quot;P3555_SELECTED_QUERY&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));apex.item(&quot;P3555_SELECTED_LEVEL&quot;).setValue(Grid.GetValue(Row,&quot;L&quot;));'
+      
+                            
+      
+                              />
+                                <!-- CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit,OFormula'
+                              Calculated='1' -->
+                              <D Name='PT'
+                              Type='Text'  
+                              Expanded='0'
+                              FocusRow='Border'
+                              FocusCell='Border'
+                                CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit'
+                               Calculated='1'
+                              Calculate='1'
+                              SOnClick='apex.item(&quot;P3555_SELECTED_PT_CODE&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));apex.item(&quot;P3555_SELECTED_SOC_CODE&quot;).setValue(Grid.GetValue(Row,&quot;P&quot;));openModal(&quot;meddraLLTs&quot;)'
+                              />     
+                                                      <!-- SOnClick='apex.item(&quot;P3555_SELECTED_PT_CODE&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));openModal(&quot;meddraLLTs&quot;)' -->
+                       
+          
+                      </Def>
+      
+                      <Root AcceptDef=''/>
+                      <Actions  OnDragRow='DragSelectedCopy'   />
+                      <!-- <Toolbar Visible='2' Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results'' /> -->
+                      <Menu HideUnused='1' />
+                       <Head>
+                          <Filter id='Filter1' Height='22' Width='100'  TButton='Defaults' TDefaults='|*FilterOff|Primary|Secondary' TShowMenu='1' LRange='1' LShowMenu='0' LButton='Defaults' LDefaults='|*FilterOff|*RowsAll'/>
+                      </Head>
+      
+                      <!-- <Def><D Name='R' O1='1' O1Formula='apex.item(&quot;P3555_SCOPE&quot;).getValue() == 1 ? 1:2'  /></Def> -->
+      
+      
+      				<Cols>                    
+                          <C Name='S' Width='500' Type='Lines' CanEdit='0' CanFilter='2' />
+                          <C Name='T' Width='100' Type='Lines' CanEdit='0'  CanFilter='2' />
+      					<C Name='L' Width='100' Type='Lines' CanEdit='0'  CanFilter='2' />
+                          <C Name='C' Width='100' Type='Lines' CanEdit='0' CanFilter='2' />
+                          <C Name='P' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='Cat' Type='Enum' Icon='Enum' EnumKeys= '|A|B|C|D|E|F|G|H|I|S' Enum='|A|B|C|D|E|F|G|H|I|S'  CanFilter='2' CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 0 ? 0 : 1'/>
+                          <C Name='weight' Width='100' Type='Text'  CanFilter='2' CanEdit='0'/>
+      
+                          <!-- <C Name='Cat' Visible='0' Hidden='1' Type='Enum' Icon='Enum' EnumKeys= '|A|B|C|D|E|F|G|H|I|S' Enum='|A|B|C|D|E|F|G|H|I|S'   CanFilter='2' CanEdit='0'/> -->
+                          <!-- <C Name='weight' Visible='0' Hidden='1' Width='100' Type='Text'  CanFilter='2'  CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 1 ? 1 : 0' /> -->
+      
+                          <!-- CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 1 ? 1 : 0' -->
+      
+                          <!-- <C Name='O' Width='100'  Visible='0' Type='Lines' CanEdit='1'  CanFilter='2' CanEditFormula='apex.item(&quot;P3555_SCOPE&quot;).getValue() == 1 ? 0:1'/>  -->
+      
+                          <!-- <C Name='A' Width='100' Type='Lines' CanEdit='0'  CanFilter='2'/>
+                          <C Name='W' Width='100' Type='Float' CanEdit='1' CanFilter='2'/> -->
+      					
+      				</Cols>
+      
+                         
+                     
+      				<Header 
+                      CDef = 'Node'
+                      S='Term'
+                      T='Primary/Secondary'
+                      L='Level'
+                      C='Code'
+                      P='Path (SOC)'
+                       Cat='Category'
+                      weight='Weight'
+                                 
+                      />
+      <Solid>
+          <Search  Cells='Expression,Find,Search,Clear' ClearOnClick='Grid.Reload()' SearchExpand='1' SearchFocused='0' ActionsRange='1' SearchMaxMark='1' Actions='Filter;Mark;Find;' ExpressionAction='Last' ExpressionTip='You can search any string in grid'/>
+      <Group Panel='0' Cells='MAX'  MAXType='Select' MAXDefaults='|1' MAX='1' MAXLabel='Mark different colors' MAXWidth='15' MAXOnChange='Grid.SearchMaxMark = Value;'/>
+      <!--  Group row used just due style reasons, there is no grouping setting  -->
+      <!-- <Search Cells='COLS,Sep' ColsCols='S,L,C,P,O,A,W'  COLSType='Select' COLSLabel='Columns' COLSDefaults=',*None,Term,Level,Code,Path,Scope,Category,Weight' COLSEmptyValue='all'  COLSRelWidth='1' COLSRange='1' COLSOnChange='Grid.SearchCols = Value; Grid.DoSearch('Refresh');' COLSTip='Which columns will be searched, affects only string search, not search by expression' SepWidth='10' SepType='Html'/> -->
+      </Solid>
+      
+      <Toolbar Repaint='0' Calc='0' Add='0' Styles='0' Lock='0' Scales='0' Help='0' Print='0' ExpandAll='0' Columns='0' Outdent='0' Indent='0' AddChild='0' CollapseAll='0' DefSort='0' WinScroll='0' />
+      
+      <!-- <Toolbar Repaint='0' Calc='0' Add='0' Styles='0' Lock='0' Scales='0' Help='0' Print='0' ExpandAll='0' Columns='0' Outdent='0' Indent='0' AddChild='0' CollapseAll='0' DefSort='0' WinScroll='0' Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results''/> -->
+      <!-- <Toolbar Formula=''Found '+(Grid.FilterCount)+' results''/> -->
+      
+      </Grid>" Data_Tag= "P3555_DATA_GRID_MEDDRA" >
+      
+      		</bdo>
+      	</div>
+      </center>
+      
+      
+         
+           
+      
+      
+
+  layout: 
+    sequence: 10
+    parent-region: Tabs # 130520801214694602
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: |
+      <style>
+          
+          </style>
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      :P3555_MASTER_ID is null or (
+      GOM_PROCESS_LOCK_STATE(:P3555_MASTER_ID, :P3555_REVISION, null, 2, NULL) = 0
+      )
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Selected query details ======================
+  id: 130521512440694609
+  identification: 
+    name: Selected query details
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Tabs # 130520801214694602
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: MedDRA Queries ==============================
+  id: 130522167321694615
+  identification: 
+    name: MedDRA Queries
+    type: Static Content
+
+  source: 
+    html-code: |2
+        
+         <center class="Border">
+      	<div class="Main">
+      		<bdo Debug="" Layout_Data="
+      
+      			<?xml version=&quot;1.0&quot;?>
+      			<Grid>
+                     
+                     <Cfg Code='STRESGVHJMWSDB' id='Search' NoHScroll='0' IdChars='0123456789' NumberId='1' SuppressCfg='1'/>
+      
+      				<Cfg Code='STRESGVHJMWSDB' id='Browser 1'  Style='Office'   ExportType='Selected'  SearchExpression=''  StandardFilter='2' SearchMethod='1'  FilterReplaceOne='?' FilterReplaceMore='*'  Deleting='0'  Tag='GRID' MaxHeight='1' MinTagHeight='450' MainCol='S'  CanDelete='0' SuppressCfg='1' AutoSort='0' DateStrings='1'/>
+                         <Def >  
+                             
+                          <D Name='Node'
+                              Type='Text'  CanFilter='1'
+                              CDef='NODE' AcceptDef=''
+                              FocusRow='Border'
+                              FocusCell='Border'           
+                              Expanded='0' 
+                              CalcOrder='O,OCanEdit,SACanEdit,Calculate,CatCanEdit,weightCanEdit'
+                              Calculated='1'
+                              Calculate='1'
+                          />     
+      
+                           <D Name='PT'
+                              CDef='PT' AcceptDef=''
+                              FocusRow='Background'
+                              FocusCell='Background'
+                              CanCopy='0'
+                              CanDrag='0'
+                              Copy='0'
+                              OnClickCell='alert()'
+                              CanSelect='0'
+                              
+                            />                  
+          
+                      </Def>
+      
+                      <Root AcceptDef=''/>
+                      <Actions OnDragRow='DragSelectedCopy'
+      
+                      />
+                      <Toolbar Visible='2' Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results'' />
+                       <Menu HideUnused='1' />
+      				<Cols>
+                          
+                          <C Name='S' Width='500' Type='Lines' CanEdit='0' CanFilter='2'
+                           OnClickCell='apex.item(&quot;P3555_SELECTED_QUERY&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));apex.item(&quot;P3555_SELECTED_LEVEL&quot;).setValue(Grid.GetValue(Row,&quot;L&quot;));'
+              
+                          />
+      					<C Name='L' Width='50' Type='Lines' CanEdit='0'  CanFilter='2'
+                          />
+                          <C Name='H' Width='100' Type='Float' CanEdit='0' CanFilter='2'/>
+                          <C Name='MC' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='C' Width='100' Type='Lines' CanEdit='0' CanFilter='2'
+                           
+      
+                          />
+                          <!--OnClickCell='apex.item(&quot;P3555_SELECTED_PT_CODE&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));openModal(&quot;meddraLLTs&quot;)'-->
+                          <C Name='T' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='SA' Width='100' Type='Enum' Icon='Enum' EnumKeys= '|1|2' Enum='|No (Narrow only)|Yes (Broad and narrow)' 
+                             CanFilter='2' CanEdit='0'                    
+                             />
+                            <!-- <C Name='SA' Width='150' Type='Lines' 
+                             CanFilter='2' CanEdit='0'                    
+                             /> -->
+      
+                             <!-- CanEditFormula='O==1?0:1'  -->
+                           <!-- <C Name='Scope' Type='Enum' Icon='Enum' EnumKeys= '|1|2|3|4' Enum='|Broad|Narrow|Full Hierarchy|Child Narrow' /> -->
+                          <C Name='Cat' Type='Enum' Icon='Enum' EnumKeys= '|A|B|C|D|E|F|G|H|I|S' Enum='|A|B|C|D|E|F|G|H|I|S'  CanFilter='2' CanEdit='0'/>
+                          <C Name='weight' Width='100' Type='Text'  CanFilter='2' CanEdit='0'/>
+        <!-- CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 1 ? 1 : 0' -->
+      				</Cols>
+      
+      				<Header 
+                      CDef = 'Node'
+                      S='Term'
+                      L='Level'
+                      H='Hierarchy'
+                      MC='SMQ Code'
+                      C='Code'
+                      SA='Scope'
+                      T='Include/Exclude'
+                      Cat='Category'
+                      weight='Weight'
+                      />
+      
+                    <Head>
+                          <Filter id='Filter2' Height='22' Width='100' 
+                           ORange='1' OShowMenu='0' OButton='Defaults' ODefaults='|*FilterOff|*RowsAll'
+                           LRange='1' LShowMenu='0' LButton='Defaults' LDefaults='|*FilterOff|*RowsAll'
+                           HRange='1' HShowMenu='0' HButton='Defaults' HDefaults='|*FilterOff|*RowsAll'
+                           TRange='1' TShowMenu='0' TButton='Defaults' TDefaults='|*FilterOff|*RowsAll' 
+                           SARange='1' SAShowMenu='0' SAButton='Defaults' SADefaults='|*FilterOff|*RowsAll'   
+                           CatRange='1' CatShowMenu='0' CatButton='Defaults' CatDefaults='|*FilterOff|*RowsAll'                  
+                     
+                       
+                           />
+                      </Head>    
+      <Solid>
+          <Search Cells='Expression,Search,Clear'  ClearOnClick='Grid.Reload()' ActionsRange='1' Actions='Filter;Mark;Find' ExpressionAction='Last' ExpressionTip='You can search any string in grid'/>
+      <!-- <Group Panel='0' Cells='CELLS,MAX,NUM,CASE,WHITE' CELLSType='Select' CELLSDefaults='|Search in rows|Search in cells' CELLS='Search in cells' CELLSLeft='53' CELLSWidth='80' CELLSOnChange='Grid.SearchCells = Grid.GetDefaultsIndex(Row,Col,Value); Grid.DoSearch('Refresh');' NUMType='Select' NUMLabel='Number search' NUMDefaults='|string|exact|round|floor' NUM='floor' NUMWidth='30' NUMOnChange='Grid.SearchNumbers = Grid.GetDefaultsIndex(Row,Col,Value); Grid.DoSearch('Refresh');' CASEType='Bool' CASELabelRight='Case sensitive' CASEOnChange='Grid.SearchCaseSensitive = Value; Grid.DoSearch('Refresh');' WHITEType='Bool' WHITELabelRight='Ignore spaces' WHITE='1' WHITEOnChange='Grid.SearchWhiteChars = Value?' ':''; Grid.DoSearch('Refresh');' MAXType='Select' MAXDefaults='|1|2|3' MAX='3' MAXLabel='Mark different colors' MAXWidth='15' MAXOnChange='Grid.SearchMaxMark = Value;'/>
+      <!--  Group row used just due style reasons, there is no grouping setting  -->
+      <!-- <Search Cells='COLS' ColsCols='S,L,C,P,O,A,W' ListAction='Last' ListRelWidth='1' COLSType='Select' COLSLabel='Columns' COLSDefaults=',*None,Term,Level,Code,Scope,Category,Weight' COLSEmptyValue='all'  COLSRelWidth='1' COLSRange='1' COLSOnChange='Grid.SearchCols = Value; Grid.DoSearch('Refresh');' COLSTip='Which columns will be searched, affects only string search, not search by expression' SepWidth='10' SepType='Html'/> --> -->
+      </Solid>
+      <!-- <Toolbar Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results''/> -->
+      
+      <Toolbar Repaint='0' Calc='0' Add='0' Styles='0' Lock='0' Scales='0' Help='0' Print='0' ExpandAll='0' Columns='0' Outdent='0' Indent='0' AddChild='0' CollapseAll='0' DefSort='0' WinScroll='0' Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results''/>
+      
+      			</Grid>" Data_Tag= "P3555_DATA_GRID_CMQ">
+      		</bdo>
+      	</div>
+      </center>
+      
+      
+      
+           
+      
+      
+
+  layout: 
+    sequence: 20
+    parent-region: Tabs # 130520801214694602
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      (:P3555_MASTER_ID is null or (
+      GOM_PROCESS_LOCK_STATE(:P3555_MASTER_ID, :P3555_REVISION, null, 2, NULL) = 0
+      )
+      
+      )
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Query Metadata ==============================
+  id: 130522263990694616
+  identification: 
+    name: Query Metadata
+    type: Dynamic Content
+
+  source: 
+    language: PL/SQL
+    pl/sql-function-body-returning-a-clob: |
+      declare
+       l_master_id NUMBER := nvl(:P3555_SELECTED_QUERY, :P3555_MASTER_ID);
+       l_content VARCHAR2(32000);
+      begin
+      
+       if :P3555_SELECTED_LEVEL IN ('SOC', 'HLGT', 'HLT', 'PT') then
+          select 'Selected MedDRA term: ' || nvl(:P3555_SELECTED_QUERY, :P3555_MASTER_ID) || ' (' || :P3555_SELECTED_LEVEL || ')' into l_content from dual;
+          return (l_content);
+       
+       elsif l_master_id is not null and GOM_MASTER_ACCESS(l_master_id) > 0 then 
+      
+          begin
+              select 
+              '<p></p><table style=''width:90%; border-spacing:5px;cell-spacing:10px''>'
+              || '<tr><td style=''font-size:85%''>Status</td>'
+              || '<td style=''font-weight:bold''>' || CASE WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED != 1 THEN 'COMPLETED'  WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED = 1 THEN 'NULLIFIED'  ELSE (SELECT (WF_TASK_NAME) FROM GOM_WF_TASKS WHERE WF_TASK_ID = (SELECT (WF_TASK_INSTANCE_TASKID) FROM GOM_WF_TASK_INSTANCE WHERE nvl(WF_TASK_INSTANCE_COMPLETED,0) != 1 AND WF_TASK_PROCESSRECORDID = gm.master_id)) END || '</td>'
+      --        || '<td style=''font-size:85%''>Vers.</td><td style=''font-weight:bold''>' || C.child_num_6 || '</td>'
+              || '<td style=''font-size:85%''>Vers.</td><td style=''font-weight:bold''>' || TO_CHAR(:P3555_MEDDRA_VERSION) || '</td>'
+              || '<td style=''font-size:85%''></td><td style=''font-weight:bold''></td></tr>'
+              || '<tr><td style=''font-size:85%''>Shared comp.</td><td style=''font-weight:bold''>' || apex_escape.html(C.child_char255_10)  || '</td>'
+              || '<td style=''font-size:85%''>Query type</td><td style=''font-weight:bold''>' || apex_escape.html((Select LV_CHARVAL1 from gom_LV where LV_REFID = 102840 and lv_numval1 = C.child_num_9))  || '</td>'
+              || '<td style=''font-size:85%''>Query number</td><td style=''font-weight:bold''>' || apex_escape.html(C.child_num_5)  || '</td></tr>'
+              || '<tr><td style=''font-size:85%''>Query Status</td><td style=''font-weight:bold''>' || apex_escape.html((Select LV_CHARVAL1 from gom_LV where LV_REFID = 102930 and lv_numval1 = C.child_num_2))  || '</td>'
+              || '<td style=''font-size:85%''>Revision no.</td><td style=''font-weight:bold''>' || apex_escape.html(gm.revision)  || '</td>'
+              || '<td style=''font-size:85%''>Last Query Activation Date</td><td style=''font-weight:bold''>' || 
+                  (select to_char(max(WF_TASK_INSTANCE_COMPLETEDTIME), 'DD-MON-YYYY') from gom_wf_Task_instance 
+                  where WF_TASK_INSTANCE_WFCOMPLETE = 1 and WF_TASK_PROCESSRECORDID= gm.master_id)
+               || '</td></tr>'
+              || '<tr><td style=''font-size:85%''>Prod. code</td><td style=''font-weight:bold''>' || apex_escape.html((Select LV_CHARVAL1 from gom_LV where lv_numval1 = C.child_num_10 and LV_REFID = 102845))  || '</td>'
+              || '<td style=''font-size:85%''>Name</td><td style=''font-weight:bold''>' || apex_escape.html(C.child_char255_2)  || '</td>'      
+              || '<td style=''font-size:85%''>MedDRA Query source</td><td style=''font-weight:bold''>' || apex_escape.html(C.CHILD_CHAR4000_4) || '</td></tr>'
+              || '<tr><td style=''font-size:85%''>Standard label</td><td style=''font-weight:bold''>' || apex_escape.html((Select LV_CHARVAL1 from gom_LV where LV_REFID = 102841 and lv_numval1 = C.child_num_8))  || '</td>'
+              || '<td style=''font-size:85%''>Hierarchy level</td><td style=''font-weight:bold''>' || apex_escape.html(C.child_num_3) || '</td>'
+              || '<td style=''font-size:85%''>Scope allowed</td><td style=''font-weight:bold''>' || apex_escape.html(DECODE(C.child_num_11, 1, 'No (narrow only)', 2, 'Yes (Broad and narrow)', null)) || '</td></tr>'
+              || '<tr><td style=''font-size:85%''>Algorithmic</td><td style=''font-weight:bold''>' || apex_escape.html((Select LV_CHARVAL1 from gom_LV where LV_REFID = 102877 and lv_numval1 = C.child_num_12)) || '</td>'
+              || '<td style=''font-size:85%''>Critical event</td><td style=''font-weight:bold''>' || apex_escape.html(DECODE(C.child_num_17, 1, 'Yes', 0, 'No', null)) || '</td>'
+              || '<td style=''font-size:85%''>Designee</td><td style=''font-weight:bold''>' || apex_escape.html(
+                  
+                  (select listagg(USER_FULLNAME, ', ') from gom_users where user_id in 
+                  (SELECT regexp_substr(c.child_char255_3, '[^:]+', 1, level )  temp_val from dual
+                                       CONNECT BY regexp_substr(c.child_char255_3, '[^:]+', 1, level  ) IS NOT NULL)
+                  )
+      
+              ) || '</td></tr>'
+              || '<tr><td style=''font-size:85%''>Algorithmic desc.</td><td style=''font-weight:bold''>' || apex_escape.html(C.child_char255_15) || '</td>'
+              || '<td style=''font-size:85%''>Contains Free Floating PT(s)</td><td style=''font-weight:bold''>' || decode(C.CHILD_NUM_18, 1, 'Yes', 'No') || '</td>'
+              || '<td style=''font-size:85%''>Request date</td><td style=''font-weight:bold''>' || apex_escape.html(C.child_date_3) || '</td></tr></table>'
+              
+              into l_content
+              from GOM_PROCESS_MASTER gm
+               JOIN GOM_PROCESS_CHILD C ON C.CHILD_ID = GM.MASTER_ID AND C.CHILD_REVISION = GM.REVISION AND C.PAGE_ID = 291
+               where 
+                  gm.CURRENT_REVISION = 1
+                  and gm.master_id = l_master_id;
+      
+          exception when others then return '<br /> <p>No details available for the selected item</p>';
+          end;
+      
+          return (l_content);
+       else
+          return '<br /> <p>Please select a query to see details</p>';
+       end if;
+      end;
+    page-items-to-submit: 
+    - P3555_SELECTED_QUERY
+    - P3555_SELECTED_LEVEL
+    - P3555_MEDDRA_VERSION
+    - P3555_MEDDRA_LANGUAGE
+
+  layout: 
+    sequence: 10
+    parent-region: Selected query details # 130521512440694609
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-md
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    performance: 
+      lazy-loading: false
+
+- # ====== Region: Query Data ==================================
+  id: 130522339251694617
+  identification: 
+    name: Query Data
+    type: Dynamic Content
+
+  source: 
+    language: PL/SQL
+    pl/sql-function-body-returning-a-clob: |
+      declare
+          l_clob clob;
+          l_clob_meddra clob;
+          l_meddra_version NUMBER := nvl(:P3555_MEDDRA_VERSION, GOM_GET_COMMON_PROFILE_VALUE('Dictionaries', 'MedDRA version'));
+          l_meddra_language varchar2(3) := NVL(:P3555_MEDDRA_LANGUAGE, 'EN');
+          l_query_type VARCHAR2(100);
+          
+      begin
+      
+          DBMS_LOB.CREATETEMPORARY(l_clob, false);
+          DBMS_LOB.CREATETEMPORARY(l_clob_meddra, false);
+      
+          -- Get collections            
+      
+               if nvl(:P3555_SELECTED_LEVEL,'MQ') in ('SOC','HLGT','HLT','PT') then 
+      
+                   SELECT
+                  	XMLELEMENT(
+                  		"Grid",
+                              
+                  		XMLELEMENT(
+                  			"Body",
+                  			XMLELEMENT(
+                  				"B",
+                                   "GOM_GET_MEDDRA_XML_STRUCTURE" (l_meddra_version, l_meddra_language, 
+                                    nvl(:P3555_SELECTED_QUERY, :P3555_MASTER_ID), 
+                                   
+                                   :P3555_SELECTED_LEVEL, 1, 1)
+                  			)
+                  		)
+                  	).getClobVal() into l_clob_meddra
+      
+                  FROM dual;
+               
+               else
+      
+      
+                  begin
+                      SELECT
+                  	XMLELEMENT(
+                  		"Grid",
+                         
+                  		XMLELEMENT(
+                  			"Body",
+                  			XMLELEMENT(
+                  				"B",
+      
+                               	    XMLAGG(XMLELEMENT(
+                  					"I",
+                                      
+                  				       XMLATTRIBUTES(
+      
+                                             -- Level 1
+                  						
+                                              t1.lvl AS "L",
+                                              t1.code as "C",
+                                              nvl(case 
+                                                WHEN T1.LVL = 'SOC' then (select SOC_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND t1.code = SOC_CODE fetch first 1 rows only /* We just translate - not finding specific items */) 
+                                                WHEN T1.LVL = 'HLGT' then (select HLGT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLGT_CODE = T1.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                WHEN T1.LVL = 'HLT' then (select HLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLT_CODE = T1.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                WHEN T1.LVL = 'PT' then (select PT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND PT_CODE = T1.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                WHEN T1.LVL = 'LLT' then (select LLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND LLT_CODE = T1.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                WHEN T1.LVL = 'SMQ' then 
+                                                  (select SMQ_NAME from MEDDRA_SMQ_LIST where language_code = l_meddra_language and meddra_version = l_meddra_version and smq_code = 
+                                                  (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = t1.CODE and current_Revision = 1)                                            
+                                                  )
+                                                end, replace(t1.name, '"', ''))                                            
+                                                as "S",
+                                              t1.path as "P",
+                                              t1.category as "Cat1",
+                                              t1.scope as "SC",
+                                              null as "O1",
+                                              t1.weight as "weight1",
+                                              case when t1.hierarchy = '0' then null else t1.hierarchy end AS "H",
+                                              case when t1.lvl = 'PT' then 'PT' when t1.lvl = 'LLT' then 'LLT' else 'Node' end AS "Def",
+                                              case when t1.lvl = 'LLT' then '0' else '1' end AS "CanSelect",
+                                              NULL AS "T"
+                                          
+                  					    ),
+                                                    
+                                    
+                                          -- MedDRA 
+                                          case when t1.lvl in ('SOC','HLGT','HLT') then 
+                                          "GOM_GET_MEDDRA_XML_STRUCTURE" (:P3555_MEDDRA_VERSION,:P3555_MEDDRA_LANGUAGE, t1.code, t1.lvl, 0, 1) end, 
+      
+                                          (
+                                              select 
+      
+                                                  XMLAGG(
+                                                  
+                                                  XMLELEMENT(
+                                                 "I",
+                              				       XMLATTRIBUTES(
+                                                         -- Level 2
+      
+                                                          x.term_level AS "L",
+                                                          x.code as "C",
+                                                          nvl(case 
+                                                            WHEN x.term_level = 'SOC' then (select SOC_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND x.code = SOC_CODE fetch first 1 rows only /* We just translate - not finding specific items */) 
+                                                            WHEN x.term_level = 'HLGT' then (select HLGT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLGT_CODE = x.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                            WHEN x.term_level = 'HLT' then (select HLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLT_CODE = x.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                            WHEN x.term_level = 'PT' then (select PT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND PT_CODE = x.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                            WHEN x.term_level = 'LLT' then (select LLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND LLT_CODE = x.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                            WHEN x.term_level = 'SMQ' then 
+                                                            (select SMQ_NAME from MEDDRA_SMQ_LIST where language_code = l_meddra_language and meddra_version = l_meddra_version and smq_code = 
+                                                            (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = x.CODE and current_Revision = 1)                                            
+                                                            )
+                                                            end, replace(x.term_name, '"', ''))                                            
+                                                            as "S",                                                     
+                                                          x.path as "P",
+                                                          x.category as "Cat1",
+                                                          null as "SC",
+                                                          x.scope as "O1",
+                                                          x.weight as "weight1",
+                                                          case when x.term_level in ('LLT', 'PT') then null else 
+                                                          (select sub.child_num_3 from gom_process_master ms join gom_process_child sub on sub.child_id = ms.master_id
+                                                          and sub.child_revision = ms.revision and ms.master_id = x.code and page_id = 291 and ms.current_revision = 1) end AS "H",
+                                                          case when x.term_level = 'PT' then 'PT' when t1.lvl = 'LLT' then 'LLT' else 'Node' end AS "Def",
+                                                          case when x.term_level = 'LLT' then '0' else '1' end AS "CanSelect",
+                                                          x.selection_type as "T"
+      
+      
+                              					        ),   
+                                                                 -- MedDRA 
+                                                                 case when x.term_level in ('SOC','HLGT','HLT') then 
+                                                                 "GOM_GET_MEDDRA_XML_STRUCTURE" (:P3555_MEDDRA_VERSION,:P3555_MEDDRA_LANGUAGE, x.code, x.term_level, 0, 1) end, 
+                                                                  
+                                                                 -- SMQs 
+                                                                  (select XMLAGG(XMLELEMENT(
+                                          					    "I",
+                                          				       XMLATTRIBUTES(
+      
+                                                                      -- Level 3
+                                                                      x2.term_level AS "L",
+                                                                      x2.code as "C",
+                                                                      nvl(case 
+                                                                        WHEN x2.term_level = 'SOC' then (select SOC_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND x2.code = SOC_CODE fetch first 1 rows only /* We just translate - not finding specific items */) 
+                                                                        WHEN x2.term_level = 'HLGT' then (select HLGT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLGT_CODE = x2.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                        WHEN x2.term_level = 'HLT' then (select HLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLT_CODE = x2.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                        WHEN x2.term_level = 'PT' then (select PT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND PT_CODE = x2.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                        WHEN x2.term_level = 'LLT' then (select LLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND LLT_CODE = x2.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                        WHEN x2.term_level = 'SMQ' then 
+                                                                          (select SMQ_NAME from MEDDRA_SMQ_LIST where language_code = l_meddra_language and meddra_version = l_meddra_version and smq_code = 
+                                                                              (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = x2.CODE and current_Revision = 1)                                           
+                                                                          ) 
+                                                                        end, replace(x2.term_name, '"', ''))                                            
+                                                                        as "S",
+                                                                      x2.path as "P",
+                                                                      x2.category as "Cat1",
+                                                                      null as "SC",
+                                                                      x2.scope as "O1",                                                            
+                                                                      x2.weight as "weight1",
+                                                                      case when x2.term_level in ('LLT', 'PT') then null else 
+                                                                          (select sub.child_num_3 from gom_process_master ms join gom_process_child sub on sub.child_id = ms.master_id
+                                                                          and sub.child_revision = ms.revision and ms.master_id = x2.code and page_id = 291 and ms.current_revision = 1)
+                                                                       end AS "H",
+                                                                      case when x2.term_level = 'PT' then 'PT' when t1.lvl = 'LLT' then 'LLT' else 'Node' end AS "Def",  
+                                                                      case when x2.term_level = 'LLT' then '0' else '1' end AS "CanSelect",                                      
+                                                                      x2.selection_type as "T"
+                                                                      
+      
+                                          					        ),
+      
+                                                                         -- MedDRA 
+                                                                         case when x2.term_level in ('SOC','HLGT','HLT') then 
+                                                                         "GOM_GET_MEDDRA_XML_STRUCTURE" (:P3555_MEDDRA_VERSION,:P3555_MEDDRA_LANGUAGE, x2.code, x2.term_level, 0, 1)
+                                                                         end, 
+                                                                          
+                                                                         -- SMQs 
+                                                                          (select XMLAGG(XMLELEMENT(
+                                                      					"I",
+                                                      				       XMLATTRIBUTES(
+      
+                                                                                  -- Level 4
+                                                                                  x3.term_level AS "L",
+                                                                                  x3.code as "C",
+                                                                                 nvl(case 
+                                                                                    WHEN x3.term_level = 'SOC' then (select SOC_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND x3.code = SOC_CODE fetch first 1 rows only /* We just translate - not finding specific items */) 
+                                                                                    WHEN x3.term_level = 'HLGT' then (select HLGT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLGT_CODE = x3.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                    WHEN x3.term_level = 'HLT' then (select HLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLT_CODE = x3.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                    WHEN x3.term_level = 'PT' then (select PT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND PT_CODE = x3.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                    WHEN x3.term_level = 'LLT' then (select LLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND LLT_CODE = x3.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                    WHEN x3.term_level = 'SMQ' then 
+                                                                                    (select SMQ_NAME from MEDDRA_SMQ_LIST where language_code = l_meddra_language and meddra_version = l_meddra_version and smq_code = 
+                                                                                     (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = x3.CODE and current_Revision = 1)                                            
+                                                                                    )
+                                                                                    end, replace(x3.term_name, '"', ''))                                            
+                                                                                    as "S",
+                                                                                  x3.path as "P",
+                                                                                  x3.category as "Cat1",
+                                                                                  null as "SC",
+                                                                                  x3.scope as "O1",                                                                        
+                                                                                  x3.weight as "weight1",
+                                                                                  case when x3.term_level in ('LLT', 'PT') then null else 
+                                                                                      (select sub.child_num_3 from gom_process_master ms join gom_process_child sub on sub.child_id = ms.master_id
+                                                                                      and sub.child_revision = ms.revision and ms.master_id = x3.code and page_id = 291 and ms.current_revision = 1)
+                                                                                   end AS "H",
+                                                                                  case when x3.term_level = 'PT' then 'PT' when t1.lvl = 'LLT' then 'LLT' else 'Node' end AS "Def",   
+                                                                                  case when x3.term_level = 'LLT' then '0' else '1' end AS "CanSelect",                                   
+                                                                                  x3.selection_type as "T"
+                                                                                  
+      
+                                                      					        ),
+      
+      
+                                                                                     -- MedDRA 
+                                                                                     case when x3.term_level in ('SOC','HLGT','HLT') then 
+                                                                                     "GOM_GET_MEDDRA_XML_STRUCTURE" (:P3555_MEDDRA_VERSION,:P3555_MEDDRA_LANGUAGE, x3.code, x3.term_level, 0, 1)
+                                                                                     end, 
+                                                                                      
+                                                                                     -- SMQs 
+                                                                                      (select XMLAGG(XMLELEMENT(
+                                                                  					"I",
+                                                                  				       XMLATTRIBUTES(
+      
+                                                                                              -- Level 5
+                                                                                              x4.term_level AS "L",
+                                                                                              x4.code as "C",
+                                                                                             nvl(case 
+                                                                                                WHEN x4.term_level = 'SOC' then (select SOC_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND x4.code = SOC_CODE fetch first 1 rows only /* We just translate - not finding specific items */) 
+                                                                                                WHEN x4.term_level = 'HLGT' then (select HLGT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLGT_CODE = x4.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                                WHEN x4.term_level = 'HLT' then (select HLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND HLT_CODE = x4.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                                WHEN x4.term_level = 'PT' then (select PT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND PT_CODE = x4.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                                WHEN x4.term_level = 'LLT' then (select LLT_NAME FROM MEDDRA_FULL WHERE MEDDRA_VERSION = l_meddra_version AND LANGUAGE_CODE = l_meddra_language AND LLT_CODE = x4.CODE fetch first 1 rows only /* We just translate - not finding specific items */)
+                                                                                                WHEN x4.term_level = 'SMQ' then 
+                                                                                                (select SMQ_NAME from MEDDRA_SMQ_LIST where language_code = l_meddra_language and meddra_version = l_meddra_version and smq_code = 
+                                                                                                 (select substr(source_system_ref, instr(source_system_ref, '-', -1) +1, length(source_system_ref)) from gom_process_master where master_id = x4.CODE and current_Revision = 1)                                            
+                                                                                                )
+                                                                                                end, replace(x4.term_name, '"', ''))                                            
+                                                                                                as "S",
+                                                                                              x4.path as "P",
+                                                                                              x4.category as "Cat1",
+                                                                                              null as "SC",
+                                                                                              x4.scope as "O1",                                                                        
+                                                                                              x4.weight as "weight1",
+                                                                                              case when x4.term_level in ('LLT', 'PT') then null else 
+                                                                                                  (select sub.child_num_3 from gom_process_master ms join gom_process_child sub on sub.child_id = ms.master_id
+                                                                                                  and sub.child_revision = ms.revision and ms.master_id = x4.code and page_id = 291 and ms.current_revision = 1)
+                                                                                               end AS "H",
+                                                                                              case when x4.term_level = 'PT' then 'PT' when t1.lvl = 'LLT' then 'LLT' else 'Node' end AS "Def",   
+                                                                                              case when x4.term_level = 'LLT' then '0' else '1' end AS "CanSelect",                                   
+                                                                                              x4.selection_type as "T"
+                                                                                              
+      
+                                                                  					        )
+                                                                  				        )
+                                                                                      ) from GOM_PROCESS_MASTER M4
+                                                                                      JOIN TERM_LEVEL_X_COLLECTION x4 on x4.collection_id = m4.master_id and x4.collection_revision = m4.revision
+                                                                                      where m4.current_revision = 1 and m4.master_id = x3.code
+                                                                                      and x4.scope != decode(x3.scope, 3, 1, -1) /* If "parent" is child narrow (3) then do not include terms included as Broad (1) */
+                                                                                      
+                                                                                      )
+      
+      
+                                                      				        )
+                                                                          ) from GOM_PROCESS_MASTER M3 
+                                                                          JOIN TERM_LEVEL_X_COLLECTION x3 on x3.collection_id = m3.master_id and x3.collection_revision = m3.revision
+                                                                          where m3.current_revision = 1 and m3.master_id = x2.code
+                                                                          and x3.scope != decode(x2.scope, 3, 1, -1) /* If "parent" is child narrow (3) then do not include terms included as Broad (1) */
+                                                                                      
+                                                                          )
+                                                                          
+                                              				        )
+                                                                  ) from GOM_PROCESS_MASTER M2
+                                                                          JOIN TERM_LEVEL_X_COLLECTION x2 on x2.collection_id = m2.master_id and x2.collection_revision = m2.revision
+                                                                          where m2.current_revision = 1 and m2.master_id = x.code
+                                                                          and x2.scope != decode(x.scope, 3, 1, -1) /* If "parent" is child narrow (3) then do not include terms included as Broad (1) */
+                                                                                      
+                                                                  
+                                                              )                                             
+                              				        )
+                                                  ) 
+                                            
+                                              from GOM_PROCESS_MASTER M
+                                              JOIN TERM_LEVEL_X_COLLECTION x on x.collection_id = m.master_id and x.collection_revision = m.revision
+                                              where m.current_revision = 1 and m.master_id = t1.code AND m.revision = t1.revision
+                                              
+                                          )                                         
+                                          
+                  				    )
+                                  )
+      
+                              end
+      
+                  			)
+                  		)
+                  	).getClobVal() into l_clob_meddra
+                  FROM
+                  	(
+                  	
+                          SELECT 
+                          m.master_id as code,
+                          m.revision as revision,
+                          nvl(m.master_title, c.child_char255_2) as name,            
+                          nvl((select LV_CHARVAL1 from gom_LV where LV_REFID = 102840 and lv_numval1 = c.child_num_9), 'MQ')  as lvl,
+                          c.child_num_3 as hierarchy,
+                          null as category,
+                          c.CHILD_NUM_11 as scope, 
+                          null as weight,
+                          null as path
+                          from gom_process_master m
+                          join gom_process_child c on c.child_id = m.master_id and c.child_revision = m.revision   and c.page_id = 291       
+                          where nvl(m.master_deactivated, 0) = 0 and m.current_revision = 1
+                          and master_id = 
+                          nvl(:P3555_SELECTED_QUERY, :P3555_MASTER_ID)
+                          
+                          
+                  	) t1;
+                      exception when others then l_clob_meddra := null;
+                  end;
+              end if;
+      
+      
+          dbms_lob.append(l_clob, to_clob('<textarea hidden id="P3555_DATA_GRID_CMQ_DETAILS">'));
+          dbms_lob.append(l_clob, l_clob_meddra);
+          dbms_lob.append(l_clob, to_clob('</textarea>'));
+      
+          return l_clob;
+          
+      end;
+    page-items-to-submit: 
+    - P3555_SELECTED_QUERY
+    - P3555_SELECTED_LEVEL
+    - P3555_MEDDRA_VERSION
+    - P3555_MEDDRA_LANGUAGE
+
+  layout: 
+    sequence: 20
+    parent-region: Selected query details # 130521512440694609
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-md
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+
+- # ====== Region: Query Content ===============================
+  id: 130522448496694618
+  identification: 
+    name: Query Content
+    type: Static Content
+
+  source: 
+    html-code: |2
+        
+         <center class="Border">
+      	<div class="Main">
+      		<bdo Debug="" Cache="0"  id="Browser_Detailed" Layout_Data="
+      
+      			<?xml version=&quot;1.0&quot;?>
+      			<Grid>
+                     
+                     <Cfg Code='STRESGVHJMWSDB' id='Search' NoHScroll='0' IdChars='0123456789' NumberId='1' SuppressCfg='1'/>
+      
+      				<Cfg Code='STRESGVHJMWSDB' id='Browser_Detailed' Sync='1' Style='Office'   ExportType='Selected'  SearchExpression=''  StandardFilter='2' SearchMethod='1'  FilterReplaceOne='?' FilterReplaceMore='*'  Deleting='0'  Tag='GRID' MaxHeight='1' MinTagHeight='450' MainCol='S'  CanDelete='0' SuppressCfg='1' AutoSort='0' DateStrings='1'/>
+                         
+                      <!-- <Root AcceptDef=''/> -->
+                      <Actions OnDragRow='DragSelectedCopy'/>
+                      <Toolbar Visible='2' Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results'' />
+                       <Menu HideUnused='1' />
+                       <IO Reload='1'/>
+      				<Cols>
+                          
+                          <C Name='S' Width='500' Type='Lines' CanEdit='0' CanFilter='2' />
+      					<C Name='L' Width='50' Type='Lines' CanEdit='0'  CanFilter='2'/>
+                          <C Name='H' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='C' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='T' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <!-- <C Name='O' CanEdit='0'  CanFilter='2' Width='120' Type='Enum' Icon='Enum'  EnumKeys= '|0|3' EnumKeysPT= '|1|2' EnumKeysLLT= '|1|2' EnumKeysSOC= '|1|2' EnumKeysHLT= '|1|2' EnumKeysHLGT= '|1|2'  Related='L' EnumLLT='|Broad|Narrow' EnumPT='|Broad|Narrow' EnumSOC='|Broad|Narrow' EnumHLGT='|Broad|Narrow' EnumHLT='|Broad|Narrow' Enum='|Full Hierarchy|Child Narrow' /> -->
+                          <C Name='O1' CanEdit='0'  CanFilter='2' Width='120' Type='Enum' Icon='Enum'  EnumKeys= '|0|1|2|3'  Enum='|Full Hierarchy|Broad|Narrow|Child Narrow' />
+      
+                          <C Name='SC' CanEdit='0'  Width='100' Type='Enum' Icon='Enum' EnumKeys= '|1|2' Enum='|No (Narrow only)|Yes (Broad and Narrow)'  />
+                             <!-- CanEditFormula='O==1?0:1'  -->
+                           <!-- <C Name='Scope' Type='Enum' Icon='Enum' EnumKeys= '|1|2|3|4' Enum='|Broad|Narrow|Full Hierarchy|Child Narrow' /> -->
+                          <C Name='Cat1' CanEdit='0'  Type='Enum' Icon='Enum' EnumKeys= '|A|B|C|D|E|F|G|H|I|S' Enum='|A|B|C|D|E|F|G|H|I|S'  CanFilter='2' CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 0 ? 0 : 1'/>
+                          <C Name='weight1' Width='100' Type='Text'  CanFilter='2' CanEdit='0'/>
+                          <!-- <C Name='P' Width='50' Type='Text'  CanFilter='2' CanEdit='0'/>-->
+      
+      
+      				</Cols>
+      
+      				<Header 
+                      CDef = 'Node'
+                      S='Term'
+                      L='Level'
+                      H='Hierarchy'
+                      C='Code'
+                      O1='Scope'
+                      SC='Scope allowed'
+                      T='Include/Exclude'
+                      Cat1='Category'
+                      weight1='Weight'                
+                       
+                      />
+      
+                      <Def >  
+                          
+                             
+                              <D Name='Node'
+                              Type='Text'  CanFilter='1'
+                              CDef='NODE' AcceptDef=''
+                              FocusRow='Background'
+                              FocusCell='Background'           
+                              Expanded='0' 
+                              CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit'
+                              Calculated='1'
+                              Calculate='1'
+                              OnClickCell='apex.item(&quot;P3555_SELECTED_QUERY&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));apex.item(&quot;P3555_SELECTED_LEVEL&quot;).setValue(Grid.GetValue(Row,&quot;L&quot;));'
+                          />
+      
+                  
+                          
+                              <D Name='PT'
+                              CDef='PT' AcceptDef=''
+                              FocusRow='Border'
+                              FocusCell='Border'
+                              CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit'
+                              Calculated='1'
+                              Calculate='1'
+                              Cells='S,L,C,P'
+                              SOnClick='apex.item(&quot;P3555_SELECTED_SOC_CODE&quot;).setValue(Grid.GetValue(Row,&quot;P&quot;));apex.item(&quot;P3555_SELECTED_PT_CODE&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));openModal(&quot;meddraLLTs&quot;)'
+                              /> 
+      
+                    
+                              
+                            /> 
+                                            
+                      </Def>
+      
+      
+                    <Head>
+                          <Filter id='Filter2' Height='22' Width='120' 
+                          ODefaults='|*FilterOff|Broad|Narrow|Full Hierarchy|Child Narrow'
+                           LRange='1' LShowMenu='0' LButton='Defaults' LDefaults='|*FilterOff|*RowsAll'
+                           HRange='1' HShowMenu='0' HButton='Defaults' HDefaults='|*FilterOff|*RowsAll'
+                           TRange='1' TShowMenu='0' TButton='Defaults' TDefaults='|*FilterOff|*RowsAll'                  
+                           />
+      
+      
+                      </Head>    
+                      <Solid>
+                          <Search Cells='Expression,Search,Clear'  ClearOnClick='Grid.Reload()' ActionsRange='1' Actions='Filter;Mark;Find' ExpressionAction='Last' ExpressionTip='You can search any string in grid'/>
+                      <!-- <Group Panel='0' Cells='CELLS,MAX,NUM,CASE,WHITE' CELLSType='Select' CELLSDefaults='|Search in rows|Search in cells' CELLS='Search in cells' CELLSLeft='53' CELLSWidth='80' CELLSOnChange='Grid.SearchCells = Grid.GetDefaultsIndex(Row,Col,Value); Grid.DoSearch('Refresh');' NUMType='Select' NUMLabel='Number search' NUMDefaults='|string|exact|round|floor' NUM='floor' NUMWidth='30' NUMOnChange='Grid.SearchNumbers = Grid.GetDefaultsIndex(Row,Col,Value); Grid.DoSearch('Refresh');' CASEType='Bool' CASELabelRight='Case sensitive' CASEOnChange='Grid.SearchCaseSensitive = Value; Grid.DoSearch('Refresh');' WHITEType='Bool' WHITELabelRight='Ignore spaces' WHITE='1' WHITEOnChange='Grid.SearchWhiteChars = Value?' ':''; Grid.DoSearch('Refresh');' MAXType='Select' MAXDefaults='|1|2|3' MAX='3' MAXLabel='Mark different colors' MAXWidth='15' MAXOnChange='Grid.SearchMaxMark = Value;'/>
+                      <!--  Group row used just due style reasons, there is no grouping setting  -->
+                      <!-- <Search Cells='COLS' ColsCols='S,L,C,P,O,A,W' ListAction='Last' ListRelWidth='1' COLSType='Select' COLSLabel='Columns' COLSDefaults=',*None,Term,Level,Code,Scope,Category,Weight' COLSEmptyValue='all'  COLSRelWidth='1' COLSRange='1' COLSOnChange='Grid.SearchCols = Value; Grid.DoSearch('Refresh');' COLSTip='Which columns will be searched, affects only string search, not search by expression' SepWidth='10' SepType='Html'/> --> -->
+                      </Solid>
+                      <!-- <Toolbar Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results''/> -->
+      <Toolbar Repaint='0' Calc='0' Add='0' Styles='0' Lock='0' Scales='0' Help='0' Print='0' ExpandAll='0' Columns='0' Outdent='0' Indent='0' AddChild='0' CollapseAll='0' DefSort='0' WinScroll='0' Formula='Grid.SearchCount==null ? '' : 'Found '+ (Grid.SearchCount===''?Grid.FilterCount:Grid.SearchCount) +' results''/>
+      
+      
+      			</Grid>" Data_Tag= "P3555_DATA_GRID_CMQ_DETAILS">
+      		</bdo>
+      	</div>
+      </center>
+      
+      
+      
+           
+      
+      
+
+  layout: 
+    sequence: 40
+    parent-region: Selected query details # 130521512440694609
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-top-md
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Collection ==================================
+  id: 130522744891694621
+  identification: 
+    name: Collection
+    type: Static Content
+
+  layout: 
+    sequence: 110
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Include =====================================
+  id: 130522849607694622
+  identification: 
+    name: Include
+    type: Static Content
+
+  source: 
+    html-code: |
+      <!-- <script>
+          Grids["Browser_2"].OnRowAdded = function(G,row){
+          alert();
+      
+          return true;
+      }
+      </script> -->
+      
+      
+          
+      <h3 style="color: green">Included terms</h3>
+      	<center class="Border">
+          <div class="Main">
+      		<bdo  id="Browser_2" Debug="1" Upload_Tag="P3555_DATA_SUBMITTED_INCL" Upload_Xml="1" Upload_Flags="AllCols,NoEmpty,NewId" Upload_Type="Data" UploadFormat="JSON"
+              Layout_Data="
+      
+      			<?xml version=&quot;1.0&quot;?>
+      			<Grid>
+      
+      				<Cfg Code='STRESGVHJMWSDB' id='Browser_2'   Style='Office' ExportType='Selected'  ShowDeleted='0'  Tag='GRID' MaxHeight='1'  MinTagHeight='200' MainCol='S'  CanDelete='1' SuppressCfg='0' AutoSort='0' DateStrings='1'/>
+      
+                      <Panel Select='1' Delete='apex.item(&quot;P3555_SCOPE&quot;).getValue()==1?0:1' Move='0' Copy='0'/>
+      
+                      <Actions OnClickPanelDelete='RemoveRows'  OnDragRow='DragSelected'  OnClickHeaderDelete='RemoveSelected' OnAfterValueChanged=''/>
+                      <!-- <Def><D Name='R'  O='apex.item(&quot;P3555_SCOPE&quot;).getValue()'/>
+                      </Def> -->
+      
+                      <Cols  >
+                          <C Name='S' Width='500' Type='Lines' CanEdit='0' CanFilter='2' 
+      
+      />
+      
+      					<C Name='L' Width='100' Type='Lines' CanEdit='0'  CanFilter='2'/>
+                          <C Name='C' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='P' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='M' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+      
+                          <!-- <C Name='Scope' Type='Html' Icon='Enum' Cursor='Pointer' OnClick='ShowDefaults' Wrap='0' Class='TxSelect' Width='100' CanEdit='1' Defaults='|Broad|Narrow|Full Hierarchy|Child Narrow' /> -->
+                         <!-- Type='Enum' EnumKeys= '|0|1|2' Enum='|hi|i am|here' -->
+                          <C Name='O' Type='Enum' Icon='Enum'  EnumKeys= '|0|3' EnumKeysPT= '|1|2' EnumKeysSOC= '|1|2' EnumKeysHLT= '|1|2' EnumKeysHLGT= '|1|2'  Related='L'  EnumPT='|Broad|Narrow' EnumSOC='|Broad|Narrow' EnumHLGT='|Broad|Narrow' EnumHLT='|Broad|Narrow' Enum='|Full Hierarchy|Child Narrow' CanFilter='2' 
+                          CanEditFormula='apex.item(&quot;P3555_SCOPE&quot;).getValue()==1?0:1'
+                         
+                          />
+      
+                          <!-- OnChange='alert(Grid.id)'  -->
+                         
+                          <C Name='Cat' Type='Enum' Icon='Enum' EnumKeys= '|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z' Enum='|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z'  CanFilter='2' 
+                          CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 0 ? 0 : 1'																												 
+                          />																										   
+      
+      
+      
+      
+                          <!-- <C Name='Cat' Type='Html' Icon='Enum' Cursor='Pointer' OnClick='ShowDefaults' Wrap='0' Class='TxSelect' Width='100' CanEdit='1' Defaults='|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z' /> -->
+                          <C Name='weight' Width='100' Type='Text'  CanFilter='2' CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 1 ? 1 : 0'/>
+                          
+      				</Cols>
+      
+                      <!-- Row left panel -->
+                          <!-- <Panel 
+                          Def='' Visible='1' Move='0' Select='1' Delete='1' Copy='0' Prepared='1'
+                          CanHide='1' CanResize='0' CanMove='0' CanDrag='1' CanExport='0' CanCopyPaste='0' CanSelect='0' CanPrint='0' NoUpload='1' FormulaCanUse='0' NoBorder='3' NoStyle='2' NoFormat='2' NoData='1'
+                          HoverCell='Color'
+                      /> -->
+      
+      				<Header 
+                          CDef = 'Node'
+                          S='Term'
+                          L='Level'
+                          C='Code'
+                          P='Path (SOC)'
+                          M='MedDRA version'
+                          O='Scope'
+                          Cat='Category'
+                          weight='Weight'
+                          CanDelete='0' 
+                      />
+      
+                      <Def>                  
+                              <D Name='Node'
+                              Type='Text' CanFilter='0'
+                              Expanded='1'
+                              CDef='Node' AcceptDef=''
+                              FocusCell='Border'
+                              CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit'
+                              Calculated='1'
+                              Calculate='1'
+                              CanDrag='0'
+                                Cells='S,L,C,P,M,O,Cat,weight'
+                              SOnClick='apex.item(&quot;P3555_SELECTED_QUERY&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));apex.item(&quot;P3555_SELECTED_LEVEL&quot;).setValue(Grid.GetValue(Row,&quot;L&quot;));'
+      
+                      />
+      
+      
+                              <D Name='PT'
+                              CDef='PT' AcceptDef=''
+                              FocusRow='Border'
+                              FocusCell='Border'
+                              Cells='S,L,C,P'
+                              SOnClick='apex.item(&quot;P3555_SELECTED_PT_CODE&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));openModal(&quot;meddraLLTs&quot;)'
+      
+                              /> 
+      
+                            
+                      </Def>
+                  <Toolbar Repaint='0' Calc='0' Add='0' Styles='0' Lock='0' Scales='0' Help='0' Print='0' ExpandAll='0' Columns='0' Outdent='0' Indent='0' AddChild='0' CollapseAll='0' DefSort='0' WinScroll='0' />
+      
+                     
+      			</Grid>" Data_Tag= "P3555_DATA_GRID_INCL">
+      		</bdo>
+      	</div>
+      </center>
+      
+
+  layout: 
+    sequence: 10
+    parent-region: Collection # 130522744891694621
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Exclude =====================================
+  id: 130522906273694623
+  identification: 
+    name: Exclude
+    type: Static Content
+
+  source: 
+    html-code: |
+      <style>
+               /* Examples shared styles */
+               .Example h1,.Example h2,.Example ul,.Example .Desc,.Example .Path,.Example .Xml { max-height:999999px; }
+               .Example h1 { font:30px Arial; padding:5px 0px 5px 0px; margin:0px; text-align:center; }
+               .Example h2 { font:15px Arial; padding:0px; margin:0px 0px 10px 0px; text-align:center; color:#757575; }
+               .Example h3,.Example h4 { display:inline-block; font:bold 15px/17px Arial; padding:0px 5px 0px 5px; border-radius:2px; margin:2px; color:#333; }
+               .Example h3 { background:#EE9; border:1px solid #DD8; }
+               .Example h4 { background:#BDE; border:1px solid #ACD; }
+               .Example a { text-decoration:underline; }      
+               .Example li { padding-bottom:8px; }
+               .Example ul { margin:6px 0px 0px 0px; font:13px/16px Arial; }    
+               .Example > ul { margin-left:0px; padding-left:15px; clear:both; }
+               .Example ul b { color:#0585B9; }
+               .Example .Desc { margin:0px 5px 10px 5px; padding:10px; border:1px solid #dfdfdf; font:14px/17px Arial; }
+               .Example .Desc b { color:#0585B9; }
+               .Example .Path { font:normal 12px Arial; color:#0585B9; }
+               .Example .Path b { color:#D73938; }
+               .Example .Path u { text-decoration:none; color:black; font-weight:bold; padding:0px 2px 0px 2px; }
+               .Example .Path i { color:black; font-style:normal; font-weight:bold; }
+               .Example .Xml { margin-bottom:6px; font:11px/14px Arial; color:#757575; }
+               .Example .Border { margin:0px 5px 5px 5px; }
+               .Example .Main { }
+               @media (max-height:1200px) { 
+                  .Example .Desc { font-size:13px; line-height:15px; margin:0px 5px 5px 5px; padding:3px 5px; } 
+                  .Example .Desc br { display:none; }
+                  .Example .Border { margin-bottom:0px; }
+                  .Example h1 { font:20px Arial; padding:0px; }
+                  .Example h2 { font:12px Arial; }
+                  }
+            </style>
+      <h3 style="margin-top:20px">Excluded terms</h3>
+      	
+      <center class="Border">
+          
+      	<div class="Main">
+      		<bdo Upload_Tag="P3555_DATA_SUBMITTED_EXCL" Upload_Xml="1" Upload_Flags="AllCols,NoEmpty,NewId" Upload_Type="Data" UploadFormat="JSON"
+              Layout_Data="
+      
+      			<?xml version=&quot;1.0&quot;?>
+      			<Grid>
+      
+      
+      				<Cfg Code='STRESGVHJMWSDB' id='Browser 3'  FormulaEditing='1'   Style='Office' ShowDeleted='0' Deleting='1' ExportType='Selected'  Tag='GRID' MaxHeight='1' MinTagHeight='300' MainCol='S'  CanDelete='1' SuppressCfg='0' AutoSort='0' DateStrings='1'/>
+                         <Def >
+                          
+                          <D Name='Node'
+                              Type='Text' CanFilter='0'
+                              Expanded='1'
+                              CDef='Node' AcceptDef=''           
+                               FocusRow='Border'
+                              FocusCell='Border'
+                             CalcOrder='O,OCanEdit,Calculate,CatCanEdit,weightCanEdit'
+                              Calculated='1'
+                              Calculate='1'
+                              Recalc='1'
+                              
+      
+      
+                              />
+                              
+                              <D Name='PT'
+                              CDef='PT' AcceptDef='' 
+                              FocusRow='Border'
+                              FocusCell='Border'
+                              Cells='S,L,C,P'
+                              SOnClick='apex.item(&quot;P3555_SELECTED_PT_CODE&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));openModal(&quot;meddraLLTs&quot;)'
+                              CalcOrder='O,OCanEdit,Calculate'
+                              Calculated='1'
+                              Calculate='1'
+                              />    
+                      </Def >
+                      <Panel Select='1' Delete='1' Move='0' Copy='0'/>
+                      <Actions OnClickPanelDelete='RemoveRows' OnClickHeaderDelete='RemoveSelected'  OnDragRow='DragSelected'   
+                      />
+      				<Cols>
+                          <C Name='S' Width='500' Type='Lines' CanEdit='0' CanFilter='2' OnClickCell='apex.item(&quot;P3555_SELECTED_QUERY&quot;).setValue(Grid.GetValue(Row,&quot;C&quot;));apex.item(&quot;P3555_SELECTED_LEVEL&quot;).setValue(Grid.GetValue(Row,&quot;L&quot;));'/>
+      					<C Name='L' Width='100' Type='Lines' CanEdit='0'  CanFilter='2'/>
+                          <C Name='C' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='P' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+                          <C Name='M' Width='100' Type='Lines' CanEdit='0' CanFilter='2'/>
+      
+                          <!-- <C Name='Scope' Type='Html' Icon='Enum' Cursor='Pointer' OnClick='ShowDefaults'  Wrap='0' Class='TxSelect' Width='100' CanEdit='1' DefaultsKeys='|1|2|3|4' Defaults='|Narrow|Broad|Full Hierarchy|Child Narrow' /> -->
+                           <C Name='O' Type='Enum' Icon='Enum' EnumKeys= '|0|3' EnumKeysPT= '|1|2' EnumKeysSOC= '|1|2' EnumKeysHLT= '|1|2' EnumKeysHLGT= '|1|2'  Related='L'  EnumPT='|Broad|Narrow' EnumSOC='|Broad|Narrow' EnumHLGT='|Broad|Narrow' EnumHLT='|Broad|Narrow' Enum='|Full Hierarchy|Child Narrow' CanFilter='2' 
+                          CanEditFormula='apex.item(&quot;P3555_SCOPE&quot;).getValue()==1?0:1'
+                          />
+                          <C Name='Cat' Type='Enum' Icon='Enum' EnumKeys= '|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z' Enum='|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z'  CanFilter='2' 
+                           CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 0 ? 0 : 1'/>   
+                           <C Name='weight' Width='100' Type='Text'  CanFilter='2' CanEditFormula='apex.item(&quot;P3555_ALGORITHM&quot;).getValue() == 1 ? 1 : 0' />
+                          
+      
+                          
+      				</Cols>
+      				<Header 
+                      CDef = 'Node'
+                      S='Term'
+                      L='Level'
+                      C='Code'
+                      P='Path (SOC)'
+                      M='MedDRA version'   
+                      O='Scope'
+                      Cat='Category'
+                      weight='Weight'
+                       CanDelete='0'
+                      
+                      />
+      
+                      <Toolbar Repaint='0' Calc='0'  Add='0' Styles='0' Lock='0' Scales='0' Help='0' Print='0' ExpandAll='0' Columns='0' Outdent='0' Indent='0' AddChild='0' CollapseAll='0' DefSort='0' WinScroll='0' />
+      
+      			</Grid>" Data_Tag= "P3555_DATA_GRID_EXCL">
+      		</bdo>
+      	</div>
+      </center>
+      
+      
+      
+           
+      
+      
+      
+           
+      
+      
+
+  layout: 
+    sequence: 20
+    parent-region: Collection # 130522744891694621
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: MedDRA LLT terms ============================
+  id: 130523739300694631
+  identification: 
+    name: MedDRA LLT terms
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select pt_name, llt_name, llt_code, soc_name, soc_code, decode(PRIMARY_SOC_FLAG, 1, 'Yes', 'No') PRIMARY_PATH from meddra_full where pt_code = :P3555_SELECTED_PT_CODE and LLT_DEPRECATED_FLAG = 0
+      and meddra_version = :P3555_MEDDRA_VERSION and language_code = :P3555_MEDDRA_LANGUAGE and SOC_CODE = nvl(:P3555_SELECTED_SOC_CODE, SOC_CODE)
+    page-items-to-submit: 
+    - P3555_SELECTED_PT_CODE
+    - P3555_MEDDRA_VERSION
+    - P3555_MEDDRA_LANGUAGE
+    - P3555_SELECTED_SOC_CODE
+
+  layout: 
+    sequence: 10
+    parent-region: Browsers # 130520698350694601
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Inline Dialog
+    template-options: 
+    - '#DEFAULT#'
+    - js-dialog-size600x400
+    render-components: Above Content
+
+  advanced: 
+    static-id: meddraLLTs
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 130523818514694632
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 500
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 131390277738538947
+      identification: 
+        name: Primary Report
+        alias: 741888
+
+    columns: 
+    - # ====== Column: SOC_NAME ====================================
+      id: 41832336283284491
+      identification: 
+        column-name: SOC_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Soc Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOC_CODE ====================================
+      id: 41832632722284494
+      identification: 
+        column-name: SOC_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Soc Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRIMARY_PATH ================================
+      id: 41833092410284495
+      identification: 
+        column-name: PRIMARY_PATH
+        type: Plain Text
+
+      heading: 
+        heading: Primary Path
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT_NAME =====================================
+      id: 41833448163284496
+      identification: 
+        column-name: PT_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Pt Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_NAME ====================================
+      id: 41833861993284496
+      identification: 
+        column-name: LLT_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Llt Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LLT_CODE ====================================
+      id: 41834213395284496
+      identification: 
+        column-name: LLT_CODE
+        type: Plain Text
+
+      heading: 
+        heading: Llt Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: MedDRA LLT terms
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Buttons =====================================
+  id: 131377469563469192
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Selected query details # 130521512440694609
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P3555_COLLECTION_WORKFLOW ================
+  id: 41821062923284425
+  identification: 
+    name: P3555_COLLECTION_WORKFLOW
+    type: Popup LOV
+
+  label: 
+    label: Source workflow
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Buttons # 101607763413405628
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: WORKFLOWS # 38915345931985607974
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_MASTER_ID ==========================
+  id: 41821444417284427
+  identification: 
+    name: P3555_MASTER_ID
+    type: Display Only
+
+  label: 
+    label: Collection master ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Buttons # 101607763413405628
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_REVISION ===========================
+  id: 41821862730284427
+  identification: 
+    name: P3555_REVISION
+    type: Display Only
+
+  label: 
+    label: Revision
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Buttons # 101607763413405628
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_READONLY ===========================
+  id: 41822289720284428
+  identification: 
+    name: P3555_READONLY
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Buttons # 101607763413405628
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_DATA_SUBMITTED_INCL ================
+  id: 41822643042284428
+  identification: 
+    name: P3555_DATA_SUBMITTED_INCL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 50
+    region: Buttons # 101607763413405628
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: CLOB
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_DATA_SUBMITTED_EXCL ================
+  id: 41823068920284428
+  identification: 
+    name: P3555_DATA_SUBMITTED_EXCL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 60
+    region: Buttons # 101607763413405628
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: CLOB
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_DATA_GRID_INCL =====================
+  id: 41823450350284428
+  identification: 
+    name: P3555_DATA_GRID_INCL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 70
+    region: Buttons # 101607763413405628
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: <Grid><Body><B></B></Body></Grid>
+
+  session-state: 
+    data-type: CLOB
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_DATA_GRID_EXCL =====================
+  id: 41823898978284429
+  identification: 
+    name: P3555_DATA_GRID_EXCL
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Buttons # 101607763413405628
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: <Grid><Body><B></B></Body></Grid>
+
+  session-state: 
+    data-type: CLOB
+    storage: Per Request (Memory Only)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_DEBUG_OUTPUT =======================
+  id: 41824235310284430
+  identification: 
+    name: P3555_DEBUG_OUTPUT
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Buttons # 101607763413405628
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_ALGORITHM ==========================
+  id: 41824663271284430
+  identification: 
+    name: P3555_ALGORITHM
+    type: Select List
+
+  label: 
+    label: Algorithm
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Buttons # 101607763413405628
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102877 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select child_num_12 from gom_process_child where child_id = :P3555_MASTER_ID and child_Revision = :P3555_REVISION
+      AND PAGE_ID = 291
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_SCOPE ==============================
+  id: 41825041317284432
+  identification: 
+    name: P3555_SCOPE
+    type: Select List
+
+  label: 
+    label: Scope allowed
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 110
+    region: Buttons # 101607763413405628
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102874 order by LV_CHARVAL1
+      
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select child_num_11 from gom_process_child where child_id = :P3555_MASTER_ID and child_Revision = :P3555_REVISION
+      AND PAGE_ID = 291
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_MEDDRA_VERSION =====================
+  id: 41827343408284437
+  identification: 
+    name: P3555_MEDDRA_VERSION
+    type: Popup LOV
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Buttons # 130519594334694590
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct version || 
+      case when version = GOM_GET_COMMON_PROFILE_VALUE('Dictionaries', 'MedDRA version') then null else ' [Non-current]' END
+       a, version b from GOM_MEDDRA_DICT_XML_FULL
+       order by version desc
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Dictionaries', 'MedDRA version')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_MEDDRA_LANGUAGE ====================
+  id: 41827785400284440
+  identification: 
+    name: P3555_MEDDRA_LANGUAGE
+    type: Popup LOV
+
+  label: 
+    label: Language
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Buttons # 130519594334694590
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct language a, language b from GOM_MEDDRA_DICT_XML_FULL
+       order by language desc
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_SELECTED_LEVEL =====================
+  id: 41829396507284448
+  identification: 
+    name: P3555_SELECTED_LEVEL
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Selected query details # 130521512440694609
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_SELECTED_QUERY =====================
+  id: 41829761238284449
+  identification: 
+    name: P3555_SELECTED_QUERY
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Selected query details # 130521512440694609
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_SELECTED_PT_CODE ===================
+  id: 41835338178284503
+  identification: 
+    name: P3555_SELECTED_PT_CODE
+    type: Text Field
+
+  label: 
+    label: Selected code
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 10
+    region: MedDRA LLT terms # 130523739300694631
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Request (Memory Only)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P3555_SELECTED_SOC_CODE ==================
+  id: 41835715699284503
+  identification: 
+    name: P3555_SELECTED_SOC_CODE
+    type: Text Field
+
+  label: 
+    label: Selected SOC
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 20
+    region: MedDRA LLT terms # 130523739300694631
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Refresh =====================================
+  id: 41825769077284433
+  identification: 
+    button-name: Refresh
+    label: Refresh
+
+  layout: 
+    sequence: 30
+    region: Buttons # 130519594334694590
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--padTop
+    - t-Button--gapBottom
+    icon: fa-refresh
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Save ========================================
+  id: 41826107640284434
+  identification: 
+    button-name: Save
+    label: Save
+
+  layout: 
+    sequence: 40
+    region: Buttons # 130519594334694590
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--padTop
+    - t-Button--gapBottom
+    icon: fa-check
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: No Rows returned
+    sql-query: 'SELECT 1 FROM DUAL WHERE decode(:P3555_MASTER_ID,NULL,1,GOM_PROCESS_LOCK_STATE(:P3555_MASTER_ID, :P3555_REVISION, null, 2, NULL)) = 1'
+
+- # ====== Button: SaveLocked ==================================
+  id: 41826578210284435
+  identification: 
+    button-name: SaveLocked
+    label: Save
+
+  layout: 
+    sequence: 50
+    region: Buttons # 130519594334694590
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--padTop
+    - t-Button--gapBottom
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: false
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: 'SELECT 1 FROM DUAL WHERE decode(:P3555_MASTER_ID,NULL,1,GOM_PROCESS_LOCK_STATE(:P3555_MASTER_ID, :P3555_REVISION, null, 2, NULL)) = 1'
+
+- # ====== Button: Close =======================================
+  id: 41826904739284436
+  identification: 
+    button-name: Close
+    label: Close
+
+  layout: 
+    sequence: 60
+    region: Buttons # 130519594334694590
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-times
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: ShowCurrent =================================
+  id: 41831384502284472
+  identification: 
+    button-name: ShowCurrent
+    label: Reset to current MQ
+
+  layout: 
+    sequence: 10
+    region: Buttons # 131377469563469192
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-refresh
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: RefreshLLTList ======================
+  id: 41839448245284520
+  identification: 
+    name: RefreshLLTList
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P3555_SELECTED_PT_CODE
+
+  actions: 
+  - # ====== Action: RefreshOnLoad ===============================
+    id: 41839903883284522
+    identification: 
+      name: RefreshOnLoad
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: MedDRA LLT terms # 130523739300694631
+
+    execution: 
+      sequence: 10
+      event: RefreshLLTList # 41839448245284520
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshLLTList-SOC ==================
+  id: 41840396338284522
+  identification: 
+    name: RefreshLLTList-SOC
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P3555_SELECTED_SOC_CODE
+
+  actions: 
+  - # ====== Action: RefreshOnLoad ===============================
+    id: 41840837170284522
+    identification: 
+      name: RefreshOnLoad
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: MedDRA LLT terms # 130523739300694631
+
+    execution: 
+      sequence: 10
+      event: RefreshLLTList-SOC # 41840396338284522
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshQueryDetails =================
+  id: 41841265463284523
+  identification: 
+    name: RefreshQueryDetails
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P3555_SELECTED_LEVEL
+
+  actions: 
+  - # ====== Action: RefreshQueryMetadata ========================
+    id: 41841743016284523
+    identification: 
+      name: RefreshQueryMetadata
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Query Metadata # 130522263990694616
+
+    execution: 
+      sequence: 10
+      event: RefreshQueryDetails # 41841265463284523
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: RefreshQueryData ============================
+    id: 41842215763284523
+    identification: 
+      name: RefreshQueryData
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Query Data # 130522339251694617
+
+    execution: 
+      sequence: 20
+      event: RefreshQueryDetails # 41841265463284523
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Close ===============================
+  id: 41842667098284523
+  identification: 
+    name: Close
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Close # 41826904739284436
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 41843159367284523
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: Close # 41842667098284523
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: OnChange ============================
+  id: 41843528957284524
+  identification: 
+    name: OnChange
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P3555_MEDDRA_VERSION
+
+  actions: 
+  - # ====== Action: True ========================================
+    id: 41844003029284524
+    identification: 
+      name: True
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: OnChange # 41843528957284524
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: ShowCurrentMQ =======================
+  id: 41844404415284524
+  identification: 
+    name: ShowCurrentMQ
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: ShowCurrent # 41831384502284472
+
+  actions: 
+  - # ====== Action: SetItem =====================================
+    id: 41844907831284524
+    identification: 
+      name: SetItem
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: ':P3555_SELECTED_QUERY := :P3555_MASTER_ID'
+      items-to-submit: 
+      - P3555_MASTER_ID
+      items-to-return: 
+      - P3555_SELECTED_QUERY
+      suppress-change-event: false
+
+    execution: 
+      sequence: 20
+      event: ShowCurrentMQ # 41844404415284524
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: SetItem =====================================
+    id: 41845471088284525
+    identification: 
+      name: SetItem
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: ":P3555_SELECTED_LEVEL := 'MQ'"
+      items-to-submit: 
+      - P3555_MASTER_ID
+      items-to-return: 
+      - P3555_SELECTED_LEVEL
+      suppress-change-event: false
+
+    execution: 
+      sequence: 30
+      event: ShowCurrentMQ # 41844404415284524
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: RefreshContent ======================
+  id: 41845818404284525
+  identification: 
+    name: RefreshContent
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: After Refresh
+    selection-type: Region
+    region: Query Data # 130522339251694617
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 41846357130284525
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Query Content # 130522448496694618
+
+    execution: 
+      sequence: 10
+      event: RefreshContent # 41845818404284525
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: OnChangeLanguage ====================
+  id: 41846748421284525
+  identification: 
+    name: OnChangeLanguage
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P3555_MEDDRA_LANGUAGE
+
+  actions: 
+  - # ====== Action: True ========================================
+    id: 41847281951284526
+    identification: 
+      name: True
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: OnChangeLanguage # 41846748421284525
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+validations: 
+- # ====== Validation: ScopeValidation =========================
+  id: 41837131672284516
+  identification: 
+    name: ScopeValidation
+
+  execution: 
+    sequence: 10
+
+  validation: 
+    type: No Rows returned
+    sql-query: |2
+                      SELECT 1 SCOPE
+                      FROM DUAL x,
+                      XMLTABLE('/Grid/Body/B/I'
+                      PASSING xmltype(
+                          :P3555_DATA_SUBMITTED_INCL                    
+                      )
+                                     COLUMNS 
+                                        TERM VARCHAR2 (4000 CHAR) PATH '@S',
+                                        LVL VARCHAR2 (4000 CHAR) PATH '@L',
+                                        SCOPE  VARCHAR2 (4000 CHAR) PATH '@O'
+                      ) SRC  
+                      WHERE 
+                     (:P3555_SCOPE = 1 /* narrow */ and LVL IN ('SOC', 'HLGT', 'HLT', 'PT') AND nvl(SCOPE, 3) NOT IN (3) /* narrow */)
+                     or 
+                     (:P3555_SCOPE = 1 /* narrow */ and LVL NOT IN ('SOC', 'HLGT', 'HLT', 'PT') /* SMQ */ AND nvl(SCOPE, 1) NOT IN (1) /* full hierarchy */)
+                     or
+                     (:P3555_SCOPE = 2 /* narrow and broad */ and LVL IN ('SOC', 'HLGT', 'HLT', 'PT') AND nvl(SCOPE, 3) NOT IN (3, 4) /* narrow or narrow / broad */)
+                     or
+                     (:P3555_SCOPE = 2 /* narrow */ and LVL NOT IN ('SOC', 'HLGT', 'HLT', 'PT') /* SMQ */ AND nvl(SCOPE, 1) NOT IN (1, 2) /* full hierarchy or child narrow */)
+    always-execute: false
+
+  error: 
+    error-message: Please make sure that the scope is correctly set for all terms selected in your collection (included terms)
+    display-location: Inline with Field
+    associated-item: P3555_SCOPE # 41825041317284432
+
+  server-side-condition: 
+    when-button-pressed: Save # 41826107640284434
+    type: Never
+
+processes: 
+- # ====== Process: Initialize =================================
+  id: 41837481748284516
+  identification: 
+    name: Initialize
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin
+      
+      
+          begin
+              select child_clob, child_clob_1 into :P3555_DATA_GRID_INCL, :P3555_DATA_GRID_EXCL 
+              from gom_process_child 
+              where child_id = :P3555_MASTER_ID and child_revision = :P3555_REVISION
+              and page_id = 234;
+              exception when no_data_found then 
+              
+              -- Add child record
+                 begin
+                      GOM_CREATE_CHILD_RECORD(P_CHILD_ID => :P3555_MASTER_ID, P_CHILD_REVISION => :P3555_REVISION, P_PAGE_ID => V('APP_PAGE_ID'), P_CHILD_UNIQUE_ID => GOM_PROCESS_CHILD_UNIQUE_ID_SEQ.NEXTVAL, 
+                      P_CHILD_SEQUENCE_NO => GOM_PROCESS_CHILD_SEQUENCE_NO_SEQ.NEXTVAL);
+                  EXCEPTION WHEN OTHERS THEN NULL;
+                  :P3555_DEBUG_OUTPUT := dbms_utility.format_error_backtrace || ' Master ID: ' || :P3555_MASTER_ID;
+                 end;      
+          end; 
+      
+           -- Collection created outside HALO - populate from term collection table 
+          -- IF :P3555_DATA_GRID_INCL IS NULL THEN 
+              SELECT
+          	XMLELEMENT(
+          		"Grid",
+          		XMLELEMENT(
+          			"Body",
+          			XMLELEMENT(
+          				"B",
+          				XMLAGG(
+                              XMLELEMENT(
+          					"Ix",
+          				       XMLATTRIBUTES(
+                                        x.CODE as "C",
+                                        x.TERM_NAME as "S",
+                                        x.TERM_LEVEL as "L",
+                                        x.PATH as "P",
+                                        x.CATEGORY as "Cat",
+                                        x.SCOPE as "O",
+                                        x.WEIGHT as "weight",
+                                        x.MQ as "MQ",
+                                        x.MEDDRA_VERSION AS "M"                                          
+          					    )
+          				    )
+                          )
+          			)
+          		)
+          	).getClobVal() into :P3555_DATA_GRID_INCL
+              
+              from TERM_LEVEL_X_COLLECTION x 
+              where x.collection_id = :P3555_MASTER_ID and collection_revision = :P3555_REVISION
+              and nvl(selection_type, 'I') = 'I';        
+      
+          -- END IF;
+      
+                -- Collection created outside HALO - populate from term collection table 
+          -- IF :P3555_DATA_GRID_EXCL IS NULL THEN 
+              SELECT
+          	XMLELEMENT(
+          		"Grid",
+          		XMLELEMENT(
+          			"Body",
+          			XMLELEMENT(
+          				"B",
+          				XMLAGG(
+                              XMLELEMENT(
+          					"I",
+          				       XMLATTRIBUTES(
+                                        x.CODE as "C",
+                                        x.TERM_NAME as "S",
+                                        x.TERM_LEVEL as "L",
+                                        x.PATH as "P",
+                                        x.CATEGORY as "Cat",
+                                        x.SCOPE as "O",
+                                        x.WEIGHT as "weight",
+                                        x.MQ as "MQ",
+                                        x.MEDDRA_VERSION AS "M"                                 
+          					    )
+          				    )
+                          )
+          			)
+          		)
+          	).getClobVal() into :P3555_DATA_GRID_EXCL
+              
+              from TERM_LEVEL_X_COLLECTION x 
+              where x.collection_id = :P3555_MASTER_ID and collection_revision = :P3555_REVISION
+              and selection_type = 'E';     
+      
+          -- END IF;
+      end;
+
+  execution: 
+    sequence: 10
+    point: After Header
+    run-process: Once Per Page Visit (default)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P3555_MASTER_ID
+
+- # ====== Process: Save Term collection =======================
+  id: 41837826554284517
+  identification: 
+    name: Save Term collection
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      BEGIN
+      
+          -- Merge updates and additions into collection
+      
+          merge into TERM_LEVEL_X_COLLECTION x
+          using (
+                      SELECT SRC.CODE, SRC.TERM, SRC.LVL, SRC.PATH, CASE 
+                      WHEN SRC.SCOPE IS NULL AND SRC.LVL IN ('PT', 'LLT', 'HLT', 'HLGT', 'SOC') THEN DECODE(:P3555_SCOPE, 1, 2, 2, 1, NULL) /* Note, the difference between Scope allowed and Scope code lists */ 
+                      WHEN SRC.SCOPE IS NULL AND SRC.LVL NOT IN ('PT', 'LLT', 'HLT', 'HLGT', 'SOC') THEN DECODE(:P3555_SCOPE, 1, 0, NULL) /* Note, the difference between Scope allowed and Scope code lists */ 
+                      ELSE SRC.SCOPE END SCOPE, SRC.CATEGORY, SRC.WEIGHT, SRC.MQ, :P3555_MASTER_ID MASTER_ID, :P3555_REVISION REVISION, 'I' SELECTION_TYPE,
+                      SRC.MEDDRA_VERSION
+                      FROM DUAL x,
+                      XMLTABLE('/Grid/Body/B/I'
+                      PASSING xmltype(:P3555_DATA_SUBMITTED_INCL)
+                                     COLUMNS 
+                                        CODE VARCHAR2 (4000 CHAR) PATH '@C',
+                                        TERM VARCHAR2 (4000 CHAR) PATH '@S',
+                                        LVL VARCHAR2 (4000 CHAR) PATH '@L',
+                                        PATH VARCHAR2 (4000 CHAR) PATH '@P',
+                                        CATEGORY  VARCHAR2 (4000 CHAR) PATH '@Cat',
+                                        SCOPE  NUMBER PATH '@O',
+                                        WEIGHT  VARCHAR2 (4000 CHAR) PATH '@weight',
+                                        MQ  VARCHAR2 (4000 CHAR) PATH '@MQ',
+                                        MEDDRA_VERSION NUMBER PATH '@M'
+      
+                      ) SRC WHERE SRC.CODE IS NOT NULL               
+                      UNION                
+                      SELECT SRC.CODE, SRC.TERM, SRC.LVL, SRC.PATH, CASE 
+                       WHEN SRC.SCOPE IS NULL AND SRC.LVL IN ('PT', 'LLT', 'HLT', 'HLGT', 'SOC') THEN DECODE(:P3555_SCOPE, 1, 2, 2, 1, NULL) /* Note, the difference between Scope allowed and Scope code lists */ 
+                      WHEN SRC.SCOPE IS NULL AND SRC.LVL NOT IN ('PT', 'LLT', 'HLT', 'HLGT', 'SOC') THEN DECODE(:P3555_SCOPE, 1, 0, NULL) /* Note, the difference between Scope allowed and Scope code lists */ 
+                     ELSE SRC.SCOPE END SCOPE, SRC.CATEGORY, SRC.WEIGHT, SRC.MQ, :P3555_MASTER_ID MASTER_ID, :P3555_REVISION REVISION, 'E' SELECTION_TYPE,
+                      SRC.MEDDRA_VERSION
+                      FROM DUAL x,
+                      XMLTABLE('/Grid/Body/B/I'
+                      PASSING xmltype(:P3555_DATA_SUBMITTED_EXCL)
+                                     COLUMNS 
+                                        CODE VARCHAR2 (4000 CHAR) PATH '@C',
+                                        TERM VARCHAR2 (4000 CHAR) PATH '@S',
+                                        LVL VARCHAR2 (4000 CHAR) PATH '@L',
+                                        PATH VARCHAR2 (4000 CHAR) PATH '@P',
+                                        CATEGORY  VARCHAR2 (4000 CHAR) PATH '@Cat',
+                                        SCOPE  NUMBER PATH '@O',
+                                        WEIGHT  VARCHAR2 (4000 CHAR) PATH '@weight',
+                                        MQ  VARCHAR2 (4000 CHAR) PATH '@MQ',
+                                        MEDDRA_VERSION NUMBER PATH '@M'
+                      ) SRC WHERE SRC.CODE IS NOT NULL
+              ) SRC 
+          on (       
+              nvl(SRC.CODE, '-') = nvl(X.CODE, '-') 
+              AND X.COLLECTION_ID = SRC.MASTER_ID 
+              AND X.COLLECTION_REVISION = SRC.REVISION  
+              AND X.SELECTION_TYPE = SRC.SELECTION_TYPE
+              )
+          WHEN MATCHED THEN UPDATE
+              SET 
+                  X.TERM_NAME = SRC.TERM,
+                  X.CATEGORY = SRC.CATEGORY,
+                  X.TERM_LEVEL = SRC.LVL,
+                  X.SCOPE = SRC.SCOPE,
+                  X.PATH = SRC.PATH,
+                  X.WEIGHT = SRC.WEIGHT,
+                  X.MEDDRA_VERSION = NVL(SRC.MEDDRA_VERSION, :P3555_MEDDRA_VERSION), 
+                  X.LANGUAGE_CODE = :P3555_MEDDRA_LANGUAGE            
+      
+          WHEN NOT MATCHED THEN 
+              INSERT (COLLECTION_ID, COLLECTION_REVISION, CODE, TERM_NAME, TERM_LEVEL, PATH, CATEGORY, SCOPE, WEIGHT, MQ, SELECTION_TYPE, MEDDRA_VERSION, LANGUAGE_CODE)
+              VALUES (SRC.MASTER_ID, SRC.REVISION, SRC.CODE, SRC.TERM, SRC.LVL, SRC.PATH, SRC.CATEGORY, src.scope, SRC.WEIGHT, SRC.MQ, SRC.SELECTION_TYPE,
+              NVL(SRC.MEDDRA_VERSION, :P3555_MEDDRA_VERSION), :P3555_MEDDRA_LANGUAGE);
+      
+          -- Clean terms no longer selected
+          DELETE FROM TERM_LEVEL_X_COLLECTION
+          WHERE 
+          COLLECTION_ID = :P3555_MASTER_ID AND COLLECTION_REVISION = :P3555_REVISION AND
+          (COLLECTION_ID, COLLECTION_REVISION, nvl(PATH, '-'), nvl(CODE, '-'), nvl(TERM_LEVEL, '-'), nvl(SELECTION_TYPE, '-')) NOT IN (
+          
+          SELECT :P3555_MASTER_ID, :P3555_REVISION, nvl(PATH, '-'), nvl(CODE, '-'), nvl(LVL, '-'), 'I' SELECTION_TYPE
+                      FROM DUAL x,
+                      XMLTABLE('/Grid/Body/B/I'
+                      PASSING xmltype(:P3555_DATA_SUBMITTED_INCL)
+                                     COLUMNS 
+                                         CODE VARCHAR2 (4000 CHAR) PATH '@C',
+                                        TERM VARCHAR2 (4000 CHAR) PATH '@S',
+                                        LVL VARCHAR2 (4000 CHAR) PATH '@L',
+                                        PATH VARCHAR2 (4000 CHAR) PATH '@P',
+                                        CATEGORY  VARCHAR2 (4000 CHAR) PATH '@Cat',
+                                        SCOPE  NUMBER PATH '@O',
+                                        WEIGHT  VARCHAR2 (4000 CHAR) PATH '@weight'
+                      ) SRC                
+                      UNION                
+                      SELECT :P3555_MASTER_ID, :P3555_REVISION, nvl(PATH, '-'), nvl(CODE, '-'), nvl(LVL, '-'), 'E' SELECTION_TYPE
+                      FROM DUAL x,
+                      XMLTABLE('/Grid/Body/B/I'
+                      PASSING xmltype(:P3555_DATA_SUBMITTED_EXCL)
+                                     COLUMNS 
+                                         CODE VARCHAR2 (4000 CHAR) PATH '@C',
+                                        TERM VARCHAR2 (4000 CHAR) PATH '@S',
+                                        LVL VARCHAR2 (4000 CHAR) PATH '@L',
+                                        PATH VARCHAR2 (4000 CHAR) PATH '@P',
+                                        CATEGORY  VARCHAR2 (4000 CHAR) PATH '@Cat',
+                                        SCOPE  NUMBER PATH '@O',
+                                        WEIGHT  VARCHAR2 (4000 CHAR) PATH '@weight'
+                      ) SRC    
+          );    
+      
+      END;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Save # 41826107640284434
+
+- # ====== Process: Save Tree data (XML) =======================
+  id: 41838257982284519
+  identification: 
+    name: Save Tree data (XML)
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+          l_submitted_data CLOB;
+      
+      BEGIN
+      
+       
+      
+         -- Inclusions
+      
+              SELECT
+          	XMLELEMENT(
+          		"Grid",
+          		XMLELEMENT(
+          			"Body",
+          			XMLELEMENT(
+          				"B",
+          				XMLAGG(
+                              XMLELEMENT(
+          					"I",
+          				       XMLATTRIBUTES(
+                                        x.CODE as "C",
+                                        x.TERM_NAME as "S",
+                                        x.TERM_LEVEL as "L",
+                                        x.PATH as "P",
+                                        x.CATEGORY as "Cat",
+                                        x.SCOPE as "O",
+                                        x.WEIGHT as "weight",
+                                        x.MQ as "MQ"                                 
+          					    )
+          				    )
+                          )
+          			)
+          		)
+          	).getClobVal() into l_submitted_data
+              
+              from TERM_LEVEL_X_COLLECTION x 
+              where x.collection_id = :P3555_MASTER_ID and collection_revision = :P3555_REVISION
+              and nvl(selection_type, 'I') = 'I';        
+      
+      
+          update gom_process_child 
+          set child_clob = l_submitted_data
+          where child_id = :P3555_MASTER_ID and child_revision = :P3555_REVISION;
+      
+      
+         -- Exclusions
+      
+              SELECT
+          	XMLELEMENT(
+          		"Grid",
+          		XMLELEMENT(
+          			"Body",
+          			XMLELEMENT(
+          				"B",
+          				XMLAGG(
+                              XMLELEMENT(
+          					"I",
+          				       XMLATTRIBUTES(
+                                        x.CODE as "C",
+                                        x.TERM_NAME as "S",
+                                        x.TERM_LEVEL as "L",
+                                        x.PATH as "P",
+                                        x.CATEGORY as "Cat",
+                                        x.SCOPE as "O",
+                                        x.WEIGHT as "weight",
+                                        x.MQ as "MQ"                            
+          					    )
+          				    )
+                          )
+          			)
+          		)
+          	).getClobVal() into l_submitted_data
+              
+              from TERM_LEVEL_X_COLLECTION x 
+              where x.collection_id = :P3555_MASTER_ID and collection_revision = :P3555_REVISION
+              and selection_type = 'E';     
+      
+          update gom_process_child 
+          set child_clob_1 = l_submitted_data
+          where child_id = :P3555_MASTER_ID and child_revision = :P3555_REVISION;
+      
+      
+      
+        END;
+      
+      
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Save # 41826107640284434
+
+- # ====== Process: Save LLT collection ========================
+  id: 41838631495284519
+  identification: 
+    name: Save LLT collection
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      "GOM_SYNC_MEDDRA_SMQS_AND_FLAT"."GOM_SYNC_LLTS_FROM_MEDDRA_COLLECTION" 
+      ( 
+          p_master_id => :P3555_MASTER_ID,
+          p_meddra_version => :P3555_MEDDRA_VERSION,
+          p_language_code => :P3555_MEDDRA_LANGUAGE
+      );
+      
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Collections updated
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Save # 41826107640284434
+
+- # ====== Process: UpdateMetadata =============================
+  id: 41839055385284519
+  identification: 
+    name: UpdateMetadata
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+          l_count NUMBER;
+      begin
+          select count(1) into l_count from TERM_LEVEL_X_COLLECTION
+          where collection_id = :P3555_MASTER_ID and collection_revision = :P3555_REVISION
+          and term_level = 'PT'
+          ;
+      
+          update gom_process_child 
+          set child_num_18 = case when l_count > 0 then 1 else 0 end
+          where child_id = :P3555_MASTER_ID and child_revision = :P3555_REVISION
+          and page_id = 291
+          and (select lv_numval3 from gom_lv where lv_refid = 102840 and lv_numval1 = child_num_9) = 1; /* Only update if the query type is configured to auto-calc floating PT */
+          
+          
+      end;
+      
+      
+      
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Save # 41826107640284434
+

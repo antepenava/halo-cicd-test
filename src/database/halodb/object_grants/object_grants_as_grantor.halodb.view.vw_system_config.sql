@@ -1,0 +1,14 @@
+grant delete on halodb.vw_system_config to halo;
+
+grant insert on halodb.vw_system_config to halo;
+
+grant select on halodb.vw_system_config to halo with grant option;
+
+grant select on halodb.vw_system_config to interface_datamart with grant option;
+
+grant update on halodb.vw_system_config to halo;
+
+
+
+
+-- sqlcl_snapshot {"hash":"b915d299888eb169848208606da379a8d657b999","type":"OBJECT_GRANT","name":"object_grants_as_grantor.HALODB.VIEW.VW_SYSTEM_CONFIG","schemaName":"HALODB","sxml":""}

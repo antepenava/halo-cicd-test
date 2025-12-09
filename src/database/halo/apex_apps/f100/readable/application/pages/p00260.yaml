@@ -1,0 +1,1633 @@
+---
+# ====== Page: PRR Interactive Report ========================
+id: 260
+identification: 
+  name: PRR Interactive Report
+  alias: PRR-INTERACTIVE-REPORT
+  title: PRR Interactive Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: false
+
+javascript: 
+  execute-when-page-loads: |
+    
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: 	 PRR SIGNAL  ===============================
+  id: 131959819638793770
+  identification: 
+    name: '	 PRR SIGNAL '
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      WITH NEW_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "NEWC"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID AND EVENTS.REVISION = REL.REVISION  AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID AND DRUGS.REVISION = REL.REVISION   AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B  
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and To_date(c_1_4, 'YYYYMMDD') >= v('P260_IN_FROM_DATE') 
+       and to_date(c_1_4, 'YYYYMMDD') <= v('P260_IN_TO_DATE')
+       AND c_1_4 IS NOT NULL
+       AND LENGTH(C_1_4)=8
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)
+      AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name),  
+       TOT_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "TOT"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B    
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)   
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name),  
+      NEW_EEA_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "NEWEEA"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B  
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and To_date(c_1_4, 'YYYYMMDD') >= v('P260_IN_FROM_DATE') 
+       and to_date(c_1_4, 'YYYYMMDD') <= v('P260_IN_TO_DATE')
+       AND c_1_4 IS NOT NULL
+       AND LENGTH(C_1_4)=8
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)  
+       and IS_EEA_COUNTRY(EVENTS.E_I_9) = 1   
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name)  ,  
+       TOT_EEA_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "TOTEEA"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B    
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)  
+       and IS_EEA_COUNTRY(EVENTS.E_I_9) = 1    
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name),  
+      NEW_NON_EEA_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "NEWNONEEA"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B    
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and To_date(c_1_4, 'YYYYMMDD') >= v('P260_IN_FROM_DATE') 
+       and to_date(c_1_4, 'YYYYMMDD') <= v('P260_IN_TO_DATE')
+       AND c_1_4 IS NOT NULL
+       AND LENGTH(C_1_4)=8
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)  
+       and IS_EEA_COUNTRY(EVENTS.E_I_9) = 0   
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name)   
+       ,  
+       TOT_NON_EEA_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "TOTNONEEA"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B  
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)  
+       and IS_EEA_COUNTRY(EVENTS.E_I_9) = 0    
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name),  
+      NEW_FATAL_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "NEWFAT"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B  
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and To_date(c_1_4, 'YYYYMMDD') >= v('P260_IN_FROM_DATE') 
+       and to_date(c_1_4, 'YYYYMMDD') <= v('P260_IN_TO_DATE')
+       AND c_1_4 IS NOT NULL
+       AND LENGTH(C_1_4)=8
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)  
+       and (nvl(E_i_3_2a,'false')='true' or nvl(E_i_3_2b,'false')='true')   
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name) ,  
+       TOT_FATAL_CASES AS (  
+       select soc.SOC_NAME, pt.pt_name ,count( distinct rel.master_id) as "TOTFAT"   
+      	from GOM_E2BR3_G_K_9_I rel  
+          JOIN GOM_E2BR3_E EVENTS ON EVENTS.MASTER_ID = REL.MASTER_ID  
+            AND EVENTS.REVISION = REL.REVISION  
+            AND EVENTS.ID = REL.EVENT_ID  
+          JOIN GOM_E2BR3_G_K DRUGS ON DRUGS.MASTER_ID = REL.MASTER_ID  
+            AND DRUGS.REVISION = REL.REVISION  
+            AND DRUGS.ID = REL.PRODUCT_ID  
+          JOIN GOM_E2BR3_C C ON C.MASTER_ID = REL.MASTER_ID AND C.REVISION = REL.REVISION   
+          JOIN GOM_E2BR3_C_2_R REP   
+            ON REP.MASTER_ID = REL.MASTER_ID AND REP.REVISION = REL.REVISION  
+      	JOIN MEDDRA_SOC_TERM soc  
+      	JOIN MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      	JOIN MEDDRA_LOW_LEVEL_TERM llt on llt.pt_code = pt.pt_code on llt.llt_code = EVENTS.E_I_2_1B   
+          JOIN GOM_PROCESS_MASTER  PM ON PM.master_deactivated=0 and PM.CURRENT_REVISION=1 and PM.master_id=REL.master_id
+       where (GOM_CHECK_MULTI_VAL_LOV(v('P260_IN_PRODUCT'), drugs.id) = 1)  
+       and c.revision=GOM_CURRENT_PREC_REVISION(c.master_id)  
+       and (nvl(E_i_3_2a,'false')='true' or nvl(E_i_3_2b,'false')='true')    
+       AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      GROUP BY soc.SOC_NAME, pt.pt_name)  
+      select DISTINCT soc.SOC_NAME as "SOC",   
+      	pt.pt_name as "PT",  
+      	GET_PRR(soc.SOC_CODE, pt.pt_code, 4) "PRR",  
+          NVL(NC."NEWC",0) as "NEWC",  
+      	NVL(TC."TOT",0) as "TOT",  
+      	NVL(NEEAC."NEWEEA",0) as "NEWEEA",  
+      	NVL(TEEAC."TOTEEA",0) as "TOTEEA",  
+      	NVL(NNEEAC."NEWNONEEA",0) as "NEWNONEEA",  
+      	NVL(TNEEAC."TOTNONEEA",0) as "TOTNONEEA",  
+      	NVL(NFC."NEWFAT",0) as "NEWFAT",  
+      	NVL(TFC."TOTFAT",0) as "TOTFAT"  
+      FROM MEDDRA_SOC_TERM soc  
+      join MEDDRA_PREF_TERM pt on soc.SOC_CODE = pt.PT_SOC_CODE  
+      join MEDDRA_LOW_LEVEL_TERM llt on llt.PT_CODE = pt.pt_code  
+      JOIN GOM_E2BR3_E EVENTS ON llt.llt_code = EVENTS.E_I_2_1B  
+      left join NEW_CASES NC  on	 NC.SOC_NAME=soc.SOC_NAME AND NC.pt_name=PT.pt_name  
+      left join TOT_CASES TC  on	 TC.SOC_NAME=soc.SOC_NAME AND TC.pt_name=PT.pt_name  
+      left join NEW_EEA_CASES NEEAC  on	 NEEAC.SOC_NAME=soc.SOC_NAME AND NEEAC.pt_name=PT.pt_name  
+      left join TOT_EEA_CASES TEEAC  on	 TEEAC.SOC_NAME=soc.SOC_NAME AND TEEAC.pt_name=PT.pt_name  
+      left join NEW_NON_EEA_CASES NNEEAC  on	 NNEEAC.SOC_NAME=soc.SOC_NAME AND NNEEAC.pt_name=PT.pt_name  
+      left join TOT_NON_EEA_CASES TNEEAC  on	 TNEEAC.SOC_NAME=soc.SOC_NAME AND TNEEAC.pt_name=PT.pt_name  
+      left join NEW_FATAL_CASES NFC  on	 NFC.SOC_NAME=soc.SOC_NAME AND NFC.pt_name=PT.pt_name  
+      left join TOT_FATAL_CASES TFC  on	 TFC.SOC_NAME=soc.SOC_NAME AND TFC.pt_name=PT.pt_name  
+      where 	(  NVL(TC."TOT",0) > 0 OR  
+      	NVL(TEEAC."TOTEEA",0) > 0 OR  
+      	NVL(TNEEAC."TOTNONEEA",0) > 0 OR  
+      	NVL(TFC."TOTFAT",0) > 0 )  
+      AND    LLT.MEDDRA_VERSION = GLOBAL_CONFIG.GET_MEDDRA_CURRENT_VERSION
+      AND    LLT.MEDDRA_VERSION = PT.MEDDRA_VERSION
+      AND    LLT.MEDDRA_VERSION = SOC.MEDDRA_VERSION
+      AND    LLT.LANGUAGE_CODE = 'EN'
+      AND    LLT.LANGUAGE_CODE = PT.LANGUAGE_CODE
+      AND    LLT.LANGUAGE_CODE = SOC.LANGUAGE_CODE
+      	order by soc.SOC_NAME;
+    page-items-to-submit: 
+    - P260_IN_TO_DATE
+    - P260_IN_PRODUCT
+    - P260_IN_FROM_DATE
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: The list only shows the first 500 records - add more filters to reduce the list if needed
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 131959899776793771
+    link: 
+      link-column: Link to Custom Target
+      target: 
+        url: 'f?p=&APP_ID.:168:&SESSION.::&DEBUG.:RP,:P168_WHODRUG_ID,P168_IN_MPID,P168_IN_KRCODE:#Drug Code#,#MPID#,#KRCODE#'
+        page: 168 # Re-Send Acknowledgement
+        clear-cache: RP
+        values: 
+          p168_whodrug_id: '#Drug Code#'
+          p168_in_mpid: '#MPID#'
+          p168_in_krcode: '#KRCODE#'
+
+      link-icon: <img src="#IMAGE_PREFIX#app_ui/img/icons/apex-edit-pencil.png" class="apex-edit-pencil" alt="">
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 132586175918637659
+      identification: 
+        name: Primary Report
+        alias: 513099
+
+    columns: 
+    - # ====== Column: SOC =========================================
+      id: 52925654497955689
+      identification: 
+        column-name: SOC
+        type: Plain Text
+
+      heading: 
+        heading: Reaction SOC
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PT ==========================================
+      id: 52925715278955690
+      identification: 
+        column-name: PT
+        type: Plain Text
+
+      heading: 
+        heading: Reaction PT
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRR =========================================
+      id: 77279692960436988
+      identification: 
+        column-name: PRR
+        type: Plain Text
+
+      heading: 
+        heading: Prr
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NEWC ========================================
+      id: 77279726396436989
+      identification: 
+        column-name: NEWC
+        type: Plain Text
+
+      heading: 
+        heading: Newc
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOT =========================================
+      id: 77279838745436990
+      identification: 
+        column-name: TOT
+        type: Plain Text
+
+      heading: 
+        heading: Tot
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NEWEEA ======================================
+      id: 77279937330436991
+      identification: 
+        column-name: NEWEEA
+        type: Plain Text
+
+      heading: 
+        heading: Neweea
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTEEA ======================================
+      id: 77280021471436992
+      identification: 
+        column-name: TOTEEA
+        type: Plain Text
+
+      heading: 
+        heading: Toteea
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NEWNONEEA ===================================
+      id: 77280146102436993
+      identification: 
+        column-name: NEWNONEEA
+        type: Plain Text
+
+      heading: 
+        heading: Newnoneea
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTNONEEA ===================================
+      id: 77280297275436994
+      identification: 
+        column-name: TOTNONEEA
+        type: Plain Text
+
+      heading: 
+        heading: Totnoneea
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NEWFAT ======================================
+      id: 77280379962436995
+      identification: 
+        column-name: NEWFAT
+        type: Plain Text
+
+      heading: 
+        heading: Newfat
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTFAT ======================================
+      id: 77280444682436996
+      identification: 
+        column-name: TOTFAT
+        type: Plain Text
+
+      heading: 
+        heading: Totfat
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Search ======================================
+  id: 132594405450926574
+  identification: 
+    name: Search
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: HALO_Contentblock
+    template-options: 
+    - '#DEFAULT#'
+    - t-ContentBlock--h3
+    - teststyle
+    - t-Form--slimPadding
+    - margin-top-sm
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P260_RETURNPAGE ==========================
+  id: 52744044844805157
+  identification: 
+    name: P260_RETURNPAGE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_RETURN_ITEM =========================
+  id: 52744489686805163
+  identification: 
+    name: P260_RETURN_ITEM
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_MASTER_ID ===========================
+  id: 52744862313805164
+  identification: 
+    name: P260_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_REVISION ============================
+  id: 52745275835805164
+  identification: 
+    name: P260_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 110
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_PRODUCT_ID ==========================
+  id: 52745673439805164
+  identification: 
+    name: P260_PRODUCT_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 120
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_SUBST_ID ============================
+  id: 52746012114805165
+  identification: 
+    name: P260_SUBST_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 130
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_IN_TO_DATE ==========================
+  id: 52747543597805169
+  identification: 
+    name: P260_IN_TO_DATE
+    type: Date Picker
+
+  label: 
+    label: To Date
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 20
+    region: Search # 132594405450926574
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_IN_FROM_DATE ========================
+  id: 52747963352805171
+  identification: 
+    name: P260_IN_FROM_DATE
+    type: Date Picker
+
+  label: 
+    label: From Date
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 10
+    region: Search # 132594405450926574
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P260_IN_PRODUCT ==========================
+  id: 52748344617805171
+  identification: 
+    name: P260_IN_PRODUCT
+    type: Popup LOV
+
+  label: 
+    label: Drug ID
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Search # 132594405450926574
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select product, product_id from view_products;
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Clear =======================================
+  id: 52743269443805150
+  identification: 
+    button-name: Clear
+    label: Clear filters
+
+  layout: 
+    sequence: 100
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: RIGHT_OF_IR_SEARCH_BAR
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-filter
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: Back ========================================
+  id: 52743612387805151
+  identification: 
+    button-name: Back
+    label: Return
+
+  layout: 
+    sequence: 130
+    region: '	 PRR SIGNAL ' # 131959819638793770
+    slot: RIGHT_OF_IR_SEARCH_BAR
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-out-ne
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:&P260_RETURNPAGE.:&SESSION.::&DEBUG.:RP::'
+      page: '&P260_RETURNPAGE.'
+      clear-cache: RP
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: Search ======================================
+  id: 52746724537805168
+  identification: 
+    button-name: Search
+    label: Search
+
+  layout: 
+    sequence: 40
+    region: Search # 132594405450926574
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-search
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: SelectReturn ================================
+  id: 52747193175805168
+  identification: 
+    button-name: SelectReturn
+    label: Select and Return
+
+  layout: 
+    sequence: 50
+    region: Search # 132594405450926574
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 2
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Clear ===============================
+  id: 52750631743805187
+  identification: 
+    name: Clear
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Clear # 52743269443805150
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 52751138840805190
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P260_IN_FROM_DATE
+      - P260_IN_PRODUCT
+      - P260_SUBST_ID
+      - P260_IN_TO_DATE
+
+    execution: 
+      sequence: 10
+      event: Clear # 52750631743805187
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Submit Page =================================
+    id: 52751619196805191
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 20
+      event: Clear # 52750631743805187
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Search ==============================
+  id: 52752077355805191
+  identification: 
+    name: Search
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Search # 52746724537805168
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 52752510471805191
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: Search # 52752077355805191
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+processes: 
+- # ====== Process: SAVE =======================================
+  id: 52750386648805183
+  identification: 
+    name: SAVE
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+       l_korea_version VARCHAR2(100);
+       l_whodrug_version VARCHAR2(100);
+       
+      BEGIN
+      
+       BEGIN
+          select SHORT_VERSION into l_whodrug_version 
+          from WHODD_C_VERSION V where V.SHORT_VERSION =  v('P260_IN_VERSION');
+          EXCEPTION WHEN OTHERS THEN NULL;
+       END;
+      
+        BEGIN
+         select SHORT_VERSION into l_korea_version 
+         from WHODD_C_LINK_KOREA_VERSION V where V.SHORT_VERSION = v('P260_IN_VERSION');
+         EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+       
+      
+       if :P260_RETURN_ITEM = 'GOM_E2BR3_G_K' then
+        update GOM_E2BR3_G_K 
+        set 
+        G_K_2_1_KR_1B = v('P260_IN_KRCODE'), 
+        G_K_2_1_KR_1A = decode(v('P260_IN_KRCODE'), null, null, l_korea_version),
+        WHODRUG_ID = v('P260_IN_MPID'), 
+        WHODRUG_VERSION = DECODE(v('P260_IN_MPID'), NULL, NULL, l_whodrug_version)
+        
+        where master_id = v('P260_MASTER_ID') and revision = v('P260_REVISION') and ID = v('P260_PRODUCT_ID');
+      
+        -- Populate substances
+      
+       update GOM_E2BR3_G_K_2_3_R 
+       set 
+       G_K_2_3_R_1_KR_1A = l_korea_version, 
+       G_K_2_3_R_1_KR_1B = (select CAS.KR_SUBSTANCE_CODE from whodd_c_substance sun join WHODD_C_LINK_KOREA_CAS CAS on sun.CAS_NUMBER = cas.CAS_NUM where upper(sun.substance_name) = upper(G_K_2_3_R_1))
+       where master_id = v('P260_MASTER_ID') AND product_id = v('P260_PRODUCT_ID') AND revision = v('P260_REVISION')
+       and exists (select 1 from whodd_c_substance sun join WHODD_C_LINK_KOREA_CAS CAS on sun.CAS_NUMBER = cas.CAS_NUM where upper(sun.substance_name) = upper(G_K_2_3_R_1));
+       
+       update GOM_E2BR3_G_K_2_3_R 
+       set 
+       WHODRUG_VERSION = l_whodrug_version, 
+       WHODRUG_ID = (select sun.SUBSTANCE_ID from whodd_c_substance sun where upper(sun.substance_name) = upper(G_K_2_3_R_1))
+       where master_id = v('P260_MASTER_ID') AND product_id = v('P260_PRODUCT_ID') AND revision = v('P260_REVISION')
+       and exists (select 1 from whodd_c_substance sun where upper(sun.substance_name) = upper(G_K_2_3_R_1));
+       
+      
+       elsif :P260_RETURN_ITEM = 'GOM_E2BR3_D_8_R' then
+      
+        update GOM_E2BR3_D_8_R
+        set 
+        D_8_R_1_KR_1B = v('P260_IN_KRCODE'), 
+        D_8_R_1_KR_1A = decode(v('P260_IN_KRCODE'), null, null, l_korea_version),
+        WHODRUG_ID = v('P260_IN_MPID'), 
+        WHODRUG_VERSION = decode(v('P260_IN_MPID'), null, null, l_whodrug_version)
+        where master_id = v('P260_MASTER_ID') and revision = v('P260_REVISION') and ID = v('P260_PRODUCT_ID');
+      
+        
+       elsif :P260_RETURN_ITEM = 'GOM_E2BR3_D_10_8_R' then
+       
+        update GOM_E2BR3_D_10_8_R
+        set 
+        D_10_8_R_1_KR_1B = v('P260_IN_KRCODE'),
+        D_10_8_R_1_KR_1A = decode(v('P260_IN_KRCODE'), null, null, l_korea_version),  
+        WHODRUG_ID = v('P260_IN_MPID'), 
+        WHODRUG_VERSION = decode(v('P260_IN_MPID'), null, null, l_whodrug_version) 
+        where master_id = v('P260_MASTER_ID') and revision = v('P260_REVISION') and ID = v('P260_PRODUCT_ID');
+      
+       end if;
+       
+      END;
+       
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: SelectReturn # 52747193175805168
+
+branches: 
+- # ====== Branch: Redirect ====================================
+  id: 52753034492805192
+  identification: 
+    name: Redirect
+
+  execution: 
+    sequence: 10
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:&P260_RETURNPAGE.:&SESSION.::&DEBUG.::P&P260_RETURNPAGE._ID:&P260_PRODUCT_ID.&success_msg=#SUCCESS_MSG#'
+      page: '&P260_RETURNPAGE.'
+      values: 
+        p&p260_returnpage._id: '&P260_PRODUCT_ID.'
+
+  server-side-condition: 
+    when-button-pressed: SelectReturn # 52747193175805168
+

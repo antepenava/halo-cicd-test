@@ -1,0 +1,73 @@
+create or replace procedure halo.gom_e2br3_icsr_data_insert_call_migration (
+    p_json_text     clob,
+    p_new_master_id in number,
+    p_case_status   out clob,
+    p_batch_id      in number
+) as   
+/******************************************************************************************************  
+--  File Name            : GOM_E2BR3_ICSR_DATA_INSERT_CALL_MIGRATION.sql  
+--  Purpose              : call GOM_E2BR3_ICSR_DATA_INSERT_CALL_MIGRATION procedure with required parameters to handle new insert, update to existing case   
+                           and new revision when case is out of workflow . This procedure created as part of HALO 2.3 Release
+--  Input                : JSON text                              
+******************************************************************************************************/
+    v_json_text            clob;
+    v_errorstring          varchar2(2000);
+    v_master_id            number;
+    v_batch_id             number;
+    v_revision             number;
+    v_case_revision_status clob;
+    v_case_status          clob;
+begin
+    v_json_text := p_json_text;
+    v_master_id := p_new_master_id;
+    v_batch_id := p_batch_id;
+    v_case_revision_status := null;
+    v_case_status := null;
+    apex_util.set_security_group_id(apex_util.find_security_group_id(gom_get_common_profile_value('Core config', 'Workspace'))); --?? Do we need this
+
+    gom_e2br3_proc_icsr_json_import_log('INFO', 'GOM_E2BR3_ICSR_DATA_INSERT_CALL_MIGRATION', 'Start import - ' || v_json_text, 'NA');   
+    
+   
+/*******************************************************New record Insert****************************************************/
+    begin
+        for case_rec in (
+            select
+                *
+            from
+                json_table ( to_clob(v_json_text), '$[*]'
+                    columns (
+                        case_revisions_json clob format json path '$'
+                    )
+                )
+        ) loop
+            v_case_revision_status := null;
+            gom_e2br3_proc_icsr_json_import_log('INFO', 'GOM_E2BR3_ICSR_DATA_INSERT_CALL_MIGRATION Inside loop', case_rec.case_revisions_json
+            , 'NA');
+            execute immediate 'TRUNCATE TABLE GOM_E2BR3_E_MIG_GTT';
+            gom_e2br3_icsr_data_insert_migration(
+                p_json_text            => case_rec.case_revisions_json,
+                p_master_id            => v_master_id,
+                p_revision             => v_revision,
+                p_case_revision_status => v_case_revision_status,
+                p_batch_id             => v_batch_id
+            );  
+		--v_case_status := v_case_status||CHR(10)||v_case_revision_status;
+        end loop;
+    end; 
+  
+--return parameters
+    p_case_status := v_case_status;
+    commit;
+exception
+    when others then
+        v_errorstring := substr(sqlerrm, 1, 1000);
+        gom_e2br3_proc_icsr_json_import_log('ERROR', 'GOM_E2BR3_ICSR_DATA_INSERT_CALL_MIGRATION', 'Master ID: '
+                                                                                                  || p_new_master_id
+                                                                                                  || '. '
+                                                                                                  || v_errorstring, 'NA');
+
+end gom_e2br3_icsr_data_insert_call_migration;
+/
+
+
+-- sqlcl_snapshot {"hash":"d806b4a3bf00b3a824fac0101855013bf691ffff","type":"PROCEDURE","name":"GOM_E2BR3_ICSR_DATA_INSERT_CALL_MIGRATION","schemaName":"HALO","sxml":""}

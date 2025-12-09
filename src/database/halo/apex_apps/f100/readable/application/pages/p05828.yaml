@@ -1,0 +1,3427 @@
+---
+# ====== Page: Risk Management Dashboard =====================
+id: 5828
+identification: 
+  name: Risk Management Dashboard
+  alias: RISK-MANAGEMENT-DASHBOARD
+  title: Risk Management Dashboard
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #custreport .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles t-fht-thead
+    {
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles th#notes1, th#notes2, th#notes3, th#notes4,        
+    td[headers="notes1"], td[headers="notes2"] , td[headers="notes3"] , td[headers="notes4"]  {  
+      min-width: 20em;  
+    }  
+    
+    .irCustomStyles td
+    {
+     max-width: 25em;
+     text-align:left;
+     vertical-align: top;
+     border: 1px solid lightgrey;
+    }
+    
+    .irCustomStyles th
+    {
+     border: 1px solid lightgrey;
+     overflow: auto !important;
+    }
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Date Selection ==============================
+  id: 226295838167232673
+  identification: 
+    name: Date Selection
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Filters # 500422741986885388
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Products & Territories ======================
+  id: 226295917246232674
+  identification: 
+    name: Products & Territories
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Filters # 500422741986885388
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: SEARCH ======================================
+  id: 226296315541232678
+  identification: 
+    name: SEARCH
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Details aRMM Submission =====================
+  id: 226297035479232685
+  identification: 
+    name: Details aRMM Submission
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select LIMP_ID,
+      LIMP_NAME,
+      armm_master_id,
+      armm_master_title,
+      SUBMISSION_DUE_DATE,
+      SUBMISSION_DATE,
+      CASE WHEN SUBMISSION_DATE <= SUBMISSION_DUE_DATE then 'in time'
+      WHEN SUBMISSION_DATE > SUBMISSION_DUE_DATE then 'late'
+      WHEN SUBMISSION_DATE is null or SUBMISSION_DUE_DATE is null then 'n/a'
+      end STATUS
+      from
+      (select 
+      limp_m.master_id as LIMP_ID,
+      limp_m.master_title LIMP_NAME,
+      limp_m.revision LIMP_REVISION,
+      armm_m.master_id armm_master_id,
+      armm_m.master_title armm_master_title,
+      armm_c.CHILD_DATE_6 SUBMISSION_DUE_DATE,
+      limp_c5811.CHILD_DATE_2 as SUBMISSION_DATE
+      from gom_process_master limp_m
+      ,gom_process_child limp_c5811 
+      ,(select 
+      armm_m.master_id,
+      armm_m.revision,
+      armm_m.master_title,
+      lr_limp_armm.linked_master_id
+      from
+      gom_process_master_linked_records lr_limp_armm
+      ,gom_process_master armm_m 
+      where
+      lr_limp_armm.master_id = armm_m.master_id
+      and lr_limp_armm.revision = armm_m.revision
+      and armm_m.current_revision = 1
+      and nvl(armm_m.master_deactivated, 0) = 0
+      and armm_m.master_wf_id = 182 --armm_wf_id
+      ) armm_m
+      ,gom_process_child armm_c
+      where limp_m.master_wf_id = 2528 --limp_wf_id
+      and nvl(limp_m.master_deactivated,0)=0
+      and limp_m.current_revision = 1
+      and limp_m.master_id = limp_c5811.child_id (+)
+      and limp_m.revision = limp_c5811.child_revision (+)
+      and limp_c5811.page_id (+) = 5811
+      and limp_m.master_id = armm_m.linked_master_id(+)
+      and armm_m.master_id = armm_c.child_id(+)
+      and armm_m.revision = armm_c.child_revision(+)
+      and armm_c.page_id(+) = 5810
+      ) all_data
+      where
+      /*revision 1 completed*/
+      exists(select 1 from GOM_WF_TASK_INSTANCE where WF_TASK_PROCESSRECORDID = LIMP_ID and PROCESS_RECORD_REVISION = 1 and WF_TASK_INSTANCE_WFCOMPLETE = 1)
+      /*Date Filter - submission due date*/
+      and SUBMISSION_DUE_DATE >= :P5828_PERIOD_START
+      and SUBMISSION_DUE_DATE <= :P5828_PERIOD_END
+      /*Territory Filter*/
+      and (exists(select 1 from GOM_PROCESS_MASTER_X_TERRITORY gxt, 
+      (SELECT COLUMN_VALUE TID FROM TABLE(apex_string.split(:P5828_TERRITORIES,':'))) SEL_TERR 
+      where gxt.gxt_master_id = LIMP_ID and gxt.gxt_revision = LIMP_REVISION
+      and SEL_TERR.TID = gxt.gxt_territory_id) or :P5828_TERRITORIES is null)
+      /*EDR Exclusion*/
+      and (not exists(select 1 from gom_process_child c where c.child_id = LIMP_ID and c.child_revision = LIMP_REVISION and c.page_id = 5811 and CHILD_CHAR255_6 is NOT NULL) or nvl(:P5828_EXCL_EDR,0)=0)
+      /*Products Filter*/
+      and (:P5828_PRODUCT_FAMILY in (
+      select 
+      m_fam.master_id
+      from 
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk,
+      gom_process_master_linked_records lr_risk_fam,
+      gom_process_master m_fam
+      where lr_limp_armm.linked_master_id = LIMP_ID
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and m_risk.master_id = lr_risk_fam.linked_master_id
+      and lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      )
+      or
+      :P5828_PRODUCT_FAMILY is null)
+
+  layout: 
+    sequence: 40
+    parent-region: aRMM Submission # 230889574835147354
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 226297160264232686
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 230894830182148731
+      identification: 
+        name: Primary Report
+        alias: 750703
+
+    columns: 
+    - # ====== Column: LIMP_ID =====================================
+      id: 79163263774835233
+      identification: 
+        column-name: LIMP_ID
+        type: Plain Text
+
+      heading: 
+        heading: Limp Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_NAME ===================================
+      id: 79163650778835233
+      identification: 
+        column-name: LIMP_NAME
+        type: Link
+
+      heading: 
+        heading: LIMP Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#LIMP_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#LIMP_ID#'
+
+        link-text: '#LIMP_NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ARMM_MASTER_ID ==============================
+      id: 79164007603835234
+      identification: 
+        column-name: ARMM_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Armm Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ARMM_MASTER_TITLE ===========================
+      id: 79164500502835234
+      identification: 
+        column-name: ARMM_MASTER_TITLE
+        type: Link
+
+      heading: 
+        heading: aRMM Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#ARMM_MASTER_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#ARMM_MASTER_ID#'
+
+        link-text: '#ARMM_MASTER_TITLE#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SUBMISSION_DUE_DATE =========================
+      id: 79164899626835234
+      identification: 
+        column-name: SUBMISSION_DUE_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Submission Due Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SUBMISSION_DATE =============================
+      id: 79165286280835235
+      identification: 
+        column-name: SUBMISSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STATUS ======================================
+      id: 79165614886835235
+      identification: 
+        column-name: STATUS
+        type: Plain Text
+
+      heading: 
+        heading: Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Details aRMM Submission
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Charts ======================================
+  id: 230888341719147342
+  identification: 
+    name: Charts
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Number and Percentage of aRMM submitted in ti
+  id: 230888456679147343
+  identification: 
+    name: Number and Percentage of aRMM submitted in time
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 20
+    parent-region: aRMM Submission # 230889574835147354
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 79166648790835237
+    chart: 
+      type: Donut
+
+    title: 
+      title: Number and Percentage of aRMM submitted in time
+
+    layout: 
+      height: 450
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: true
+
+    settings: 
+      pie-selection-effect: Highlight
+
+    value: 
+      pie-chart-other-threshold: 0
+      format: Decimal
+      decimal-places: 0
+      format-scaling: None
+
+    animation: 
+      on-display: Automatic
+      on-data-change: Automatic
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: Rescale
+
+    series: 
+    - # ====== Series: Number and Percentage of aRMM submitted in ti
+      id: 79167126765835240
+      identification: 
+        name: Number and Percentage of aRMM submitted in time
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          select count(LIMP_ID),
+          CASE WHEN SUBMISSION_DATE <= SUBMISSION_DUE_DATE then 'in time'
+          WHEN SUBMISSION_DATE > SUBMISSION_DUE_DATE then 'late'
+          WHEN SUBMISSION_DATE is null or SUBMISSION_DUE_DATE is null then 'n/a'
+          end STATUS,
+          CASE WHEN SUBMISSION_DATE <= SUBMISSION_DUE_DATE then '#2DE610' --green
+          WHEN SUBMISSION_DATE > SUBMISSION_DUE_DATE then 'red'
+          WHEN SUBMISSION_DATE is null or SUBMISSION_DUE_DATE is null then '#c2c2c2' --grey
+          end CHART_COLOR
+          from
+          (select 
+          limp_m.master_id as LIMP_ID,
+          limp_m.master_title LIMP_NAME,
+          limp_m.revision LIMP_REVISION,
+          armm_m.master_id armm_master_id,
+          armm_m.master_title armm_master_title,
+          armm_c.CHILD_DATE_6 SUBMISSION_DUE_DATE,
+          limp_c5811.CHILD_DATE_2 as SUBMISSION_DATE
+          from gom_process_master limp_m
+          ,gom_process_child limp_c5811 
+          ,(select 
+          armm_m.master_id,
+          armm_m.revision,
+          armm_m.master_title,
+          lr_limp_armm.linked_master_id
+          from
+          gom_process_master_linked_records lr_limp_armm
+          ,gom_process_master armm_m 
+          where
+          lr_limp_armm.master_id = armm_m.master_id
+          and lr_limp_armm.revision = armm_m.revision
+          and armm_m.current_revision = 1
+          and nvl(armm_m.master_deactivated, 0) = 0
+          and armm_m.master_wf_id = 182 --armm_wf_id
+          ) armm_m
+          ,gom_process_child armm_c
+          where limp_m.master_wf_id = 2528 --limp_wf_id
+          and nvl(limp_m.master_deactivated,0)=0
+          and limp_m.current_revision = 1
+          and limp_m.master_id = limp_c5811.child_id (+)
+          and limp_m.revision = limp_c5811.child_revision (+)
+          and limp_c5811.page_id (+) = 5811
+          and limp_m.master_id = armm_m.linked_master_id(+)
+          and armm_m.master_id = armm_c.child_id(+)
+          and armm_m.revision = armm_c.child_revision(+)
+          and armm_c.page_id(+) = 5810
+          ) all_data
+          where
+          /*revision 1 completed*/
+          exists(select 1 from GOM_WF_TASK_INSTANCE where WF_TASK_PROCESSRECORDID = LIMP_ID and PROCESS_RECORD_REVISION = 1 and WF_TASK_INSTANCE_WFCOMPLETE = 1)
+          /*Date Filter - submission due date*/
+          and SUBMISSION_DUE_DATE >= :P5828_PERIOD_START
+          and SUBMISSION_DUE_DATE <= :P5828_PERIOD_END
+          /*Territory Filter*/
+          and (exists(select 1 from GOM_PROCESS_MASTER_X_TERRITORY gxt, 
+          (SELECT COLUMN_VALUE TID FROM TABLE(apex_string.split(:P5828_TERRITORIES,':'))) SEL_TERR 
+          where gxt.gxt_master_id = LIMP_ID and gxt.gxt_revision = LIMP_REVISION
+          and SEL_TERR.TID = gxt.gxt_territory_id) or :P5828_TERRITORIES is null)
+          /*EDR Exclusion*/
+          and (not exists(select 1 from gom_process_child c where c.child_id = LIMP_ID and c.child_revision = LIMP_REVISION and c.page_id = 5811 and CHILD_CHAR255_6 is NOT NULL) or nvl(:P5828_EXCL_EDR,0)=0)
+          /*Products Filter*/
+          and (:P5828_PRODUCT_FAMILY in (
+          select 
+          m_fam.master_id
+          from 
+          gom_process_master_linked_records lr_limp_armm,
+          gom_process_master m_armm,
+          gom_process_master_linked_records lr_armm_risk,
+          gom_process_master m_risk,
+          gom_process_master_linked_records lr_risk_fam,
+          gom_process_master m_fam
+          where lr_limp_armm.linked_master_id = LIMP_ID
+          and lr_limp_armm.master_id = m_armm.master_id
+          and lr_limp_armm.revision = m_armm.revision
+          and m_armm.current_revision = 1
+          and nvl(m_armm.master_deactivated, 0) = 0
+          and m_armm.master_wf_id = 182--armm_wf_id
+          and m_armm.master_id = lr_armm_risk.linked_master_id
+          and lr_armm_risk.master_id = m_risk.master_id
+          and lr_armm_risk.revision = m_risk.revision
+          and m_risk.current_revision = 1
+          and nvl(m_risk.master_deactivated, 0) = 0
+          and m_risk.master_wf_id = 281--risk_wf_id
+          and m_risk.master_id = lr_risk_fam.linked_master_id
+          and lr_risk_fam.master_id = m_fam.master_id
+          and lr_risk_fam.revision = m_fam.revision
+          and m_fam.current_revision = 1
+          and nvl(m_fam.master_deactivated, 0) = 0
+          and m_fam.master_wf_id = 841--am_wf_id
+          )
+          or
+          :P5828_PRODUCT_FAMILY is null)
+          group by CASE WHEN SUBMISSION_DATE <= SUBMISSION_DUE_DATE then 'in time'
+          WHEN SUBMISSION_DATE > SUBMISSION_DUE_DATE then 'late'
+          WHEN SUBMISSION_DATE is null or SUBMISSION_DUE_DATE is null then 'n/a'
+          end,
+          CASE WHEN SUBMISSION_DATE <= SUBMISSION_DUE_DATE then '#2DE610'
+          WHEN SUBMISSION_DATE > SUBMISSION_DUE_DATE then 'red'
+          WHEN SUBMISSION_DATE is null or SUBMISSION_DUE_DATE is null then '#c2c2c2'
+          end 
+
+      column-mapping: 
+        label: STATUS
+        value: COUNT(LIMP_ID)
+
+      appearance: 
+        color: '&CHART_COLOR.'
+
+      label: 
+        show: true
+        position: Outside Slice
+        display-as: Label - Percentage ( Value )
+
+- # ====== Region: aRMM Submission =============================
+  id: 230889574835147354
+  identification: 
+    name: aRMM Submission
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Charts # 230888341719147342
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: aRMM Start ==================================
+  id: 230890424532147363
+  identification: 
+    name: aRMM Start
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Charts # 230888341719147342
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Number and Percentage of aRMM started as comm
+  id: 230890538396147364
+  identification: 
+    name: Number and Percentage of aRMM started as committed
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 30
+    parent-region: aRMM Start # 230890424532147363
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 79168334768835244
+    chart: 
+      type: Donut
+
+    title: 
+      title: Number and Percentage of aRMM started as committed
+
+    layout: 
+      height: 400
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: true
+
+    settings: 
+      pie-selection-effect: Highlight
+
+    value: 
+      pie-chart-other-threshold: 0
+      format: Decimal
+      decimal-places: 0
+      format-scaling: None
+
+    animation: 
+      on-display: Automatic
+      on-data-change: Automatic
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: Rescale
+
+    series: 
+    - # ====== Series: Number and Percentage of aRMM started as comm
+      id: 79168880973835244
+      identification: 
+        name: Number and Percentage of aRMM started as committed
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          select count(LIMP_ID),
+          CASE WHEN ACTUAL_START_DATE <= PLANNED_START_DATE then 'in time'
+          WHEN ACTUAL_START_DATE > PLANNED_START_DATE then 'late'
+          WHEN ACTUAL_START_DATE is null or PLANNED_START_DATE is null then 'n/a'
+          end STATUS,
+          CASE WHEN ACTUAL_START_DATE <= PLANNED_START_DATE then '#2DE610' --green
+          WHEN ACTUAL_START_DATE > PLANNED_START_DATE then 'red'
+          WHEN ACTUAL_START_DATE is null or PLANNED_START_DATE is null then '#c2c2c2' --grey
+          end CHART_COLOR
+          from
+          (select 
+          limp_m.master_id as LIMP_ID,
+          limp_m.master_title LIMP_NAME,
+          limp_m.revision LIMP_REVISION,
+          limp_c5811.CHILD_DATE_4 PLANNED_START_DATE,
+          limp_c5811.CHILD_DATE_5 as ACTUAL_START_DATE
+          from gom_process_master limp_m
+          ,gom_process_child limp_c5811 
+          where limp_m.master_wf_id = 2528 --limp_wf_id
+          and nvl(limp_m.master_deactivated,0)=0
+          and limp_m.current_revision = 1
+          and limp_m.master_id = limp_c5811.child_id (+)
+          and limp_m.revision = limp_c5811.child_revision (+)
+          and limp_c5811.page_id (+) = 5811
+          ) all_data
+          where
+          /*Date Filter - planned start date*/
+          PLANNED_START_DATE >= :P5828_PERIOD_START
+          and PLANNED_START_DATE <= :P5828_PERIOD_END
+          /*Territory Filter*/
+          and (exists(select 1 from GOM_PROCESS_MASTER_X_TERRITORY gxt, 
+          (SELECT COLUMN_VALUE TID FROM TABLE(apex_string.split(:P5828_TERRITORIES,':'))) SEL_TERR 
+          where gxt.gxt_master_id = LIMP_ID and gxt.gxt_revision = LIMP_REVISION
+          and SEL_TERR.TID = gxt.gxt_territory_id) or :P5828_TERRITORIES is null)
+          /*EDR Exclusion*/
+          and (not exists(select 1 from gom_process_child c where c.child_id = LIMP_ID and c.child_revision = LIMP_REVISION and c.page_id = 5811 and CHILD_CHAR255_6 is NOT NULL) or nvl(:P5828_EXCL_EDR,0)=0)
+          /*Products Filter*/
+          and (:P5828_PRODUCT_FAMILY in (
+          select 
+          m_fam.master_id
+          from 
+          gom_process_master_linked_records lr_limp_armm,
+          gom_process_master m_armm,
+          gom_process_master_linked_records lr_armm_risk,
+          gom_process_master m_risk,
+          gom_process_master_linked_records lr_risk_fam,
+          gom_process_master m_fam
+          where lr_limp_armm.linked_master_id = LIMP_ID
+          and lr_limp_armm.master_id = m_armm.master_id
+          and lr_limp_armm.revision = m_armm.revision
+          and m_armm.current_revision = 1
+          and nvl(m_armm.master_deactivated, 0) = 0
+          and m_armm.master_wf_id = 182--armm_wf_id
+          and m_armm.master_id = lr_armm_risk.linked_master_id
+          and lr_armm_risk.master_id = m_risk.master_id
+          and lr_armm_risk.revision = m_risk.revision
+          and m_risk.current_revision = 1
+          and nvl(m_risk.master_deactivated, 0) = 0
+          and m_risk.master_wf_id = 281--risk_wf_id
+          and m_risk.master_id = lr_risk_fam.linked_master_id
+          and lr_risk_fam.master_id = m_fam.master_id
+          and lr_risk_fam.revision = m_fam.revision
+          and m_fam.current_revision = 1
+          and nvl(m_fam.master_deactivated, 0) = 0
+          and m_fam.master_wf_id = 841--am_wf_id
+          )
+          or
+          :P5828_PRODUCT_FAMILY is null)
+          group by CASE WHEN ACTUAL_START_DATE <= PLANNED_START_DATE then 'in time'
+          WHEN ACTUAL_START_DATE > PLANNED_START_DATE then 'late'
+          WHEN ACTUAL_START_DATE is null or PLANNED_START_DATE is null then 'n/a'
+          end,
+          CASE WHEN ACTUAL_START_DATE <= PLANNED_START_DATE then '#2DE610'
+          WHEN ACTUAL_START_DATE > PLANNED_START_DATE then 'red'
+          WHEN ACTUAL_START_DATE is null or PLANNED_START_DATE is null then '#c2c2c2'
+          end 
+
+      column-mapping: 
+        label: STATUS
+        value: COUNT(LIMP_ID)
+
+      appearance: 
+        color: '&CHART_COLOR.'
+
+      label: 
+        show: true
+        position: Outside Slice
+        display-as: Label - Percentage ( Value )
+
+- # ====== Region: Details aRMM Start ==========================
+  id: 230890861838147367
+  identification: 
+    name: Details aRMM Start
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select LIMP_ID,
+      LIMP_NAME,
+      PLANNED_START_DATE,
+      ACTUAL_START_DATE,
+      CASE WHEN ACTUAL_START_DATE <= PLANNED_START_DATE then 'in time'
+      WHEN ACTUAL_START_DATE > PLANNED_START_DATE then 'late'
+      WHEN ACTUAL_START_DATE is null or PLANNED_START_DATE is null then 'n/a'
+      end STATUS
+      from
+      (select 
+      limp_m.master_id as LIMP_ID,
+      limp_m.master_title LIMP_NAME,
+      limp_m.revision LIMP_REVISION,
+      limp_c5811.CHILD_DATE_4 PLANNED_START_DATE,
+      limp_c5811.CHILD_DATE_5 as ACTUAL_START_DATE
+      from gom_process_master limp_m
+      ,gom_process_child limp_c5811 
+      where limp_m.master_wf_id = 2528 --limp_wf_id
+      and nvl(limp_m.master_deactivated,0)=0
+      and limp_m.current_revision = 1
+      and limp_m.master_id = limp_c5811.child_id (+)
+      and limp_m.revision = limp_c5811.child_revision (+)
+      and limp_c5811.page_id (+) = 5811
+      ) all_data
+      where
+      /*Date Filter - planned start date*/
+      PLANNED_START_DATE >= :P5828_PERIOD_START
+      and PLANNED_START_DATE <= :P5828_PERIOD_END
+      /*Territory Filter*/
+      and (exists(select 1 from GOM_PROCESS_MASTER_X_TERRITORY gxt, 
+      (SELECT COLUMN_VALUE TID FROM TABLE(apex_string.split(:P5828_TERRITORIES,':'))) SEL_TERR 
+      where gxt.gxt_master_id = LIMP_ID and gxt.gxt_revision = LIMP_REVISION
+      and SEL_TERR.TID = gxt.gxt_territory_id) or :P5828_TERRITORIES is null)
+      /*EDR Exclusion*/
+      and (not exists(select 1 from gom_process_child c where c.child_id = LIMP_ID and c.child_revision = LIMP_REVISION and c.page_id = 5811 and CHILD_CHAR255_6 is NOT NULL) or nvl(:P5828_EXCL_EDR,0)=0)
+      /*Products Filter*/
+      and (:P5828_PRODUCT_FAMILY in (
+      select 
+      m_fam.master_id
+      from 
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk,
+      gom_process_master_linked_records lr_risk_fam,
+      gom_process_master m_fam
+      where lr_limp_armm.linked_master_id = LIMP_ID
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and m_risk.master_id = lr_risk_fam.linked_master_id
+      and lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      )
+      or
+      :P5828_PRODUCT_FAMILY is null)
+
+  layout: 
+    sequence: 50
+    parent-region: aRMM Start # 230890424532147363
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 230890931624147368
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 231217346811251004
+      identification: 
+        name: Primary Report
+        alias: 753928
+
+    columns: 
+    - # ====== Column: LIMP_ID =====================================
+      id: 79169782669835246
+      identification: 
+        column-name: LIMP_ID
+        type: Plain Text
+
+      heading: 
+        heading: Limp Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_NAME ===================================
+      id: 79170132930835247
+      identification: 
+        column-name: LIMP_NAME
+        type: Link
+
+      heading: 
+        heading: LIMP Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#LIMP_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#LIMP_ID#'
+
+        link-text: '#LIMP_NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STATUS ======================================
+      id: 79170560994835247
+      identification: 
+        column-name: STATUS
+        type: Plain Text
+
+      heading: 
+        heading: Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PLANNED_START_DATE ==========================
+      id: 79170949060835247
+      identification: 
+        column-name: PLANNED_START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Planned Start Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ACTUAL_START_DATE ===========================
+      id: 79171379824835248
+      identification: 
+        column-name: ACTUAL_START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Actual Start Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Details aRMM Start
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: aRMM Goals ==================================
+  id: 230892045915147379
+  identification: 
+    name: aRMM Goals
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Charts # 230888341719147342
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Number and Percentage of aRMM goals achieved 
+  id: 230892116161147380
+  identification: 
+    name: Number and Percentage of aRMM goals achieved
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 40
+    parent-region: aRMM Goals # 230892045915147379
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 79172603716835250
+    chart: 
+      type: Donut
+
+    title: 
+      title: Number and Percentage of aRMM goals achieved
+
+    layout: 
+      height: 400
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: true
+
+    settings: 
+      pie-selection-effect: Highlight
+
+    value: 
+      pie-chart-other-threshold: 0
+      format: Decimal
+      decimal-places: 0
+      format-scaling: None
+
+    animation: 
+      on-display: Automatic
+      on-data-change: Automatic
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: Rescale
+
+    series: 
+    - # ====== Series: Number and Percentage of aRMM goals achieved 
+      id: 79173157714835250
+      identification: 
+        name: Number and Percentage of aRMM goals achieved
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          select count(unique_id),
+          STATUS,
+          CHART_COLOR
+          from(
+          select (limp_main.LIMP_ID||'#'||limp_main.LIMP_REVISION||'#'||limp_goals.GOAL_ID) unique_id,
+          CASE WHEN limp_goals.ACHIEVE_LAST_Q = 'Yes' then 'achieved' --green
+          ELSE 'not achieved'
+          end STATUS,
+          CASE WHEN limp_goals.ACHIEVE_LAST_Q = 'Yes' then '#2DE610' --green
+          ELSE 'red'
+          end CHART_COLOR
+          from
+          (select 
+          limp_m.master_id as LIMP_ID,
+          limp_m.master_title LIMP_NAME,
+          limp_m.revision LIMP_REVISION
+          from gom_process_master limp_m
+          where limp_m.master_wf_id = 2528 --limp_wf_id
+          and nvl(limp_m.master_deactivated,0)=0
+          ) limp_main
+          join (select c_5811.child_id,c_5811.child_revision, 
+          1 GOAL_ID, 
+          c_5811.CHILD_CHAR255_11 GOAL_TITLE,
+          decode(c_5811.CHILD_NUM_11,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+          c_5811.CHILD_NUM_12 GOAL_TARGET_NO,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_13) GOAL_TARGET_ITEM,
+          c_5811.CHILD_DATE_6 GOAL_PLANNED_DATE,
+          decode(c_5812.CHILD_NUM_1,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+          c_5812.CHILD_CHAR255_1 COMMENT_LAST_Q,
+          decode(c_5812.CHILD_NUM_3,1,'Yes',0,'No') CONT_MONITOR
+          from gom_process_child c_5811, gom_process_child c_5812
+          where
+          c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+          and c_5811.page_id = 5811
+          and c_5811.child_num_10 >= 1
+          and (c_5812.CHILD_NUM_3 = 1 or 
+          nvl(c_5812.CHILD_NUM_3,0) = 0 and
+          not exists(select 1 from gom_process_child where 
+          child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+          and CHILD_NUM_3 = 0))
+          union all
+          select c_5811.child_id,c_5811.child_revision, 
+          2 GOAL_ID, 
+          c_5811.CHILD_CHAR255_14 GOAL_TITLE,
+          decode(c_5811.CHILD_NUM_14,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+          c_5811.CHILD_NUM_15 GOAL_TARGET_NO,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_16) GOAL_TARGET_ITEM,
+          c_5811.CHILD_DATE_7 GOAL_PLANNED_DATE,
+          decode(c_5812.CHILD_NUM_4,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+          c_5812.CHILD_CHAR255_2 COMMENT_LAST_Q,
+          decode(c_5812.CHILD_NUM_6,1,'Yes',0,'No') CONT_MONITOR
+          from gom_process_child c_5811, gom_process_child c_5812
+          where
+          c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+          and c_5811.page_id = 5811
+          and c_5811.child_num_10 >= 2
+          and (c_5812.CHILD_NUM_6 = 1 or 
+          nvl(c_5812.CHILD_NUM_6,0) = 0 and
+          not exists(select 1 from gom_process_child where 
+          child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+          and CHILD_NUM_6 = 0))
+          union all
+          select c_5811.child_id,c_5811.child_revision, 
+          3 GOAL_ID, 
+          c_5811.CHILD_CHAR255_17 GOAL_TITLE,
+          decode(c_5811.CHILD_NUM_17,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+          c_5811.CHILD_NUM_18 GOAL_TARGET_NO,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_19) GOAL_TARGET_ITEM,
+          c_5811.CHILD_DATE_8 GOAL_PLANNED_DATE,
+          decode(c_5812.CHILD_NUM_7,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+          c_5812.CHILD_CHAR255_3 COMMENT_LAST_Q,
+          decode(c_5812.CHILD_NUM_9,1,'Yes',0,'No') CONT_MONITOR
+          from gom_process_child c_5811, gom_process_child c_5812
+          where
+          c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+          and c_5811.page_id = 5811
+          and c_5811.child_num_10 >= 3
+          and (c_5812.CHILD_NUM_9 = 1 or 
+          nvl(c_5812.CHILD_NUM_9,0) = 0 and
+          not exists(select 1 from gom_process_child where 
+          child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+          and CHILD_NUM_9 = 0))
+          union all
+          select c_5811.child_id,c_5811.child_revision, 
+          4 GOAL_ID, 
+          c_5811.CHILD_CHAR255_20 GOAL_TITLE,
+          decode(c_5811.CHILD_NUM_20,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+          c_5811.CHILD_NUM_21 GOAL_TARGET_NO,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_22) GOAL_TARGET_ITEM,
+          c_5811.CHILD_DATE_9 GOAL_PLANNED_DATE,
+          decode(c_5812.CHILD_NUM_10,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+          c_5812.CHILD_CHAR255_4 COMMENT_LAST_Q,
+          decode(c_5812.CHILD_NUM_12,1,'Yes',0,'No') CONT_MONITOR
+          from gom_process_child c_5811, gom_process_child c_5812
+          where
+          c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+          and c_5811.page_id = 5811
+          and c_5811.child_num_10 >= 4
+          and (c_5812.CHILD_NUM_12 = 1 or 
+          nvl(c_5812.CHILD_NUM_12,0) = 0 and
+          not exists(select 1 from gom_process_child where 
+          child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+          and CHILD_NUM_12 = 0))
+          union all
+          select c_5811.child_id,c_5811.child_revision, 
+          5 GOAL_ID, 
+          c_5811.CHILD_CHAR255_23 GOAL_TITLE,
+          decode(c_5811.CHILD_NUM_23,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+          c_5811.CHILD_NUM_24 GOAL_TARGET_NO,
+          (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_25) GOAL_TARGET_ITEM,
+          c_5811.CHILD_DATE_10 GOAL_PLANNED_DATE,
+          decode(c_5812.CHILD_NUM_13,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+          c_5812.CHILD_CHAR255_5 COMMENT_LAST_Q,
+          decode(c_5812.CHILD_NUM_15,1,'Yes',0,'No') CONT_MONITOR
+          from gom_process_child c_5811, gom_process_child c_5812
+          where
+          c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+          and c_5811.page_id = 5811
+          and c_5811.child_num_10 >= 5
+          and (c_5812.CHILD_NUM_15 = 1 or 
+          nvl(c_5812.CHILD_NUM_15,0) = 0 and
+          not exists(select 1 from gom_process_child where 
+          child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+          and CHILD_NUM_15 = 0))
+          ) limp_goals on limp_main.LIMP_ID = limp_goals.child_id and limp_main.LIMP_REVISION = limp_goals.child_revision
+          where
+          /*Date Filter - all revisions initiation date*/
+          exists(select 1 from (select trunc(min(WF_TASK_INSTANCE_CREATETIME)) WF_TASK_INSTANCE_CREATETIME from GOM_WF_TASK_INSTANCE 
+          where WF_TASK_PROCESSRECORDID = limp_main.LIMP_ID 
+          and PROCESS_RECORD_REVISION = limp_main.LIMP_REVISION
+          and WF_TASK_INSTANCE_TASKID = (select WF_TASK_ID from GOM_WF_TASKS where WF_ID = 2528 and WF_TASK_NAME = 'Execution and Monitoring')
+          ) gwti 
+          where
+          gwti.WF_TASK_INSTANCE_CREATETIME >= :P5828_PERIOD_START
+          and gwti.WF_TASK_INSTANCE_CREATETIME <= :P5828_PERIOD_END
+          )
+          /*
+          exists(select 1 from GOM_WF_TASK_INSTANCE where WF_TASK_PROCESSRECORDID = limp_main.LIMP_ID 
+          and PROCESS_RECORD_REVISION = limp_main.LIMP_REVISION
+          and WF_TASK_INSTANCE_TASKID = (select WF_TASK_ID from GOM_WF_TASKS where WF_ID = 2528 and WF_TASK_NAME = 'Execution and Monitoring')
+          and trunc(WF_TASK_INSTANCE_CREATETIME) >= :P5828_PERIOD_START
+          and trunc(WF_TASK_INSTANCE_CREATETIME) <= :P5828_PERIOD_END
+          )*/
+          /*Territory Filter*/
+          and (exists(select 1 from GOM_PROCESS_MASTER_X_TERRITORY gxt, 
+          (SELECT COLUMN_VALUE TID FROM TABLE(apex_string.split(:P5828_TERRITORIES,':'))) SEL_TERR 
+          where gxt.gxt_master_id = limp_main.LIMP_ID and gxt.gxt_revision = limp_main.LIMP_REVISION
+          and SEL_TERR.TID = gxt.gxt_territory_id) or :P5828_TERRITORIES is null)
+          /*EDR Exclusion*/
+          and (not exists(select 1 from gom_process_child c where c.child_id = LIMP_ID and c.child_revision = LIMP_REVISION and c.page_id = 5811 and CHILD_CHAR255_6 is NOT NULL) or nvl(:P5828_EXCL_EDR,0)=0)
+          /*Products Filter*/
+          and (:P5828_PRODUCT_FAMILY in (
+          select 
+          m_fam.master_id
+          from 
+          gom_process_master_linked_records lr_limp_armm,
+          gom_process_master m_armm,
+          gom_process_master_linked_records lr_armm_risk,
+          gom_process_master m_risk,
+          gom_process_master_linked_records lr_risk_fam,
+          gom_process_master m_fam
+          where lr_limp_armm.linked_master_id = limp_main.LIMP_ID
+          and lr_limp_armm.master_id = m_armm.master_id
+          and lr_limp_armm.revision = m_armm.revision
+          and m_armm.current_revision = 1
+          and nvl(m_armm.master_deactivated, 0) = 0
+          and m_armm.master_wf_id = 182--armm_wf_id
+          and m_armm.master_id = lr_armm_risk.linked_master_id
+          and lr_armm_risk.master_id = m_risk.master_id
+          and lr_armm_risk.revision = m_risk.revision
+          and m_risk.current_revision = 1
+          and nvl(m_risk.master_deactivated, 0) = 0
+          and m_risk.master_wf_id = 281--risk_wf_id
+          and m_risk.master_id = lr_risk_fam.linked_master_id
+          and lr_risk_fam.master_id = m_fam.master_id
+          and lr_risk_fam.revision = m_fam.revision
+          and m_fam.current_revision = 1
+          and nvl(m_fam.master_deactivated, 0) = 0
+          and m_fam.master_wf_id = 841--am_wf_id
+          )
+          or
+          :P5828_PRODUCT_FAMILY is null))
+          group by 
+          STATUS,
+          CHART_COLOR
+
+      column-mapping: 
+        label: STATUS
+        value: COUNT(UNIQUE_ID)
+
+      appearance: 
+        color: '&CHART_COLOR.'
+
+      label: 
+        show: true
+        position: Outside Slice
+        display-as: Label - Percentage ( Value )
+
+- # ====== Region: Details aRMM Goals ==========================
+  id: 230892455189147383
+  identification: 
+    name: Details aRMM Goals
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select limp_main.LIMP_ID,
+      limp_main.LIMP_REVISION,
+      limp_main.LIMP_NAME,
+      limp_goals.GOAL_ID,
+      limp_goals.GOAL_TARGET_NO,
+      limp_goals.GOAL_TARGET_ITEM,
+      limp_goals.GOAL_PLANNED_DATE,
+      limp_goals.ACHIEVE_LAST_Q,
+      limp_goals.COMMENT_LAST_Q,
+      limp_goals.CONT_MONITOR,
+      (select trunc(min(WF_TASK_INSTANCE_CREATETIME)) WF_TASK_INSTANCE_CREATETIME from GOM_WF_TASK_INSTANCE 
+      where WF_TASK_PROCESSRECORDID = limp_main.LIMP_ID 
+      and PROCESS_RECORD_REVISION = limp_main.LIMP_REVISION
+      and WF_TASK_INSTANCE_TASKID = (select WF_TASK_ID from GOM_WF_TASKS where WF_ID = 2528 and WF_TASK_NAME = 'Execution and Monitoring')) limp_revision_completed
+      from
+      (select 
+      limp_m.master_id as LIMP_ID,
+      limp_m.master_title LIMP_NAME,
+      limp_m.revision LIMP_REVISION
+      from gom_process_master limp_m
+      where limp_m.master_wf_id = 2528 --limp_wf_id
+      and nvl(limp_m.master_deactivated,0)=0
+      ) limp_main
+      join (select c_5811.child_id,c_5811.child_revision, 
+      1 GOAL_ID, 
+      c_5811.CHILD_CHAR255_11 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_11,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_12 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_13) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_6 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_1,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      c_5812.CHILD_CHAR255_1 COMMENT_LAST_Q,
+      decode(c_5812.CHILD_NUM_3,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 1
+      and (c_5812.CHILD_NUM_3 = 1 or 
+      nvl(c_5812.CHILD_NUM_3,0) = 0 and
+      not exists(select 1 from gom_process_child where 
+      child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+      and CHILD_NUM_3 = 0))
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      2 GOAL_ID, 
+      c_5811.CHILD_CHAR255_14 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_14,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_15 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_16) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_7 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_4,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      c_5812.CHILD_CHAR255_2 COMMENT_LAST_Q,
+      decode(c_5812.CHILD_NUM_6,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 2
+      and (c_5812.CHILD_NUM_6 = 1 or 
+      nvl(c_5812.CHILD_NUM_6,0) = 0 and
+      not exists(select 1 from gom_process_child where 
+      child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+      and CHILD_NUM_6 = 0))
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      3 GOAL_ID, 
+      c_5811.CHILD_CHAR255_17 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_17,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_18 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_19) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_8 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_7,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      c_5812.CHILD_CHAR255_3 COMMENT_LAST_Q,
+      decode(c_5812.CHILD_NUM_9,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 3
+      and (c_5812.CHILD_NUM_9 = 1 or 
+      nvl(c_5812.CHILD_NUM_9,0) = 0 and
+      not exists(select 1 from gom_process_child where 
+      child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+      and CHILD_NUM_9 = 0))
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      4 GOAL_ID, 
+      c_5811.CHILD_CHAR255_20 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_20,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_21 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_22) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_9 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_10,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      c_5812.CHILD_CHAR255_4 COMMENT_LAST_Q,
+      decode(c_5812.CHILD_NUM_12,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 4
+      and (c_5812.CHILD_NUM_12 = 1 or 
+      nvl(c_5812.CHILD_NUM_12,0) = 0 and
+      not exists(select 1 from gom_process_child where 
+      child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+      and CHILD_NUM_12 = 0))
+      union all
+      select c_5811.child_id,c_5811.child_revision, 
+      5 GOAL_ID, 
+      c_5811.CHILD_CHAR255_23 GOAL_TITLE,
+      decode(c_5811.CHILD_NUM_23,1,'Quantitative',2,'Qualitative') GOAL_TYPE,
+      c_5811.CHILD_NUM_24 GOAL_TARGET_NO,
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102663 and LV_NUMVAL1 = c_5811.CHILD_NUM_25) GOAL_TARGET_ITEM,
+      c_5811.CHILD_DATE_10 GOAL_PLANNED_DATE,
+      decode(c_5812.CHILD_NUM_13,1,'Yes',0,'No') ACHIEVE_LAST_Q,
+      c_5812.CHILD_CHAR255_5 COMMENT_LAST_Q,
+      decode(c_5812.CHILD_NUM_15,1,'Yes',0,'No') CONT_MONITOR
+      from gom_process_child c_5811, gom_process_child c_5812
+      where
+      c_5811.child_id = c_5812.child_id(+) and c_5811.child_revision = c_5812.child_revision(+) and c_5812.page_id(+) = 5812
+      and c_5811.page_id = 5811
+      and c_5811.child_num_10 >= 5
+      and (c_5812.CHILD_NUM_15 = 1 or 
+      nvl(c_5812.CHILD_NUM_15,0) = 0 and
+      not exists(select 1 from gom_process_child where 
+      child_id = c_5812.child_id and child_revision < c_5812.child_revision and page_id = 5812
+      and CHILD_NUM_15 = 0))
+      ) limp_goals on limp_main.LIMP_ID = limp_goals.child_id and limp_main.LIMP_REVISION = limp_goals.child_revision
+      where
+      /*Date Filter - all revisions initiation date*/
+      exists(select 1 from (select trunc(min(WF_TASK_INSTANCE_CREATETIME)) WF_TASK_INSTANCE_CREATETIME from GOM_WF_TASK_INSTANCE 
+      where WF_TASK_PROCESSRECORDID = limp_main.LIMP_ID 
+      and PROCESS_RECORD_REVISION = limp_main.LIMP_REVISION
+      and WF_TASK_INSTANCE_TASKID = (select WF_TASK_ID from GOM_WF_TASKS where WF_ID = 2528 and WF_TASK_NAME = 'Execution and Monitoring')
+      ) gwti 
+      where
+      gwti.WF_TASK_INSTANCE_CREATETIME >= :P5828_PERIOD_START
+      and gwti.WF_TASK_INSTANCE_CREATETIME <= :P5828_PERIOD_END
+      )
+      /*
+      exists(select 1 from GOM_WF_TASK_INSTANCE where WF_TASK_PROCESSRECORDID = limp_main.LIMP_ID 
+      and PROCESS_RECORD_REVISION = limp_main.LIMP_REVISION
+      and WF_TASK_INSTANCE_TASKID = (select WF_TASK_ID from GOM_WF_TASKS where WF_ID = 2528 and WF_TASK_NAME = 'Execution and Monitoring')
+      and trunc(WF_TASK_INSTANCE_CREATETIME) >= :P5828_PERIOD_START
+      and trunc(WF_TASK_INSTANCE_CREATETIME) <= :P5828_PERIOD_END
+      )*/
+      /*Territory Filter*/
+      and (exists(select 1 from GOM_PROCESS_MASTER_X_TERRITORY gxt, 
+      (SELECT COLUMN_VALUE TID FROM TABLE(apex_string.split(:P5828_TERRITORIES,':'))) SEL_TERR 
+      where gxt.gxt_master_id = limp_main.LIMP_ID and gxt.gxt_revision = limp_main.LIMP_REVISION
+      and SEL_TERR.TID = gxt.gxt_territory_id) or :P5828_TERRITORIES is null)
+      /*EDR Exclusion*/
+      and (not exists(select 1 from gom_process_child c where c.child_id = LIMP_ID and c.child_revision = LIMP_REVISION and c.page_id = 5811 and CHILD_CHAR255_6 is NOT NULL) or nvl(:P5828_EXCL_EDR,0)=0)
+      /*Products Filter*/
+      and (:P5828_PRODUCT_FAMILY in (
+      select 
+      m_fam.master_id
+      from 
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk,
+      gom_process_master_linked_records lr_risk_fam,
+      gom_process_master m_fam
+      where lr_limp_armm.linked_master_id = limp_main.LIMP_ID
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and m_risk.master_id = lr_risk_fam.linked_master_id
+      and lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      )
+      or
+      :P5828_PRODUCT_FAMILY is null)
+      order by 1,2,3,4
+
+  layout: 
+    sequence: 60
+    parent-region: aRMM Goals # 230892045915147379
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 230892603375147384
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 231244133906685214
+      identification: 
+        name: Primary Report
+        alias: 754196
+
+    columns: 
+    - # ====== Column: LIMP_ID =====================================
+      id: 79174034837835253
+      identification: 
+        column-name: LIMP_ID
+        type: Plain Text
+
+      heading: 
+        heading: LIMP ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_NAME ===================================
+      id: 79174458530835253
+      identification: 
+        column-name: LIMP_NAME
+        type: Link
+
+      heading: 
+        heading: LIMP Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#LIMP_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#LIMP_ID#'
+
+        link-text: '#LIMP_NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_REVISION ===============================
+      id: 79174873749835253
+      identification: 
+        column-name: LIMP_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: LIMP Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_ID =====================================
+      id: 79175259955835254
+      identification: 
+        column-name: GOAL_ID
+        type: Plain Text
+
+      heading: 
+        heading: 'Goal #'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_TARGET_NO ==============================
+      id: 79175666911835254
+      identification: 
+        column-name: GOAL_TARGET_NO
+        type: Plain Text
+
+      heading: 
+        heading: Goal Target No
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_TARGET_ITEM ============================
+      id: 79176012789835254
+      identification: 
+        column-name: GOAL_TARGET_ITEM
+        type: Plain Text
+
+      heading: 
+        heading: Goal Target Item
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GOAL_PLANNED_DATE ===========================
+      id: 79176453522835255
+      identification: 
+        column-name: GOAL_PLANNED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Goal Planned Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ACHIEVE_LAST_Q ==============================
+      id: 79176837250835255
+      identification: 
+        column-name: ACHIEVE_LAST_Q
+        type: Plain Text
+
+      heading: 
+        heading: Achieve Last Quarter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMMENT_LAST_Q ==============================
+      id: 79177224323835256
+      identification: 
+        column-name: COMMENT_LAST_Q
+        type: Plain Text
+
+      heading: 
+        heading: Comment Last Quarter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONT_MONITOR ================================
+      id: 79177623775835256
+      identification: 
+        column-name: CONT_MONITOR
+        type: Plain Text
+
+      heading: 
+        heading: Continue Monitoring
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_REVISION_COMPLETED =====================
+      id: 79178082505835256
+      identification: 
+        column-name: LIMP_REVISION_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: LIMP Revision Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Details aRMM Goals
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Filters =====================================
+  id: 500422741986885388
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5828_REPORT_TITLE =======================
+  id: 79179007206835258
+  identification: 
+    name: P5828_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 40
+    region: Filters # 500422741986885388
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5828_SELECT_PERIOD ======================
+  id: 79179750797835259
+  identification: 
+    name: P5828_SELECT_PERIOD
+    type: Popup LOV
+
+  label: 
+    label: Select Period
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Date Selection # 226295838167232673
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select period a, period_id b
+      from(
+      select 'Custom' period, 0 period_id, 0sort_order from dual
+      union all
+      select LV_CHARVAL1 period, LV_NUMVAL1 period_id, LV_SORTORDER from gom_lv where lv_refid = 103028
+      )
+      order by sort_order, period_id
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 103032
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5828_PERIOD_START =======================
+  id: 79180139319835260
+  identification: 
+    name: P5828_PERIOD_START
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Period Start
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 20
+    region: Date Selection # 226295838167232673
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: |
+      declare
+      v_sql varchar2(255);
+      v_ret date;
+      begin
+          if nvl(:P5828_SELECT_PERIOD,0) = 0 then
+              v_ret := :P5828_PERIOD_START;
+          else
+              begin
+                  select LV_CHARVAL2 into v_sql from gom_lv where lv_refid = 103028 and LV_NUMVAL1 = :P5828_SELECT_PERIOD;
+                  EXECUTE IMMEDIATE v_sql INTO v_ret;
+              exception when others then v_ret := :P5828_PERIOD_START;
+              end;
+          end if;
+          return v_ret;
+      end;
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5828_PERIOD_END =========================
+  id: 79180592400835260
+  identification: 
+    name: P5828_PERIOD_END
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Period End
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 30
+    region: Date Selection # 226295838167232673
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: |
+      declare
+      v_sql varchar2(255);
+      v_ret date;
+      begin
+          if nvl(:P5828_SELECT_PERIOD,0) = 0 then
+              v_ret := :P5828_PERIOD_END;
+          else
+              begin
+                  select LV_CHARVAL3 into v_sql from gom_lv where lv_refid = 103028 and LV_NUMVAL1 = :P5828_SELECT_PERIOD;
+                  EXECUTE IMMEDIATE v_sql INTO v_ret;
+              exception when others then v_ret := :P5828_PERIOD_END;
+              end;
+          end if;
+          return v_ret;
+      end;
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5828_TERRITORIES ========================
+  id: 79181254240835261
+  identification: 
+    name: P5828_TERRITORIES
+    type: Popup LOV
+
+  label: 
+    label: Territiories
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 10
+    region: Products & Territories # 226295917246232674
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: TERRITORIES # 36757946854939215512
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5828_PRODUCT_FAMILY =====================
+  id: 79181692551835261
+  identification: 
+    name: P5828_PRODUCT_FAMILY
+    type: Popup LOV
+
+  label: 
+    label: Product Family
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Products & Territories # 226295917246232674
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select
+      m_fam.master_title a, m_fam.master_id b
+      from
+      gom_process_master m_fam 
+      where
+      m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      order by m_fam.master_title
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5828_EXCL_EDR ===========================
+  id: 79182095035835261
+  identification: 
+    name: P5828_EXCL_EDR
+    type: Checkbox
+
+  label: 
+    label: Exclude aRMMs for EDR products
+    alignment: Left
+
+  settings: 
+    use-defaults: false
+    checked-value: 1
+    unchecked-value: 0
+
+  layout: 
+    sequence: 40
+    region: Products & Territories # 226295917246232674
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 7
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: SEARCH ======================================
+  id: 79161565763835231
+  identification: 
+    button-name: SEARCH
+    label: Search
+
+  layout: 
+    sequence: 10
+    region: SEARCH # 226296315541232678
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-search
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: RESET =======================================
+  id: 79161925792835231
+  identification: 
+    button-name: RESET
+    label: Reset
+
+  layout: 
+    sequence: 20
+    region: SEARCH # 226296315541232678
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: SetPeriodStartEnd ===================
+  id: 79182873448835262
+  identification: 
+    name: SetPeriodStartEnd
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5828_SELECT_PERIOD
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 79183313950835262
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Function Body
+      pl/sql-function-body: |
+        declare
+        v_sql varchar2(255);
+        v_ret date;
+        begin
+            if nvl(:P5828_SELECT_PERIOD,0) = 0 then
+                v_ret := :P5828_PERIOD_START;
+            else
+                begin
+                    select LV_CHARVAL2 into v_sql from gom_lv where lv_refid = 103028 and LV_NUMVAL1 = :P5828_SELECT_PERIOD;
+                    EXECUTE IMMEDIATE v_sql INTO v_ret;
+                exception when others then v_ret := :P5828_PERIOD_START;
+                end;
+            end if;
+            return v_ret;
+        end;
+      items-to-submit: 
+      - P5828_SELECT_PERIOD
+      - P5828_PERIOD_START
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P5828_PERIOD_START
+
+    execution: 
+      sequence: 10
+      event: SetPeriodStartEnd # 79182873448835262
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Set Value ===================================
+    id: 79183809520835263
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Function Body
+      pl/sql-function-body: |
+        declare
+        v_sql varchar2(255);
+        v_ret date;
+        begin
+            if nvl(:P5828_SELECT_PERIOD,0) = 0 then
+                v_ret := :P5828_PERIOD_END;
+            else
+                begin
+                    select LV_CHARVAL3 into v_sql from gom_lv where lv_refid = 103028 and LV_NUMVAL1 = :P5828_SELECT_PERIOD;
+                    EXECUTE IMMEDIATE v_sql INTO v_ret;
+                exception when others then v_ret := :P5828_PERIOD_END;
+                end;
+            end if;
+            return v_ret;
+        end;
+      items-to-submit: 
+      - P5828_SELECT_PERIOD
+      - P5828_PERIOD_END
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P5828_PERIOD_END
+
+    execution: 
+      sequence: 20
+      event: SetPeriodStartEnd # 79182873448835262
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+processes: 
+- # ====== Process: ResetSearchFields ==========================
+  id: 79182437198835262
+  identification: 
+    name: ResetSearchFields
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on the Current Page
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: RESET # 79161925792835231
+

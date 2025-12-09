@@ -1,0 +1,2085 @@
+---
+# ====== Page: Allocation and User Details ===================
+id: 5023
+identification: 
+  name: Allocation and User Details
+  alias: ALLOCATION-AND-USER-DETAILS
+  title: Allocation and User Details
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: User Max. Auto-allocation ===================
+  id: 145227448600525697
+  identification: 
+    name: User Max. Auto-allocation
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      WITH ALLDATA AS
+      (
+          SELECT
+              u.user_fullname		AS "Auto-allocation User",
+              case when u.user_max_assign IS NULL THEN 0	
+              ELSE u.user_max_assign
+              END AS "Max Auto-allocation Amount",
+              v.total as "Total Team Allocation"
+          FROM    gom_users		u
+      
+          CROSS JOIN    (
+                          select sum(v.user_max_assign) as total from gom_users v 
+                          where v.USER_LOGIN_ID like('%MHRA%') and USER_ALLOWASSIGN = 1
+                          and
+                              (
+                                  :P5023_EXPERIENCE_LEVEL IS NULL OR
+                                  :P5023_EXPERIENCE_LEVEL = DECODE(v.user_level, 1, 'New Hire', 2, 'Transition', 3, 'Expert', 4, 'Reduced QC', '')
+                              )
+                          and
+                              (
+                                  :P5023_AUTO_ASSIGN IS NULL OR
+                                  :P5023_AUTO_ASSIGN = v.user_allowassign
+                              )
+      
+                      ) v 
+      
+          WHERE   U.USER_LOGIN_ID like('%MHRA%') 
+          AND
+              (
+                  :P5023_EXPERIENCE_LEVEL IS NULL OR
+                  :P5023_EXPERIENCE_LEVEL = DECODE(u.user_level, 1, 'New Hire', 2, 'Transition', 3, 'Expert', 4, 'Reduced QC', '')
+              )
+          AND
+              (
+                  :P5023_AUTO_ASSIGN IS NULL OR
+                  :P5023_AUTO_ASSIGN = u.user_allowassign
+              )
+      GROUP BY GROUPING SETS ((u.user_fullname, case when u.user_max_assign IS NULL THEN 0 ELSE u.user_max_assign END, v.total), ())
+      )
+      SELECT * FROM ALLDATA WHERE "Max Auto-allocation Amount" IS NOT NULL -- there are inconsistencies in data so this step is needed to match numbers with the 1st. table
+
+  layout: 
+    sequence: 400
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: CASES THAT SHOULD BE AUTOASSIGNED TO A USER
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5023_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 145227484803525698
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 148856519374195807
+      identification: 
+        name: Primary Report
+        alias: 879997
+
+    - # ====== Saved Report: Auto-Allocation by user alternative ===
+      id: 274201247322642297
+      identification: 
+        name: Auto-Allocation by user alternative
+        alias: 2133444
+
+    columns: 
+    - # ====== Column: Auto-allocation User ========================
+      id: 145227959884525702
+      identification: 
+        column-name: Auto-allocation User
+        type: Plain Text
+
+      heading: 
+        heading: Auto-allocation User
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Max Auto-allocation Amount ==================
+      id: 145228012003525703
+      identification: 
+        column-name: Max Auto-allocation Amount
+        type: Plain Text
+
+      heading: 
+        heading: Max Auto-allocation Amount
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Total Team Allocation =======================
+      id: 260585424035852594
+      identification: 
+        column-name: Total Team Allocation
+        type: Plain Text
+
+      heading: 
+        heading: Total Team Allocation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: User Max. Auto-allocation
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Auto-assignment rules =======================
+  id: 164964208238915276
+  identification: 
+    name: Auto-assignment rules
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1 AS "Parameter Name", LV_CHARVAL3 AS "Rule Key", LV_CHARVAL4 as "Rule Description", LV_CHARVAL2 as "Rule value" FROM GOM_LV WHERE LV_CHARVAL2 = '40'
+      
+
+  layout: 
+    sequence: 410
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: AUTO-ALLOCATION RULES
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5023_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 164964279910915277
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 165147498029207588
+      identification: 
+        name: Primary Report
+        alias: 1042907
+
+    columns: 
+    - # ====== Column: Parameter Name ==============================
+      id: 164964825799915282
+      identification: 
+        column-name: Parameter Name
+        type: Plain Text
+
+      heading: 
+        heading: Parameter Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Rule Key ====================================
+      id: 164964907474915283
+      identification: 
+        column-name: Rule Key
+        type: Plain Text
+
+      heading: 
+        heading: Rule Key
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Rule Description ============================
+      id: 164965040659915284
+      identification: 
+        column-name: Rule Description
+        type: Plain Text
+
+      heading: 
+        heading: Rule Description
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Rule value ==================================
+      id: 164965172246915285
+      identification: 
+        column-name: Rule value
+        type: Plain Text
+
+      heading: 
+        heading: Rule Value
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Auto-assignment rules
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: DAILY ALLOCATION PER USER (cases) ===========
+  id: 164965186138915286
+  identification: 
+    name: DAILY ALLOCATION PER USER (cases)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      WITH ALL_DATA AS 
+      (
+          SELECT "Auto-assignment date", USER_EMAIL, COUNT("Total allocated cases") AS "Total allocated cases"
+          FROM 
+          (
+              SELECT GU.USER_EMAIL, 
+                      --TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MM-YYYY'), 'DD-MM-YYYY') AS "Record creation date", 
+                      (
+                          SELECT  TO_DATE(TO_CHAR(UPDATE_TIME, 'DD-MON-YYYY'), 'DD-MON-YYYY')
+                          FROM    GOM_AUDIT_CHARS
+                          WHERE   GOM_AUDIT_CHARS_ID = (
+                              SELECT  MAX(GOM_AUDIT_CHARS_ID)
+                              FROM    GOM_AUDIT_CHARS
+                              WHERE   PROCESS_RECORD_ID = GPM.master_id
+                              AND     GPM.MASTER_USER_ID IS NOT NULL
+                              AND     FIELD_LABEL = 'Master Record User ID'
+                          )
+                          AND UPDATE_TIME IS NOT NULL
+                      ) "Auto-assignment date",
+                      GPM.MASTER_ID as "Total allocated cases",
+                      DECODE(gu.user_level, 1, 'New Hire', 2, 'Transition', 3, 'Expert', 4, 'Reduced QC', '') as "Experience level",
+                      gu.user_allowassign   
+                      /* GU.USER_LEVEL, GU.USER_ID,  
+                  NVL(GU.USER_MAX_ASSIGN, 40) AS "Max. number of tasks to assign"
+                  */ 
+              FROM gom_process_master GPM
+              join GOM_USERS GU
+              ON GPM.MASTER_USER_ID = GU.USER_EMAIL
+              WHERE     NVL (gpm.master_deactivated, 0) = 0
+              AND GPM.current_revision =1
+              AND GU.USER_ALLOWASSIGN  = 1
+      
+                  AND
+              (
+                  :P5023_AUTO_ASSIGN is null or gu.user_allowassign in ( 
+                      select regexp_substr(:P5023_AUTO_ASSIGN,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5023_AUTO_ASSIGN, '[^:]+', 1, level) is not null 
+                  )
+              )
+              
+      
+      
+          )
+          --WHERE "Auto-assignment date" IS NOT NULL
+          WHERE "Auto-assignment date" >= NVL(:P5023_DATE_ALLOCATION_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+          AND "Auto-assignment date" <= NVL(:P5023_DATE_ALLOCATION_TO, CURRENT_DATE)
+      
+          AND
+              (
+                  :P5023_EXPERIENCE_LEVEL is null or "Experience level" in ( 
+                      select regexp_substr(:P5023_EXPERIENCE_LEVEL,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5023_EXPERIENCE_LEVEL, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+          group by  "Auto-assignment date", USER_EMAIL
+      
+      /*
+          UNION ALL
+      
+          SELECT
+              'Total' AS "Auto-assignment date",
+              NULL AS "User Email",
+              COUNT(gpm.master_id) AS "Total allocated cases"
+          FROM    gom_process_master  gpm
+          JOIN    gom_users           gu
+          ON      gpm.master_user_id  = gu.user_email
+          AND     gpm.master_user_id  IS NOT NULL
+          JOIN    gom_audit_chars     chars
+          ON      chars.process_record_id = gpm.master_id
+          AND     chars.field_label   = 'Master Record User ID'
+          WHERE     NVL (gpm.master_deactivated, 0) = 0
+          AND GPM.current_revision =1
+          AND GU.USER_ALLOWASSIGN  = 1
+          AND
+          (
+              :P5023_EXPERIENCE_LEVEL IS NULL OR
+              :P5023_EXPERIENCE_LEVEL = DECODE(GU.user_level, 1, 'New Hire', 2, 'Transition', 3, 'Expert', 4, 'Reduced QC', '')
+          )
+          AND
+          (
+              :P5023_AUTO_ASSIGN IS NULL OR
+              :P5023_AUTO_ASSIGN = gu.user_allowassign
+          )
+      */
+      
+      )
+      SELECT ALL_DATA.* 
+      FROM ALL_DATA
+      ORDER BY USER_EMAIL, "Auto-assignment date"
+      
+
+  layout: 
+    sequence: 420
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: DAILY ALLOCATION PER USER (cases)
+    footer-text: 'NOTE: To remove "Experience Level" and "Auto Assign" filters from this table click on "ResetFilter" at the top of the report. '
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5023_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 164965314092915287
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 165183013512130572
+      identification: 
+        name: Primary Report
+        alias: 1043262
+
+    columns: 
+    - # ====== Column: Auto-assignment date ========================
+      id: 161349433765644796
+      identification: 
+        column-name: Auto-assignment date
+        type: Plain Text
+
+      heading: 
+        heading: Auto-assignment Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Total allocated cases =======================
+      id: 164966068641915294
+      identification: 
+        column-name: Total allocated cases
+        type: Plain Text
+
+      heading: 
+        heading: Total Allocated Cases
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: USER_EMAIL ==================================
+      id: 164966174219915296
+      identification: 
+        column-name: USER_EMAIL
+        type: Plain Text
+
+      heading: 
+        heading: User Email
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: DAILY ALLOCATION PER USER (cases)
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 776377785162111006
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filters =====================================
+  id: 794356320525249324
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 350
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: User Auto-allocation Details ================
+  id: 818184800795274278
+  identification: 
+    name: User Auto-allocation Details
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |2
+          SELECT
+              CASE
+                  WHEN u.user_allowassign = 1 THEN 'Yes'
+                  WHEN u.user_allowassign = 0 THEN 'No'
+                  ELSE NULL
+              END	"Assigned Auto-Allocation",
+              DECODE(
+                  u.user_level,
+                  1, 'New Hire',
+                  2,	'Transition', 
+                  3, 'Expert',
+                  4, 'Reduced QC',
+                  ''
+              )					AS "Experience Level",
+              COUNT(distinct user_fullname)			AS "Number of Users"
+      
+          FROM    gom_users					u
+      
+          WHERE   USER_LOGIN_ID like('%MHRA%')
+      
+          AND
+              (
+                  :P5023_EXPERIENCE_LEVEL IS NULL OR
+                  :P5023_EXPERIENCE_LEVEL = DECODE(u.user_level, 1, 'New Hire', 2, 'Transition', 3, 'Expert', 4, 'Reduced QC', '')
+              )
+          AND
+              (
+                  :P5023_AUTO_ASSIGN IS NULL OR :P5023_AUTO_ASSIGN = u.user_allowassign
+              )
+          GROUP BY u.user_allowassign, u.user_level
+          UNION ALL
+          SELECT 
+                  'Total'         AS "Assigned Auto-Allocation",
+                  NULL            AS "Experience Level",
+                  COUNT(*)        AS "Number of Users" 
+          FROM
+          (
+                  SELECT
+                  u.user_fullname		AS "Auto-allocation User",
+                  case when u.user_max_assign IS NULL THEN 0	
+                  ELSE u.user_max_assign
+                  END AS "Max Auto-allocation Amount"
+              
+              FROM    gom_users		u
+              WHERE   USER_LOGIN_ID like('%MHRA%')
+              AND
+              (
+                  :P5023_EXPERIENCE_LEVEL IS NULL OR
+                  :P5023_EXPERIENCE_LEVEL = DECODE(u.user_level, 1, 'New Hire', 2, 'Transition', 3, 'Expert', 4, 'Reduced QC', '')
+              )
+              AND
+              (
+                  :P5023_AUTO_ASSIGN IS NULL OR :P5023_AUTO_ASSIGN = u.user_allowassign
+              )
+              GROUP BY GROUPING SETS ((u.user_fullname, case when u.user_max_assign IS NULL THEN 0 ELSE u.user_max_assign END), ())
+          )
+          WHERE "Max Auto-allocation Amount" IS NOT NULL
+
+  layout: 
+    sequence: 390
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5023_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 818184911144274279
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 818203587681282537
+      identification: 
+        name: Primary Report
+        alias: 879729
+
+    columns: 
+    - # ====== Column: Experience Level ============================
+      id: 145226158580525684
+      identification: 
+        column-name: Experience Level
+        type: Plain Text
+
+      heading: 
+        heading: Experience Level
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Number of Users =============================
+      id: 145226240318525685
+      identification: 
+        column-name: Number of Users
+        type: Plain Text
+
+      heading: 
+        heading: Number Of Users
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Assigned Auto-Allocation ====================
+      id: 145227328267525696
+      identification: 
+        column-name: Assigned Auto-Allocation
+        type: Plain Text
+
+      heading: 
+        heading: Assigned Auto-allocation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Buttons =====================================
+  id: 818441742653775505
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Filters # 794356320525249324
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5023_AUTO_ASSIGN ========================
+  id: 145241567132525736
+  identification: 
+    name: P5023_AUTO_ASSIGN
+    type: Popup LOV
+
+  label: 
+    label: Auto-allocation
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Buttons # 818441742653775505
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Yes;1,No;0'
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Show All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select whether user may be allocated cases automatically
+
+- # ====== Page Item: P5023_REPORT_TITLE =======================
+  id: 148836462715008064
+  identification: 
+    name: P5023_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Main # 776377785162111006
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5023_ACCESS_TOKEN =======================
+  id: 148836871545008065
+  identification: 
+    name: P5023_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Main # 776377785162111006
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5023_EXPERIENCE_LEVEL ===================
+  id: 148840938353008069
+  identification: 
+    name: P5023_EXPERIENCE_LEVEL
+    type: Popup LOV
+
+  label: 
+    label: Experience Level
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Buttons # 818441742653775505
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+      	DECODE(
+      		u.user_level,
+      		1, 'New Hire',
+      		2,	'Transition', 
+      		3, 'Expert',
+      		4, 'Reduced QC',
+      		''
+      	)
+      
+      FROM    gom_users	u
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select user experience level
+
+- # ====== Page Item: P5023_DATE_ALLOCATION_FROM ===============
+  id: 161359840084644830
+  identification: 
+    name: P5023_DATE_ALLOCATION_FROM
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Date Allocation From (applies only to Daily Allocation table)
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 10
+    region: DAILY ALLOCATION PER USER (cases) # 164965186138915286
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5023_DATE_ALLOCATION_TO =================
+  id: 161360019292644832
+  identification: 
+    name: P5023_DATE_ALLOCATION_TO
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Date Allocation To (applies only to Daily Allocation table)
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 20
+    region: DAILY ALLOCATION PER USER (cases) # 164965186138915286
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 5
+    new-column: true
+    column-span: 4
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Optional
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5023_AUTO_ASSIGN_1 ======================
+  id: 161360374858644835
+  identification: 
+    name: P5023_AUTO_ASSIGN_1
+    type: Text Field
+
+  label: 
+    label: Auto-allocation
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 40
+    region: DAILY ALLOCATION PER USER (cases) # 164965186138915286
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "SELECT DECODE(:P5023_AUTO_ASSIGN, 1, 'Yes', 0, 'No', NULL) FROM DUAL"
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5023_EXPERIENCE_LEVEL_1 =================
+  id: 161360440107644836
+  identification: 
+    name: P5023_EXPERIENCE_LEVEL_1
+    type: Text Field
+
+  label: 
+    label: Experience Level
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: Leading and Trailing
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 30
+    region: DAILY ALLOCATION PER USER (cases) # 164965186138915286
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'SELECT :P5023_EXPERIENCE_LEVEL FROM DUAL'
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: FilterDate ==================================
+  id: 60866869776151902
+  identification: 
+    button-name: FilterDate
+    label: Filters Date for Daily allocation user
+
+  layout: 
+    sequence: 50
+    region: DAILY ALLOCATION PER USER (cases) # 164965186138915286
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 4
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: ResetFilterDate =============================
+  id: 60867299289151903
+  identification: 
+    button-name: ResetFilterDate
+    label: Resetfilter Allocation Date
+
+  layout: 
+    sequence: 60
+    region: DAILY ALLOCATION PER USER (cases) # 164965186138915286
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 4
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5023:&SESSION.::&DEBUG.::P5023_DATE_ALLOCATION_FROM,P5023_DATE_ALLOCATION_TO,P5023_EXPERIENCE_LEVEL_1,P5023_AUTO_ASSIGN_1:,,,'
+      page: 5023 # Allocation and User Details
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+
+  comments: 
+    comments: 'To remove "Experience Level" and "Auto Assign" filters from this table click on "ResetFilter" at the top of the report. '
+
+- # ====== Button: FilterSubmissions ===========================
+  id: 60870651450151907
+  identification: 
+    button-name: FilterSubmissions
+    label: Apply Filters
+
+  layout: 
+    sequence: 60
+    region: Buttons # 818441742653775505
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: ResetFilter =================================
+  id: 60871012071151908
+  identification: 
+    button-name: ResetFilter
+    label: Reset Filters
+
+  layout: 
+    sequence: 70
+    region: Buttons # 818441742653775505
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5023:&SESSION.::&DEBUG.::P5023_EXPERIENCE_LEVEL,P5023_AUTO_ASSIGN,P5023_DATE_ALLOCATION_FROM,P5023_DATE_ALLOCATION_TO,P5023_AUTO_ASSIGN_1,P5023_EXPERIENCE_LEVEL_1:,,,,,'
+      page: 5023 # Allocation and User Details
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: ClearSessionState ==========================
+  id: 60872221679151912
+  identification: 
+    name: ClearSessionState
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on Page(s)
+    page(s): 
+    - 119
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+

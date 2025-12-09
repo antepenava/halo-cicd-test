@@ -1,0 +1,1592 @@
+---
+# ====== Page: KPI Timelines =================================
+id: 5824
+identification: 
+  name: KPI Timelines
+  alias: KPI-TIMELINES
+  title: KPI Timelines
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #custreport .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles t-fht-thead
+    {
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles th#notes1, th#notes2, th#notes3, th#notes4,        
+    td[headers="notes1"], td[headers="notes2"] , td[headers="notes3"] , td[headers="notes4"]  {  
+      min-width: 20em;  
+    }  
+    
+    .irCustomStyles td
+    {
+     max-width: 25em;
+     text-align:left;
+     vertical-align: top;
+     border: 1px solid lightgrey;
+    }
+    
+    .irCustomStyles th
+    {
+     border: 1px solid lightgrey;
+     overflow: auto !important;
+    }
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: KPI Timeline for CA Decision ================
+  id: 292707949287423699
+  identification: 
+    name: KPI Timeline for CA Decision
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      fam_prd.families as PRODUCT_FAMILY,
+      fam_prd.products as PRODUCT,
+      limp_m.master_id as HALO_ID,
+      limp_m.revision as HALO_REVISION,
+      limp_m.master_title LIMP_TITLE,
+      decode(limp_c.CHILD_NUM_6,0,'Not Applicable',1,'Approved',2,'Rejected') CA_DECISION,
+      armm_c.CHILD_DATE_6 CA_SUBMISSION_DUE_DATE,
+      limp_c.CHILD_DATE_2 CA_SUBMISSION_DATE,
+      case when limp_c.CHILD_DATE_2 > armm_c.CHILD_DATE_6 then 'No'
+      when limp_c.CHILD_DATE_2 <= armm_c.CHILD_DATE_6 then 'Yes'
+      else null end COMPLIANT
+      from gom_process_master limp_m
+      left join gom_process_child limp_c on limp_m.master_id = limp_c.child_id and limp_m.revision = limp_c.child_revision and limp_c.page_id = 5811
+      left join (
+      select
+      limp_master_id,
+      limp_revision,
+      listagg(fam_title,chr(13)) families,
+      listagg(products,chr(13)) products
+      from (
+      select 
+      limp_master_id,
+      limp_revision,
+      rtrim(fam_title,'Family') fam_title,
+      case when min(prod_restriction) = 0 then 'all products' 
+      else 
+      (select listagg(m_products.master_title,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp,
+      gom_process_master_linked_records lr_fam_prd, 
+      gom_process_master m_products,
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk
+      where lr_limp_armm.linked_master_id = limp_master_id --m_limp.master_id
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and lr_fam_prd.master_id = fam_master_id--m_fam.master_id
+      and lr_fam_prd.revision = fam_revision--m_fam.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = m_risk.master_id
+      and gxp.GXP_REVISION = m_risk.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0) 
+      end products
+      from
+      (select distinct
+      m_limp.master_id limp_master_id,
+      m_limp.revision limp_revision,
+      m_fam.master_title fam_title,
+      m_fam.master_id fam_master_id,
+      m_fam.revision fam_revision,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = m_fam.master_id
+      and lr_fam_prd.revision = m_fam.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = m_risk.master_id
+      and gxp.GXP_REVISION = m_risk.revision)
+      )>0 then '1' else '0' end prod_restriction
+      from 
+      gom_process_master m_limp,
+      gom_process_master_linked_records lr_limp_armm,
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk,
+      gom_process_master_linked_records lr_risk_fam,
+      gom_process_master m_fam
+      where m_limp.current_revision = 1
+      and nvl(m_limp.master_deactivated, 0) = 0
+      and m_limp.master_wf_id = 2528--limp_wf_id
+      and lr_limp_armm.linked_master_id = m_limp.master_id
+      and lr_limp_armm.master_id = m_armm.master_id
+      and lr_limp_armm.revision = m_armm.revision
+      and m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and m_risk.master_id = lr_risk_fam.linked_master_id
+      and lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      and (m_fam.master_id = :P5824_PRODUCT_FAMILY or :P5824_PRODUCT_FAMILY is null)
+      order by m_limp.master_id,m_fam.master_title) limp_fam_restr
+      group by limp_master_id,
+      limp_revision,
+      fam_master_id,
+      fam_revision,
+      fam_title
+      order by 1,2,3
+      )
+      group by 
+      limp_master_id,
+      limp_revision
+      ) fam_prd on limp_m.master_id = fam_prd.limp_master_id and limp_m.revision = fam_prd.limp_revision
+      left join (select 
+      armm_m.master_id,
+      armm_m.revision,
+      armm_m.master_title,
+      lr_limp_armm.linked_master_id
+      from
+      gom_process_master_linked_records lr_limp_armm
+      ,gom_process_master armm_m 
+      where
+      lr_limp_armm.master_id = armm_m.master_id
+      and lr_limp_armm.revision = armm_m.revision
+      and armm_m.current_revision = 1
+      and nvl(armm_m.master_deactivated, 0) = 0
+      and armm_m.master_wf_id = 182 --armm_wf_id
+      ) armm_m on limp_m.master_id = armm_m.linked_master_id
+      left join gom_process_child armm_c on armm_m.master_id = armm_c.child_id and armm_m.revision = armm_c.child_revision and armm_c.page_id = 5810
+      where limp_m.master_wf_id = 2528 and limp_m.current_revision = 1 and nvl(limp_m.master_deactivated,0)=0
+      and (fam_prd.families = (select rtrim(master_title,'Family') from gom_process_master where current_revision = 1 and master_id = :P5824_PRODUCT_FAMILY)
+      or :P5824_PRODUCT_FAMILY is null)
+      order by limp_m.master_id
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5824_REPORT
+    value: 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 292708071977423700
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 292788657904849144
+      identification: 
+        name: Primary Report
+        alias: 700663
+
+    columns: 
+    - # ====== Column: CA_SUBMISSION_DUE_DATE ======================
+      id: 79123501940807673
+      identification: 
+        column-name: CA_SUBMISSION_DUE_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Due date for submission to CA
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CA_SUBMISSION_DATE ==========================
+      id: 79123892957807673
+      identification: 
+        column-name: CA_SUBMISSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Actual submission date to CA
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TITLE ==================================
+      id: 79124299970807674
+      identification: 
+        column-name: LIMP_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: LIMP Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CA_DECISION =================================
+      id: 79124674695807674
+      identification: 
+        column-name: CA_DECISION
+        type: Plain Text
+
+      heading: 
+        heading: CA Decision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLIANT ===================================
+      id: 79125052189807675
+      identification: 
+        column-name: COMPLIANT
+        type: Plain Text
+
+      heading: 
+        heading: Compliant?
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_FAMILY ==============================
+      id: 79125403603807675
+      identification: 
+        column-name: PRODUCT_FAMILY
+        type: Plain Text
+
+      heading: 
+        heading: Product Family
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#PRODUCT_FAMILY#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT =====================================
+      id: 79125870224807675
+      identification: 
+        column-name: PRODUCT
+        type: Plain Text
+
+      heading: 
+        heading: Product
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#PRODUCT#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_ID =====================================
+      id: 79126266155807676
+      identification: 
+        column-name: HALO_ID
+        type: Link
+
+      heading: 
+        heading: HALO ID (LIMP)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:#HALO_ID#,#HALO_REVISION#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#HALO_ID#'
+            p119_revision: '#HALO_REVISION#'
+
+        link-text: '#HALO_ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_REVISION ===============================
+      id: 79126651777807676
+      identification: 
+        column-name: HALO_REVISION
+        type: Hidden
+
+      heading: 
+        heading: Halo Revision (LIMP)
+
+      layout: 
+        sequence: 80
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: KPI Timeline for CA Decision
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: KPI Timeline for PSC Endorsement ============
+  id: 423183773953256261
+  identification: 
+    name: KPI Timeline for PSC Endorsement
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      fam_prd.families as PRODUCT_FAMILY,
+      fam_prd.products as PRODUCT,
+      armm_m.master_id as HALO_ID,
+      armm_m.revision as HALO_REVISION,
+      armm_m.master_title ARMM_TITLE,
+      armm_c.CHILD_DATE_3 DUE_DATE_ENDORSEMENT,
+      armm_c.CHILD_DATE_5 DATE_ENDORSEMENT,
+      case when armm_c.CHILD_DATE_5 > armm_c.CHILD_DATE_3 then 'No'
+      when armm_c.CHILD_DATE_5 <= armm_c.CHILD_DATE_3 then 'Yes'
+      else null end COMPLIANT
+      from gom_process_master armm_m
+      left join gom_process_child armm_c on armm_m.master_id = armm_c.child_id and armm_m.revision = armm_c.child_revision and armm_c.page_id = 5810
+      left join (
+      select
+      armm_master_id,
+      armm_revision,
+      listagg(fam_title,chr(13)) families,
+      listagg(products,chr(13)) products
+      from (
+      select 
+      armm_master_id,
+      armm_revision,
+      rtrim(fam_title,'Family') fam_title,
+      case when min(prod_restriction) = 0 then 'all products' 
+      else 
+      (select listagg(m_products.master_title,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp,
+      gom_process_master_linked_records lr_fam_prd, 
+      gom_process_master m_products,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk
+      where lr_armm_risk.linked_master_id = armm_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and lr_fam_prd.master_id = fam_master_id--m_fam.master_id
+      and lr_fam_prd.revision = fam_revision--m_fam.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = m_risk.master_id
+      and gxp.GXP_REVISION = m_risk.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0) 
+      end products
+      from
+      (select distinct
+      m_armm.master_id armm_master_id,
+      m_armm.revision armm_revision,
+      m_fam.master_title fam_title,
+      m_fam.master_id fam_master_id,
+      m_fam.revision fam_revision,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = m_fam.master_id
+      and lr_fam_prd.revision = m_fam.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = m_risk.master_id
+      and gxp.GXP_REVISION = m_risk.revision)
+      )>0 then '1' else '0' end prod_restriction
+      from 
+      gom_process_master m_armm,
+      gom_process_master_linked_records lr_armm_risk,
+      gom_process_master m_risk,
+      gom_process_master_linked_records lr_risk_fam,
+      gom_process_master m_fam
+      where m_armm.current_revision = 1
+      and nvl(m_armm.master_deactivated, 0) = 0
+      and m_armm.master_wf_id = 182--armm_wf_id
+      and m_armm.master_id = lr_armm_risk.linked_master_id
+      and lr_armm_risk.master_id = m_risk.master_id
+      and lr_armm_risk.revision = m_risk.revision
+      and m_risk.current_revision = 1
+      and nvl(m_risk.master_deactivated, 0) = 0
+      and m_risk.master_wf_id = 281--risk_wf_id
+      and m_risk.master_id = lr_risk_fam.linked_master_id
+      and lr_risk_fam.master_id = m_fam.master_id
+      and lr_risk_fam.revision = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      and (m_fam.master_id = :P5824_PRODUCT_FAMILY or :P5824_PRODUCT_FAMILY is null)
+      order by m_armm.master_id,m_fam.master_title) armm_fam_restr
+      group by armm_master_id,
+      armm_revision,
+      fam_master_id,
+      fam_revision,
+      fam_title
+      order by 1,2,3
+      )
+      group by 
+      armm_master_id,
+      armm_revision
+      ) fam_prd on armm_m.master_id = fam_prd.armm_master_id and armm_m.revision = fam_prd.armm_revision
+      where armm_m.master_wf_id = 182 and armm_m.current_revision = 1 and nvl(armm_m.master_deactivated,0)=0
+      and (fam_prd.families = (select rtrim(master_title,'Family') from gom_process_master where current_revision = 1 and master_id = :P5824_PRODUCT_FAMILY)
+      or :P5824_PRODUCT_FAMILY is null)
+      order by armm_m.master_id
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5824_REPORT
+    value: 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 425366845291210112
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 425400529225357315
+      identification: 
+        name: Primary Report
+        alias: 700733
+
+    columns: 
+    - # ====== Column: ARMM_TITLE ==================================
+      id: 79127609817807678
+      identification: 
+        column-name: ARMM_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DUE_DATE_ENDORSEMENT ========================
+      id: 79128006097807678
+      identification: 
+        column-name: DUE_DATE_ENDORSEMENT
+        type: Plain Text
+
+      heading: 
+        heading: Due Date PSC Endorsement
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DATE_ENDORSEMENT ============================
+      id: 79128466956807679
+      identification: 
+        column-name: DATE_ENDORSEMENT
+        type: Plain Text
+
+      heading: 
+        heading: Actual Date of PSC Endorsement
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: DD-MON-YYYY
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLIANT ===================================
+      id: 79128853748807679
+      identification: 
+        column-name: COMPLIANT
+        type: Plain Text
+
+      heading: 
+        heading: Compliant?
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_REVISION ===============================
+      id: 79129259677807679
+      identification: 
+        column-name: HALO_REVISION
+        type: Hidden
+
+      heading: 
+        heading: Halo Revision (aRMM)
+
+      layout: 
+        sequence: 210
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PRODUCT_FAMILY ==============================
+      id: 79129607825807679
+      identification: 
+        column-name: PRODUCT_FAMILY
+        type: Plain Text
+
+      heading: 
+        heading: Product Family
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#PRODUCT_FAMILY#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT =====================================
+      id: 79130080950807680
+      identification: 
+        column-name: PRODUCT
+        type: Plain Text
+
+      heading: 
+        heading: Product
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#PRODUCT#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HALO_ID =====================================
+      id: 79130465827807680
+      identification: 
+        column-name: HALO_ID
+        type: Link
+
+      heading: 
+        heading: HALO ID (aRMM)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:#HALO_ID#,#HALO_REVISION#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#HALO_ID#'
+            p119_revision: '#HALO_REVISION#'
+
+        link-text: '#HALO_ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: KPI Timeline for PSC Endorsement
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 425367184923210115
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5824_REPORT =============================
+  id: 79131743362807681
+  identification: 
+    name: P5824_REPORT
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Main # 425367184923210115
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5824_OBJECT =============================
+  id: 79132137934807682
+  identification: 
+    name: P5824_OBJECT
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Main # 425367184923210115
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5824_REPORT_TITLE =======================
+  id: 79132574241807682
+  identification: 
+    name: P5824_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 40
+    region: Main # 425367184923210115
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5824_PRODUCT_FAMILY =====================
+  id: 79132949828807682
+  identification: 
+    name: P5824_PRODUCT_FAMILY
+    type: Popup LOV
+
+  label: 
+    label: Product Family
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Main # 425367184923210115
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select
+      m_fam.master_title a, m_fam.master_id b
+      from
+      gom_process_master m_fam 
+      where
+      m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      order by m_fam.master_title
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Download ====================================
+  id: 79131368744807681
+  identification: 
+    button-name: Download
+    label: Download Report
+
+  layout: 
+    sequence: 10
+    region: Main # 425367184923210115
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5825:&SESSION.::&DEBUG.::P5825_PAGE:5824'
+      page: 5825 # Download Report
+      values: 
+        p5825_page: 5824
+
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: ChangeProductFamily =================
+  id: 79133336763807683
+  identification: 
+    name: ChangeProductFamily
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P5824_PRODUCT_FAMILY
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 79133830862807683
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: ChangeProductFamily # 79133336763807683
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

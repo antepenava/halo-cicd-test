@@ -1,0 +1,2162 @@
+---
+# ====== Page: REPORT_ENTITIES ===============================
+id: 1012
+identification: 
+  name: REPORT_ENTITIES
+  alias: REPORT-ENTITIES
+  title: Report Entities
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1000
+  height: 1000
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Organization filter =========================
+  id: 52637822967037197
+  identification: 
+    name: Organization filter
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tabular report ==============================
+  id: 98511788119578905
+  identification: 
+    name: Tabular report
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Report - Entities ===========================
+  id: 99326257053970101
+  identification: 
+    name: Report - Entities
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select  
+        gm.master_id as "Record ID",  
+        gm.MASTER_TITLE as "Title",  
+        gm.TYPE as "Record type",  
+        gm.ORGENTITY as "Organization (Access)",  
+        gm.TERRITORY as "Territory (Access)",  
+        gm.PROCESS as "Core process",  
+        gm.WF_NAME as "Workflow",
+        gm.MASTER_DESCRIPTION as "Description",
+        gm.MASTER_NOTES as "Notes",
+        gm.MASTER_URL as "URL",
+        ORGENTITIES_ADDRESS as "Address",  
+        ORGENTITIES_POSTAL as "Post#",  
+        ORGENTITIES_CITY as "City",  
+        ORGENTITIES_STATE as "State",
+        (select territory from view_territories where territory_id = ORGENTITIES_COUNTRY) as "Country",  
+        ORGENTITIES_PHONE as "Office phone",  
+        ORGENTITIES_24H as "24 Hour contact",  
+        ORGENTITIES_FAX as "Fax",  
+       
+      
+        (SELECT rtrim(xmlagg(XMLELEMENT(e,go.master_title,',').EXTRACT('//text()')).GetClobVal(),',') very_long_text from gom_process_master go  
+        join gom_orgentity_x_orgentity gox on gox.OXO_ORGENTITY_ID =  gom_orgentities.orgentities_id and gox.OXO_ORGENTITY_REVISION  = gom_orgentities.revision and gox.OXO_ORGENTITY_LINKED_ID = go.master_id  
+        and go.current_revision = 1 and nvl(go.master_deactivated,0) = 0  
+        group by gom_orgentities.orgentities_id) as "Organizations",
+      
+        ORGENTITIES_NAME as "Contact details",  
+        ORGENTITIES_EMAIL as "Mailbox (MARKETED)",  
+        ORGENTITIES_EMAIL_CLIN as "Mailbox (CLINICAL)",  
+        ORGENTITIES_EMAIL_OTHER as "Mailbox (UNBLINDED)",  
+        ORGENTITIES_OTHER_CONTACTS as "Other contacts and notes",  
+        ORGENTITIES_URL as "URL (Organization webpage)",  
+        (select listagg(pf.family, '; ' on overflow truncate) within group (order by 1) from view_product_families pf   
+        where nvl(GOM_CHECK_MULTI_VAL_LOV(ORGENTITIES_PRODUCT_FAMILIES, pf.family_id), 0) = 1   
+        group by gom_orgentities.orgentities_id) "Product group or family",  
+        DECODE(MASTER_WORKFLOW_COMPLETE, 1, 'Yes', 'No') as "Final approved",  
+        DECODE(ORGENTITIES_EU_OBLIGATIONS, 1, 'Yes', 'No') as "EU Market Authorization",  
+        PRODUCTS.PRODUCTS "Products",  
+        STUDIES.STUDIES "Studies",  
+        TERRITORIES.TERRITORIES "Territories",  
+        gm.master_parent_id,  
+        (select listagg(vo.role, '; ' on overflow truncate) within group (order by 1 asc) from VIEW_SDEA_ROLE_OVERVIEW vo   
+        where nvl(GOM_CHECK_MULTI_VAL_LOV(ORGENTITIES_ROLES_DESCRIPTION, vo."ROLE ID"), 0) = 1   
+        group by gom_orgentities.orgentities_id) "Roles",  
+        (select listagg(vo."ROLE GROUP", '; ' on overflow truncate) within group (order by 1 asc) from VIEW_SDEA_ROLE_OVERVIEW vo   
+        where nvl(GOM_CHECK_MULTI_VAL_LOV(ORGENTITIES_ROLES_DESCRIPTION, vo."ROLE ID"), 0) = 1   
+        group by gom_orgentities.orgentities_id) "Role group",  
+                  (select WF_TASK_INSTANCE_LOGIN_USER_ID from gom_wf_task_instance where wf_task_instance_id in (  
+                                (select min(wf_task_instance_id) from gom_wf_task_instance where   
+                                PROCESS_RECORD_REVISION = gm.revision  
+                                and WF_TASK_PROCESSRECORDID = gm.master_id))) Creator,
+      (select listagg(user_fullname, '; ' on overflow truncate) within group (order by 1) from gom_users where USER_ORGENTITY = gm.master_id) as "Persons",
+      (select WF_RECORDPREFIX from GOM_WF where gm.MASTER_WF_ID = GOM_WF.WF_ID) as PREFIX,
+      
+      (select ORGENTITIES_AGREEMENT_RECONCILIATION from gom_agreements ga where ga.master_id = gom_orgentities.orgentities_id and ga.revision = gom_orgentities.revision) as "ORGENTITIES AGREEMENT RECONCILIATION"
+         
+      from gom_orgentities  
+      left join (select LISTAGG((SELECT PRODUCT FROM VIEW_PRODUCTS WHERE PRODUCT_ID = GXP_PRODUCT_ID), '; ' on overflow truncate) WITHIN GROUP (ORDER BY 1) PRODUCTS, GXP_MASTER_ID, GXP_REVISION FROM GOM_PROCESS_MASTER_X_PRODUCT GROUP BY GXP_MASTER_ID, GXP_REVISION) products on products.GXP_MASTER_ID = gom_orgentities.orgentities_id and products.GXP_REVISION = gom_orgentities.revision  
+      left join (select LISTAGG((SELECT STUDY FROM VIEW_STUDIES WHERE STUDY_ID = OXS_STUDYID), '; ' on overflow truncate) WITHIN GROUP (ORDER BY 1) STUDIES, OXS_ORGENTITYID, ORG_REVISION FROM GOM_ORGENTITY_X_STUDY GROUP BY OXS_ORGENTITYID, ORG_REVISION) studies on studies.OXS_ORGENTITYID = gom_orgentities.orgentities_id and studies.ORG_REVISION = gom_orgentities.revision  
+      left join (select LISTAGG((SELECT TERRITORY FROM VIEW_TERRITORIES WHERE TERRITORY_ID = GXT_TERRITORY_ID), '; ' on overflow truncate) WITHIN GROUP (ORDER BY 1) TERRITORIES, GXT_MASTER_ID, GXT_REVISION FROM GOM_PROCESS_MASTER_X_TERRITORY   
+                 GROUP BY GXT_MASTER_ID, GXT_REVISION) territories on territories.GXT_MASTER_ID = gom_orgentities.orgentities_id and territories.GXT_REVISION = gom_orgentities.revision  
+      join VIEW_GOM_PROCESS_MASTER gm on gm.master_id = gom_orgentities.orgentities_id and gm.revision = gom_orgentities.revision
+      left join VIEW_AGREEMENT_ALK vao on gm.master_id = vao.AGREEMENT_MASTER_ID
+      where  
+        (gm.current_revision = 1 or gm.master_approved_revision = 1)  
+        and nvl(gm.master_deactivated, 0) = 0  
+        and gom_orgentities.revision = gm.revision
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: HALO Report ID 1012
+
+  server-side-condition: 
+    type: Item = Value
+    item: P1012_ACCESS_TOKEN
+    value: TRUE
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 99326313661970101
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No data found.
+      when-more-data-found: 'The maximum row count for this report is #MAX_ROW_COUNT# rows.  Please apply a filter to reduce the number of records in your query.'
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: false
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      filename: '&P1012_TITLE. (&P1012_DATE.)'
+      supplemental-text: |
+        Report: <B>&P1012_TITLE.</B> Report version: &P1012_VERSION. -  
+        HALOPV module: &P1012_MODULE. - Extraction date: &P1012_DATE. 
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 600
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 99410096193440137
+      identification: 
+        name: Primary Report
+        alias: 979772
+
+    columns: 
+    - # ====== Column: EU Market Authorization =====================
+      id: 52638277322037201
+      identification: 
+        column-name: EU Market Authorization
+        type: Hidden
+
+      heading: 
+        heading: Eu Market Authorization
+
+      layout: 
+        sequence: 770
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: ORGENTITIES AGREEMENT RECONCILIATION ========
+      id: 52638424898037203
+      identification: 
+        column-name: ORGENTITIES AGREEMENT RECONCILIATION
+        type: Hidden
+
+      heading: 
+        heading: Orgentities Agreement Reconciliation
+
+      layout: 
+        sequence: 790
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: Description =================================
+      id: 94704989302125690
+      identification: 
+        column-name: Description
+        type: Plain Text
+
+      heading: 
+        heading: Description
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 510
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Notes =======================================
+      id: 94705099129125691
+      identification: 
+        column-name: Notes
+        type: Plain Text
+
+      heading: 
+        heading: Notes
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 520
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: URL =========================================
+      id: 94705172786125692
+      identification: 
+        column-name: URL
+        type: Plain Text
+
+      heading: 
+        heading: URL
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 530
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record ID ===================================
+      id: 98512271606578910
+      identification: 
+        column-name: Record ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:#Record ID#'
+          page: 119 # View/edit record
+          clear-cache: 119
+          values: 
+            p119_master_id: '#Record ID#'
+
+        link-text: '#PREFIX#-#Record ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Title =======================================
+      id: 98512308838578911
+      identification: 
+        column-name: Title
+        type: Link
+
+      heading: 
+        heading: Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:#Record ID#'
+          page: 119 # View/edit record
+          clear-cache: 119
+          values: 
+            p119_master_id: '#Record ID#'
+
+        link-text: '#Title#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record type =================================
+      id: 98512485179578912
+      identification: 
+        column-name: Record type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Organization (Access) =======================
+      id: 98512516099578913
+      identification: 
+        column-name: Organization (Access)
+        type: Plain Text
+
+      heading: 
+        heading: Organization (Access)
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Territory (Access) ==========================
+      id: 98512678768578914
+      identification: 
+        column-name: Territory (Access)
+        type: Plain Text
+
+      heading: 
+        heading: Territory (Access)
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Core process ================================
+      id: 98512716313578915
+      identification: 
+        column-name: Core process
+        type: Plain Text
+
+      heading: 
+        heading: Core Process
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Workflow ====================================
+      id: 98512844754578916
+      identification: 
+        column-name: Workflow
+        type: Plain Text
+
+      heading: 
+        heading: Workflow
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Address =====================================
+      id: 98512948000578917
+      identification: 
+        column-name: Address
+        type: Plain Text
+
+      heading: 
+        heading: Address
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Post# =======================================
+      id: 98513086694578918
+      identification: 
+        column-name: Post#
+        type: Plain Text
+
+      heading: 
+        heading: Post#
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: City ========================================
+      id: 98513166590578919
+      identification: 
+        column-name: City
+        type: Plain Text
+
+      heading: 
+        heading: City
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Country =====================================
+      id: 98513301127578920
+      identification: 
+        column-name: Country
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Office phone ================================
+      id: 98513378031578921
+      identification: 
+        column-name: Office phone
+        type: Plain Text
+
+      heading: 
+        heading: Office Phone
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: 24 Hour contact =============================
+      id: 98513496538578922
+      identification: 
+        column-name: 24 Hour contact
+        type: Plain Text
+
+      heading: 
+        heading: 24 Hour Contact
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Fax =========================================
+      id: 98513560879578923
+      identification: 
+        column-name: Fax
+        type: Plain Text
+
+      heading: 
+        heading: Fax
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Contact details =============================
+      id: 99330759753005892
+      identification: 
+        column-name: Contact details
+        type: Plain Text
+
+      heading: 
+        heading: Contact Details
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Mailbox (MARKETED) ==========================
+      id: 99330888986005893
+      identification: 
+        column-name: Mailbox (MARKETED)
+        type: Plain Text
+
+      heading: 
+        heading: Mailbox (Marketed)
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Mailbox (CLINICAL) ==========================
+      id: 99331002369005894
+      identification: 
+        column-name: Mailbox (CLINICAL)
+        type: Plain Text
+
+      heading: 
+        heading: Mailbox (Clinical)
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Mailbox (UNBLINDED) =========================
+      id: 99331064823005895
+      identification: 
+        column-name: Mailbox (UNBLINDED)
+        type: Plain Text
+
+      heading: 
+        heading: Mailbox (Unblinded)
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Other contacts and notes ====================
+      id: 99331192702005896
+      identification: 
+        column-name: Other contacts and notes
+        type: Plain Text
+
+      heading: 
+        heading: Other Contacts And Notes
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: URL (Organization webpage) ==================
+      id: 99331242574005897
+      identification: 
+        column-name: URL (Organization webpage)
+        type: Plain Text
+
+      heading: 
+        heading: URL (Organization Webpage)
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Product group or family =====================
+      id: 99331305107005898
+      identification: 
+        column-name: Product group or family
+        type: Hidden
+
+      heading: 
+        heading: Product Group or Family
+
+      layout: 
+        sequence: 390
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: Final approved ==============================
+      id: 99331458937005899
+      identification: 
+        column-name: Final approved
+        type: Plain Text
+
+      heading: 
+        heading: Final Approved
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Products ====================================
+      id: 99331528991005900
+      identification: 
+        column-name: Products
+        type: Plain Text
+
+      heading: 
+        heading: Products
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Studies =====================================
+      id: 99331654066005901
+      identification: 
+        column-name: Studies
+        type: Plain Text
+
+      heading: 
+        heading: Studies
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Territories =================================
+      id: 99331771151005902
+      identification: 
+        column-name: Territories
+        type: Plain Text
+
+      heading: 
+        heading: Territories
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 430
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_PARENT_ID ============================
+      id: 99331920678005904
+      identification: 
+        column-name: MASTER_PARENT_ID
+        type: Hidden
+
+      heading: 
+        heading: Master Parent ID
+
+      layout: 
+        sequence: 450
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: Roles =======================================
+      id: 99332055798005905
+      identification: 
+        column-name: Roles
+        type: Hidden
+
+      heading: 
+        heading: Roles
+
+      layout: 
+        sequence: 460
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: Role group ==================================
+      id: 99332179554005906
+      identification: 
+        column-name: Role group
+        type: Hidden
+
+      heading: 
+        heading: Party Role(s)
+
+      layout: 
+        sequence: 470
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: CREATOR =====================================
+      id: 99332245133005907
+      identification: 
+        column-name: CREATOR
+        type: Plain Text
+
+      heading: 
+        heading: Creator
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 480
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Persons =====================================
+      id: 99332349893005908
+      identification: 
+        column-name: Persons
+        type: Plain Text
+
+      heading: 
+        heading: Persons
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 490
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PREFIX ======================================
+      id: 99332482878005909
+      identification: 
+        column-name: PREFIX
+        type: Plain Text
+
+      heading: 
+        heading: Prefix
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 500
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: State =======================================
+      id: 124652126050210714
+      identification: 
+        column-name: State
+        type: Plain Text
+
+      heading: 
+        heading: State
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 550
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Organizations ===============================
+      id: 124654008978210733
+      identification: 
+        column-name: Organizations
+        type: Plain Text
+
+      heading: 
+        heading: Organizations
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 740
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Report - Entities
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P1012_ACCESS_TOKEN =======================
+  id: 52637677664037195
+  identification: 
+    name: P1012_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Tabular report # 98511788119578905
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1012_MASTER_ID ==========================
+  id: 52637731238037196
+  identification: 
+    name: P1012_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Tabular report # 98511788119578905
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1012_ORGENTITY ==========================
+  id: 52637950687037198
+  identification: 
+    name: P1012_ORGENTITY
+    type: Select List
+
+  label: 
+    label: Affiliate / Organization
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Organization filter # 52637822967037197
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: select orgentity, orgentity_id from VIEW_ORGENTITIES_INTERNAL order by 1 asc
+    display-extra-values: false
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1012_TITLE ==============================
+  id: 98511852634578906
+  identification: 
+    name: P1012_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Tabular report # 98511788119578905
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-table
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Tabular Report - Entities
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1012_VERSION ============================
+  id: 98511997549578907
+  identification: 
+    name: P1012_VERSION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Tabular report # 98511788119578905
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Version 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1012_MODULE =============================
+  id: 98512084503578908
+  identification: 
+    name: P1012_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Tabular report # 98511788119578905
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Entities
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1012_DATE ===============================
+  id: 98512181718578909
+  identification: 
+    name: P1012_DATE
+    type: Display Only
+
+  label: 
+    label: Date
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Tabular report # 98511788119578905
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: sysdate();
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: CLose =======================================
+  id: 37616991081139127
+  identification: 
+    button-name: CLose
+    label: Close
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapBottom
+    icon: fa-times
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: CLose Dialog ========================
+  id: 37617096077139128
+  identification: 
+    name: CLose Dialog
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: CLose # 37616991081139127
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 37617109302139129
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: CLose Dialog # 37617096077139128
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

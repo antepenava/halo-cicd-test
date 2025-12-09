@@ -1,0 +1,2823 @@
+---
+# ====== Page: ICSR Submission Compliance report =============
+id: 1019
+identification: 
+  name: ICSR Submission Compliance report
+  alias: ICSR-SUBMISSION-COMPLIANCE-REPORT
+  title: ICSR Submission Compliance report
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1600
+  height: 1000
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: ICSR Submission compliance report ===========
+  id: 106023783921957208
+  identification: 
+    name: ICSR Submission compliance report
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select gm.MASTER_ID as MASTER_ID,
+          gm.MASTER_DESCRIPTION as MASTER_DESCRIPTION,
+          gm.REVISION as REVISION,
+          gm.MASTER_LASTCHANGED as MASTER_LASTCHANGED,
+          gm.MASTER_CREATETIME as MASTER_CREATETIME,
+          gm.MASTER_ORGENTITY_ID as MASTER_ORGENTITY_ID,
+          gm.MASTER_PRODUCT_ID as MASTER_PRODUCT_ID,
+          gm.MASTER_STUDY_ID as MASTER_STUDY_ID,
+          gm.MASTER_TITLE as MASTER_TITLE,
+          gm.MASTER_WF_ID as MASTER_WF_ID,
+          gm.MASTER_DUEDATE as MASTER_DUEDATE,
+       (select LV_CHARVAL1 FROM GOM_LV where LV_NUMVAL1 = gm.MASTER_TYPE and LV_REFID = 10) as MASTER_TYPE,
+          gm.MASTER_COREPROCESS as MASTER_COREPROCESS,
+          gm.MASTER_PARENT_ID as MASTER_PARENT_ID,
+          (select GOM_PROCESS_MASTER.MASTER_TITLE from GOM_PROCESS_MASTER where GOM_PROCESS_MASTER.MASTER_ID = gm.MASTER_ORGENTITY_DEST_ID AND revision = gm.revision) as "Reporting Destination",
+          (select LV_CHARVAL1 FROM GOM_LV where LV_REFID = 10 AND LV_NUMVAL1 = (select GOM_PROCESS_MASTER.MASTER_TYPE from GOM_PROCESS_MASTER where GOM_PROCESS_MASTER.MASTER_ID = gm.MASTER_ORGENTITY_DEST_ID AND GOM_PROCESS_MASTER.REVISION = gm.REVISION)) as "Reporting Destination Type",
+       
+          gm.MASTER_USER_ID ASSIGNED_USER,
+          gm.CURRENT_REVISION as CURRENT_REVISION,
+          gm.MASTER_WORKFLOW_COMPLETE as MASTER_WORKFLOW_COMPLETE,
+          gm.MASTER_URL as MASTER_URL,
+          gm.MASTER_SNIPPETS as MASTER_SNIPPETS,
+          gm.MASTER_APPROVED_REVISION as MASTER_APPROVED_REVISION,
+          gm.MASTER_DEACTIVATED as MASTER_DEACTIVATED,
+          gm.MASTER_PRIORITY as PRIORITY,
+          gm.MASTER_CONTENTS as MASTER_CONTENTS,
+          gm.MASTER_PRIORITY_OVERRIDE as MASTER_PRIORITY_OVERRIDE,
+          gm.MASTER_NOTES as MASTER_NOTES,
+          gm.SOURCE_SYSTEM_REF as SOURCE_SYSTEM_REF,
+       (SELECT WF_FLAG_TASK_STEP FROM GOM_WF_TASK_INSTANCE WHERE WF_TASK_PROCESSRECORDID = gm.master_id and WF_TASK_INSTANCE_COMPLETED = 0 order by 1 DESC  FETCH FIRST 1 ROWS ONLY) as "Submission warning",      
+      (SELECT WF_TASK_INSTANCE_NOTES FROM GOM_WF_TASK_INSTANCE WHERE WF_TASK_PROCESSRECORDID = gm.master_id and WF_TASK_INSTANCE_COMPLETED = 0 order by 1 DESC  FETCH FIRST 1 ROWS ONLY) as "Task Notes",      
+      (SELECT WF_TASK_INSTANCE_LOGIN_USER_ID FROM GOM_WF_TASK_INSTANCE WHERE WF_TASK_PROCESSRECORDID = gm.master_id and WF_TASK_INSTANCE_COMPLETED = 1 and WF_TASK_INSTANCE_LOGIN_USER_ID IS NOT NULL order by WF_TASK_INSTANCE_ID DESC  FETCH FIRST 1 ROWS ONLY) as "User ID",  
+      (SELECT CHILD_NUM_5 FROM GOM_PROCESS_CHILD, GOM_PROCESS_MASTER WHERE CHILD_ID = master_id and master_parent_id = gm.MASTER_ID and CHILD_NUM_5 is not null AND PAGE_ID = 116  FETCH FIRST 1 ROWS ONLY) as "Late Reason",  
+           (select WF_TASK_INSTANCE_COMPLETEDTIME	 from gom_wf_task_instance where WF_TASK_PROCESSRECORDID = gm.master_id AND WF_TASK_INSTANCE_TASKID in (2641,2762) AND PROCESS_RECORD_REVISION = gm.revision order by WF_TASK_INSTANCE_CREATETIME DESC  FETCH FIRST 1 ROWS ONLY) AS "Date-time Case completed setup/verify submission",
+      
+      
+      CASE WHEN (SELECT count(GOM_E2BR3_E.E_I_3_2A) from GOM_E2BR3_E where GOM_E2BR3_E.master_id = gm.MASTER_PARENT_ID AND GOM_E2BR3_E.E_I_3_2A = 'true') > 0 THEN 'Fatal; ' END || CASE WHEN (SELECT count(GOM_E2BR3_E.E_I_3_2B ) from GOM_E2BR3_E where GOM_E2BR3_E.master_id = gm.MASTER_PARENT_ID AND GOM_E2BR3_E.E_I_3_2B = 'true') > 0 THEN 'Life-threatening; ' END || CASE WHEN (SELECT count(GOM_E2BR3_E.E_I_3_2C ) from GOM_E2BR3_E where GOM_E2BR3_E.master_id = gm.MASTER_PARENT_ID AND GOM_E2BR3_E.E_I_3_2C = 'true') > 0 THEN 'Caused Prolonged Hospitalisation; '   END || CASE WHEN (SELECT count(GOM_E2BR3_E.E_I_3_2D ) from GOM_E2BR3_E where GOM_E2BR3_E.master_id = gm.MASTER_PARENT_ID AND GOM_E2BR3_E.E_I_3_2D = 'true') > 0 THEN 'Disabling / incapacitating; ' END  || CASE WHEN (SELECT count(GOM_E2BR3_E.E_I_3_2E) from GOM_E2BR3_E where GOM_E2BR3_E.master_id = gm.MASTER_PARENT_ID AND GOM_E2BR3_E.E_I_3_2E = 'true') > 0 THEN 'Congenital Anomaly / Birth Defect; ' END  || CASE WHEN (SELECT count(GOM_E2BR3_E.E_I_3_2F) from GOM_E2BR3_E where GOM_E2BR3_E.master_id = gm.MASTER_PARENT_ID AND GOM_E2BR3_E.E_I_3_2F = 'true') > 0 THEN 'Other Medically Important Condition; ' END as "Seriousness Criteria",
+       -- CASE WHEN (select count(GOM_E2BR3_E.E_I_2_1B) FROM GOM_E2BR3_E WHERE GOM_E2BR3_E.MASTER_ID = gm.MASTER_PARENT_ID AND (GOM_E2BR3_E.E_I_3_2A = 'true' > 0 THEN 'Yes' ELSE 'No' END AS "SERIOUS",
+      
+      CASE WHEN (select count(GOM_E2BR3_E.E_I_2_1B) FROM GOM_E2BR3_E WHERE GOM_E2BR3_E.MASTER_ID = gm.MASTER_PARENT_ID and GOM_E2BR3_E.REVISION = gm.REVISION AND (GOM_E2BR3_E.E_I_3_2A = 'true' OR GOM_E2BR3_E.E_I_3_2B = 'true' OR GOM_E2BR3_E.E_I_3_2C = 'true' OR GOM_E2BR3_E.E_I_3_2D = 'true' OR GOM_E2BR3_E.E_I_3_2E = 'true' OR GOM_E2BR3_E.E_I_3_2F = 'true')) > 0 THEN 'Yes' ELSE 'No' END AS "CASE SERIOUS",
+      
+       -- C. Report
+        --  (SELECT LV_CHARVAL1 FROM GOM_LV WHERE LV_REFID = 500 AND LV_NUMVAL1 = (SELECT (GOM_E2BR3_C.C_1_3) from GOM_E2BR3_C where master_id = gm.MASTER_ID and revision = gm.REVISION))  as REPORT_SUBTYPE,
+         (SELECT TO_DATE(rpad(GOM_E2BR3_C.C_1_4, 8,'0101'), 'YYYYMMDD') from GOM_E2BR3_C where GOM_E2BR3_C.master_id = gm.MASTER_PARENT_ID order by 1 DESC  FETCH FIRST 1 ROWS ONLY)  as INITIAL_RECEIPT_DATE,
+        (SELECT TO_DATE(rpad(GOM_E2BR3_C.C_1_5, 8,'0101'), 'YYYYMMDD') from GOM_E2BR3_C where GOM_E2BR3_C.master_id = gm.MASTER_PARENT_ID order by 1 DESC  FETCH FIRST 1 ROWS ONLY)  as LAST_RECEIPT_DATE,
+        (SELECT GOM_E2BR3_C.C_1_1 from GOM_E2BR3_C where GOM_E2BR3_C.master_id = gm.MASTER_PARENT_ID order by 1 DESC  FETCH FIRST 1 ROWS ONLY)  as "CASE NUMBER",
+        (select LV_CHARVAL1 FROM GOM_LV where LV_REFID = 500 AND LV_NUMVAL1 = (SELECT GOM_E2BR3_C.C_1_3 from GOM_E2BR3_C where GOM_E2BR3_C.master_id = gm.MASTER_PARENT_ID order by 1 DESC  FETCH FIRST 1 ROWS ONLY))  as "CASE SOURCE",
+       (SELECT GOM_E2BR3_C.INVALID_CASE from GOM_E2BR3_C where GOM_E2BR3_C.master_id = gm.MASTER_PARENT_ID order by 1 DESC  FETCH FIRST 1 ROWS ONLY)  as "Case invalid?",
+         (SELECT LV_CHARVAL1 FROM GOM_LV WHERE LV_REFID = 506 AND LV_NUMVAL1 = (SELECT GOM_E2BR3_C.C_5_4 from GOM_E2BR3_C where master_id = gm.MASTER_PARENT_ID and GOM_E2BR3_C.REVISION =(select revision from gom_process_master where master_id = gm.master_parent_id order by 1 DESC FETCH FIRST 1 ROWS ONLY)))  as STUDY_TYPE,
+      
+       --G.K Suspect and non-suspect products
+          (select listagg ((nvl((SELECT REPORTED_DRUG_NAME from MAP_REPORTED_TERM WHERE GOM_E2BR3_G_K.MAP_REPORTED_TERM_ID = MAP_REPORTED_TERM.MAP_REPORTED_TERM_ID),GOM_E2BR3_G_K.G_K_2_2)), '; ' on overflow truncate) from GOM_E2BR3_G_K where GOM_E2BR3_G_K.MASTER_ID = gm.MASTER_PARENT_ID and GOM_E2BR3_G_K.REVISION = (select revision from gom_process_master where master_id = gm.master_parent_id order by 1 DESC FETCH FIRST 1 ROWS ONLY) AND GOM_E2BR3_G_K.G_K_1 = 1)  AS "Suspect products",
+          (select listagg ((nvl((SELECT REPORTED_DRUG_NAME from MAP_REPORTED_TERM WHERE GOM_E2BR3_G_K.MAP_REPORTED_TERM_ID = MAP_REPORTED_TERM.MAP_REPORTED_TERM_ID),GOM_E2BR3_G_K.G_K_2_2)), '; ' on overflow truncate) from GOM_E2BR3_G_K where GOM_E2BR3_G_K.MASTER_ID = gm.MASTER_PARENT_ID and GOM_E2BR3_G_K.REVISION = (select revision from gom_process_master where master_id = gm.master_parent_id order by 1 DESC FETCH FIRST 1 ROWS ONLY) AND nvl(GOM_E2BR3_G_K.G_K_1,0) != 1)  AS "Non-Suspect products",
+      
+       
+      --   CASE WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED != 1 THEN 'COMPLETED'  WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED = 1 THEN 'NULLIFIED'  ELSE (SELECT (WF_TASK_NAME) FROM GOM_WF_TASKS WHERE WF_TASK_ID = (SELECT (WF_TASK_INSTANCE_TASKID) FROM GOM_WF_TASK_INSTANCE WHERE nvl(WF_TASK_INSTANCE_COMPLETED,0) != 1 AND WF_TASK_PROCESSRECORDID = gm.master_id)) END  AS "CURRENT_TASK",
+          gm.MASTER_SUMMARY as MASTER_SUMMARY,
+      (select CHILD_DATE_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision) as "Submission date",
+      (select LV_CHARVAL1 FROM GOM_LV where LV_REFID = 1 AND LV_NUMVAL1 =  (select CHILD_NUM_15 from gom_process_child where child_id = gm.master_id and child_revision = gm.revision)) as "Case Country",
+      -- Workflow
+      (select WF_TASK_INSTANCE_CREATETIME from gom_wf_task_instance where WF_TASK_PROCESSRECORDID = gm.master_parent_id AND WF_TASK_INSTANCE_TASKID = 2585 and WF_TASK_INSTANCE_CREATETIME <  gm.MASTER_CREATETIME  order by WF_TASK_INSTANCE_CREATETIME DESC  FETCH FIRST 1 ROWS ONLY) AS "Date Case Routed to Distribution",
+      
+           --Parent ICSR info
+       (select gp.MASTER_TITLE from GOM_PROCESS_MASTER gp WHERE gp.MASTER_ID = gm.MASTER_PARENT_ID and gp.current_revision = 1 and gp.MASTER_wf_id in (901))  AS "Case Title",
+       (select gp.REVISION from GOM_PROCESS_MASTER gp WHERE gp.MASTER_ID = gm.MASTER_PARENT_ID and gp.current_revision = 1 and gp.MASTER_wf_id in (901))  AS "Case Revision",
+       CASE WHEN gm.MASTER_WORKFLOW_COMPLETE = 1 AND MASTER_DEACTIVATED != 1 THEN 'COMPLETED'  WHEN MASTER_DEACTIVATED = 1 THEN 'NULLIFIED'  ELSE (SELECT (WF_TASK_NAME) FROM GOM_WF_TASKS WHERE WF_TASK_ID = (SELECT (WF_TASK_INSTANCE_TASKID) FROM GOM_WF_TASK_INSTANCE WHERE nvl(WF_TASK_INSTANCE_COMPLETED,0) = 0 AND WF_TASK_PROCESSRECORDID = gm.master_id order by 1 DESC  FETCH FIRST 1 ROWS ONLY) ) END  AS "CURRENT_TASK",
+       
+      -- Compliance status
+      CASE WHEN ((select CHILD_DATE_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision) - gm.master_duedate > 0) OR ((select CHILD_DATE_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision) is null and gm.master_duedate < sysdate AND (select CHILD_NUM_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision  and page_id = 116) != 1)  THEN 'Late' WHEN (select CHILD_DATE_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision) - gm.master_duedate <= 0 THEN 'OK' ELSE '-' END as "Submission Compliance status",
+      --(select "LTI Reason" from VIEW_SUBMISSIONS where "Unique ID" = gm.master_id) as "LTI Reason",
+      --(SELECT wf_task_instance_completedif FROM GOM_WF_TASK_INSTANCE WHERE WF_TASK_PROCESSRECORDID = gm.master_id and WF_TASK_INSTANCE_COMPLETED = 1 order by 1 DESC  FETCH FIRST 1 ROWS ONLY) as "Late days",      
+        
+      CASE WHEN ((select CHILD_DATE_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision) - gm.master_duedate > 0) OR (select CHILD_DATE_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision and gm.master_duedate < sysdate) is null AND (select CHILD_NUM_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision  and page_id = 116) != 1 THEN (SELECT to_number(wf_task_instance_completedif) FROM GOM_WF_TASK_INSTANCE WHERE WF_TASK_PROCESSRECORDID = gm.master_id and WF_TASK_INSTANCE_COMPLETED = 1 order by 1 DESC FETCH FIRST 1 ROWS ONLY) END as "Late days",
+      
+      (select CHILD_NUM_1 from GOM_PROCESS_CHILD where child_id = gm.master_id and child_revision = gm.revision  and page_id = 116) as "no submission required flag",
+      
+       (select WF_RECORDPREFIX from GOM_WF where gm.MASTER_WF_ID = GOM_WF.WF_ID) as PREFIX
+      
+      
+      
+       from GOM_PROCESS_MASTER gm
+       where  gm.MASTER_COREPROCESS = 3
+        AND gm.CURRENT_REVISION = 1
+       AND gm.master_wf_id in (1762, 1721, 2288, 1821, 161, 201)
+      -- Check org. data access
+      AND (gm.MASTER_ORGENTITY_ID in (SELECT ORGENTITY_ID FROM view_user_organization_access_list WHERE USER_LOGIN_ID = :APP_USER) OR gm.MASTER_ORGENTITY_ID is null)
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 106023888922957209
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      filename: '&P1019_TITLE. (&P1019_DATE.)'
+      supplemental-text: |
+        Report: <B>&P1019_TITLE.</B> - Report version: &P1019_VERSION. -  
+        HALOPV module: &P1019_MODULE. - Extraction date: &P1019_DATE. 
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 111117034445882676
+      identification: 
+        name: Primary Report
+        alias: 1096842
+
+    columns: 
+    - # ====== Column: MASTER_ID ===================================
+      id: 106024001634957210
+      identification: 
+        column-name: MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_DESCRIPTION ==========================
+      id: 106024058380957211
+      identification: 
+        column-name: MASTER_DESCRIPTION
+        type: Plain Text
+
+      heading: 
+        heading: Master Description
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION ====================================
+      id: 106024125493957212
+      identification: 
+        column-name: REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_LASTCHANGED ==========================
+      id: 106024301346957213
+      identification: 
+        column-name: MASTER_LASTCHANGED
+        type: Plain Text
+
+      heading: 
+        heading: Master Lastchanged
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 'DD-MON-YYYY HH24:MI'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_CREATETIME ===========================
+      id: 106024308559957214
+      identification: 
+        column-name: MASTER_CREATETIME
+        type: Plain Text
+
+      heading: 
+        heading: Master Createtime
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 'DD-MON-YYYY HH24:MI'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_ORGENTITY_ID =========================
+      id: 106024496166957215
+      identification: 
+        column-name: MASTER_ORGENTITY_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Orgentity Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_PRODUCT_ID ===========================
+      id: 106024568465957216
+      identification: 
+        column-name: MASTER_PRODUCT_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Product Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_STUDY_ID =============================
+      id: 106024664422957217
+      identification: 
+        column-name: MASTER_STUDY_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Study Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_TITLE ================================
+      id: 106024760824957218
+      identification: 
+        column-name: MASTER_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Master Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_WF_ID ================================
+      id: 106024876749957219
+      identification: 
+        column-name: MASTER_WF_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Wf Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_DUEDATE ==============================
+      id: 106024906438957220
+      identification: 
+        column-name: MASTER_DUEDATE
+        type: Plain Text
+
+      heading: 
+        heading: Master Duedate
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_TYPE =================================
+      id: 106025006072957221
+      identification: 
+        column-name: MASTER_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Master Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_COREPROCESS ==========================
+      id: 106025108371957222
+      identification: 
+        column-name: MASTER_COREPROCESS
+        type: Plain Text
+
+      heading: 
+        heading: Master Coreprocess
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_PARENT_ID ============================
+      id: 106025215668957223
+      identification: 
+        column-name: MASTER_PARENT_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Parent Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reporting Destination =======================
+      id: 106025363843957224
+      identification: 
+        column-name: Reporting Destination
+        type: Plain Text
+
+      heading: 
+        heading: Reporting Destination
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reporting Destination Type ==================
+      id: 106025421755957225
+      identification: 
+        column-name: Reporting Destination Type
+        type: Plain Text
+
+      heading: 
+        heading: Reporting Destination Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ASSIGNED_USER ===============================
+      id: 106025546318957226
+      identification: 
+        column-name: ASSIGNED_USER
+        type: Plain Text
+
+      heading: 
+        heading: Assigned User
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CURRENT_REVISION ============================
+      id: 106025677842957227
+      identification: 
+        column-name: CURRENT_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Current Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_WORKFLOW_COMPLETE ====================
+      id: 106025719379957228
+      identification: 
+        column-name: MASTER_WORKFLOW_COMPLETE
+        type: Plain Text
+
+      heading: 
+        heading: Master Workflow Complete
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_URL ==================================
+      id: 106025851355957229
+      identification: 
+        column-name: MASTER_URL
+        type: Plain Text
+
+      heading: 
+        heading: Master Url
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_SNIPPETS =============================
+      id: 106025922303957230
+      identification: 
+        column-name: MASTER_SNIPPETS
+        type: Plain Text
+
+      heading: 
+        heading: Master Snippets
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_APPROVED_REVISION ====================
+      id: 106026076674957231
+      identification: 
+        column-name: MASTER_APPROVED_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Master Approved Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_DEACTIVATED ==========================
+      id: 106026182720957232
+      identification: 
+        column-name: MASTER_DEACTIVATED
+        type: Plain Text
+
+      heading: 
+        heading: Master Deactivated
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRIORITY ====================================
+      id: 106026255585957233
+      identification: 
+        column-name: PRIORITY
+        type: Plain Text
+
+      heading: 
+        heading: Priority
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_CONTENTS =============================
+      id: 106026394385957234
+      identification: 
+        column-name: MASTER_CONTENTS
+        type: Plain Text
+
+      heading: 
+        heading: Master Contents
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_PRIORITY_OVERRIDE ====================
+      id: 106026466998957235
+      identification: 
+        column-name: MASTER_PRIORITY_OVERRIDE
+        type: Plain Text
+
+      heading: 
+        heading: Master Priority Override
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_NOTES ================================
+      id: 106026594553957236
+      identification: 
+        column-name: MASTER_NOTES
+        type: Plain Text
+
+      heading: 
+        heading: Master Notes
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE_SYSTEM_REF ===========================
+      id: 106026633122957237
+      identification: 
+        column-name: SOURCE_SYSTEM_REF
+        type: Plain Text
+
+      heading: 
+        heading: Source System Ref
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Submission warning ==========================
+      id: 111090841500456088
+      identification: 
+        column-name: Submission warning
+        type: Plain Text
+
+      heading: 
+        heading: Submission Warning
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Task Notes ==================================
+      id: 111090953137456089
+      identification: 
+        column-name: Task Notes
+        type: Plain Text
+
+      heading: 
+        heading: Task Notes
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Seriousness Criteria ========================
+      id: 111091082797456090
+      identification: 
+        column-name: Seriousness Criteria
+        type: Plain Text
+
+      heading: 
+        heading: Seriousness Criteria
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE SERIOUS ================================
+      id: 111091148078456091
+      identification: 
+        column-name: CASE SERIOUS
+        type: Plain Text
+
+      heading: 
+        heading: Case Serious
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: INITIAL_RECEIPT_DATE ========================
+      id: 111091230035456092
+      identification: 
+        column-name: INITIAL_RECEIPT_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Initial Receipt Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST_RECEIPT_DATE ===========================
+      id: 111091379346456093
+      identification: 
+        column-name: LAST_RECEIPT_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Receipt Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE NUMBER =================================
+      id: 111091477477456094
+      identification: 
+        column-name: CASE NUMBER
+        type: Plain Text
+
+      heading: 
+        heading: Case Number
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE SOURCE =================================
+      id: 111091553805456095
+      identification: 
+        column-name: CASE SOURCE
+        type: Plain Text
+
+      heading: 
+        heading: Case Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case invalid? ===============================
+      id: 111091660990456096
+      identification: 
+        column-name: Case invalid?
+        type: Plain Text
+
+      heading: 
+        heading: Case Invalid?
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STUDY_TYPE ==================================
+      id: 111091763030456097
+      identification: 
+        column-name: STUDY_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Study Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Suspect products ============================
+      id: 111091810736456098
+      identification: 
+        column-name: Suspect products
+        type: Plain Text
+
+      heading: 
+        heading: Suspect Products
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Non-Suspect products ========================
+      id: 111091936436456099
+      identification: 
+        column-name: Non-Suspect products
+        type: Plain Text
+
+      heading: 
+        heading: Non-suspect Products
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_SUMMARY ==============================
+      id: 111092014097456100
+      identification: 
+        column-name: MASTER_SUMMARY
+        type: Plain Text
+
+      heading: 
+        heading: Master Summary
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 410
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: None
+
+      enable-users-to: 
+        hide: true
+        sort: false
+        filter: true
+        highlight: true
+        control-break: false
+        aggregate: false
+        compute: false
+        chart: false
+        group-by: false
+        pivot: false
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Submission date =============================
+      id: 111092128390456101
+      identification: 
+        column-name: Submission date
+        type: Plain Text
+
+      heading: 
+        heading: Submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 420
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Country ================================
+      id: 111092245317456102
+      identification: 
+        column-name: Case Country
+        type: Plain Text
+
+      heading: 
+        heading: Case Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 430
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date Case Routed to Distribution ============
+      id: 111092386899456103
+      identification: 
+        column-name: Date Case Routed to Distribution
+        type: Plain Text
+
+      heading: 
+        heading: Date Case Routed To Distribution
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 440
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 'DD-MON-YYYY HH24:MI'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Title ==================================
+      id: 111092415681456104
+      identification: 
+        column-name: Case Title
+        type: Plain Text
+
+      heading: 
+        heading: Case Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 450
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Revision ===============================
+      id: 111092557519456105
+      identification: 
+        column-name: Case Revision
+        type: Plain Text
+
+      heading: 
+        heading: Case Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 460
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CURRENT_TASK ================================
+      id: 111092614954456106
+      identification: 
+        column-name: CURRENT_TASK
+        type: Plain Text
+
+      heading: 
+        heading: Current Task
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 470
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Submission Compliance status ================
+      id: 111092755951456107
+      identification: 
+        column-name: Submission Compliance status
+        type: Plain Text
+
+      heading: 
+        heading: Submission Compliance Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 480
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Late days ===================================
+      id: 111092900172456108
+      identification: 
+        column-name: Late days
+        type: Plain Text
+
+      heading: 
+        heading: Late Days
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 490
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: User ID =====================================
+      id: 114208305451929522
+      identification: 
+        column-name: User ID
+        type: Plain Text
+
+      heading: 
+        heading: User Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 500
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Late Reason =================================
+      id: 114208494899929523
+      identification: 
+        column-name: Late Reason
+        type: Plain Text
+
+      heading: 
+        heading: Late Reason
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 510
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date-time Case completed setup/verify submiss
+      id: 114208599592929524
+      identification: 
+        column-name: Date-time Case completed setup/verify submission
+        type: Plain Text
+
+      heading: 
+        heading: Date-time Case Completed Setup&#x2F;verify Submission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 520
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: no submission required flag =================
+      id: 114208653706929525
+      identification: 
+        column-name: no submission required flag
+        type: Plain Text
+
+      heading: 
+        heading: No Submission Required Flag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 530
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PREFIX ======================================
+      id: 114208722489929526
+      identification: 
+        column-name: PREFIX
+        type: Plain Text
+
+      heading: 
+        heading: Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 540
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: ICSR Submission compliance report
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Tabular Report ==============================
+  id: 214197952224283586
+  identification: 
+    name: Tabular Report
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P1019_TITLE ==============================
+  id: 111112007896473842
+  identification: 
+    name: P1019_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Tabular Report # 214197952224283586
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: ICSR Submission compliance report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1019_VERSION ============================
+  id: 111112501289473844
+  identification: 
+    name: P1019_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Tabular Report # 214197952224283586
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1019_MODULE =============================
+  id: 111112862936473844
+  identification: 
+    name: P1019_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Tabular Report # 214197952224283586
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Submissions
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P1019_DATE ===============================
+  id: 111113286333473844
+  identification: 
+    name: P1019_DATE
+    type: Display Only
+
+  label: 
+    label: Date
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Tabular Report # 214197952224283586
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: sysdate();
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: ICSRs
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Close =======================================
+  id: 37617653527139134
+  identification: 
+    button-name: Close
+    label: Close
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapBottom
+    icon: fa-times
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Close Dialog ========================
+  id: 37617783561139135
+  identification: 
+    name: Close Dialog
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Close # 37617653527139134
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 37617855915139136
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: Close Dialog # 37617783561139135
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

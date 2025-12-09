@@ -1,0 +1,3434 @@
+---
+# ====== Page: Line Listing - Outbound Submission ============
+id: 5004
+identification: 
+  name: Line Listing - Outbound Submission
+  alias: LINE-LISTING-OUTBOUND-SUBMISSION
+  title: Line Listing - Outbound Submission
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Filters =====================================
+  id: 274908765021973635
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: List Outbound - Drug Level ==================
+  id: 274912603845973674
+  identification: 
+    name: List Outbound - Drug Level
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT * FROM
+      (
+      
+      SELECT  gpm.master_id			AS "Record ID",               
+              gpm.master_title		AS "Title (Identifier)",
+      
+              gpm.master_createtime	AS "Submission Creation Date",
+           
+              (
+                  
+                      SELECT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                      WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                      WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                      WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                      WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                      WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+                      ELSE NULL END AS REPORT_SOURCE
+                      FROM GOM_WF WF WHERE case_master.MASTER_WF_ID = WF.WF_ID AND case_master.CURRENT_REVISION = 1
+      
+              ) AS "Process Prefix", -- from master level as submission returns mostly in blank and it should be the same
+          
+              UPPER(case_vmt.type)	AS "Record Source",
+              CASE
+                  WHEN lv.lv_charval1 = 'E2B XML (R3)' THEN (
+                      SELECT UPPER(DECODE(
+                          c_1_3,
+                          1, 'Spontaneous Report',
+                          2, 'Report from study',
+                          3, 'Other',
+                          4, 'Not available to sender (unknown)',
+                          5, 'Study/Other Studies',
+                          6, 'Study/Clinical Trials',
+                          7, 'Spontaneous',
+                          8,'Not Available',
+                          9, 'Solicited',
+                          10, 'Study/Individual Patient Use',
+                          ''))
+                      FROM gom_e2br3_c WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1
+                  )
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN (SELECT
+                      UPPER(report_type) FROM mir_admin_info WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1)
+                  ELSE NULL
+              END AS "Record Type",
+          
+              CASE
+                  WHEN inst.WF_FLAG_TASK_STEP like ('%1%') THEN 'Yes'
+                  ELSE 'No'
+              END AS "Error Flag",
+      
+              inst."Task Notes / Error Message",
+      
+              gpm.revision AS "Revision",
+              gpm.current_revision AS "Current Revision",
+              case_master.master_priority AS "Priority",
+              CASE
+                  WHEN EXISTS
+                  (
+                      SELECT  e.e_i_3_2a
+                      FROM    gom_e2br3_e e
+                      WHERE   e.master_id = case_master.master_id
+                      AND     e.revision = case_master.revision
+                      AND     e.e_i_3_2a = 'true'
+                      AND     case_master.current_revision = 1
+                  ) THEN 'Yes'
+                  WHEN (SELECT injury_status FROM mir_clinical_event_info WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1) = 'Death' THEN 'Yes'
+                  ELSE 'No'
+              END AS "Fatal",
+      
+              CASE
+                  WHEN lv.lv_charval1 = 'E2B XML (R3)' THEN
+                      (
+                          SELECT  e.e_i_9
+                          FROM    gom_e2br3_e e
+                          WHERE   e.master_id = case_master.master_id
+                          AND     e.revision  = case_master.revision
+                          AND     case_master.current_revision = 1
+                          AND     rownum = 1
+                      )
+                  ELSE NULL
+              END AS "Country of Occurrence",
+              CASE
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN
+                      (
+                          SELECT  mrd.org_name
+                          FROM    mir_initial_reporter_info   miri
+                          JOIN    mir_reporter_details        mrd
+                          ON      mrd.mir_reporter_details_id = miri.mir_reporter_details_id
+                          WHERE   miri.master_id              = case_master.master_id
+                          AND     miri.revision               = case_master.revision
+                          AND     case_master.current_revision = 1
+                      )
+                  WHEN (lv.lv_charval1 = 'E2B XML (R3)') THEN
+                  (
+                      SELECT  c_3_2
+                      FROM    gom_e2br3_c
+                      WHERE   master_id   = case_master.master_id
+                      AND     revision    = case_master.revision
+                      AND     case_master.current_revision = 1
+                  )
+                  ELSE NULL
+              END AS "Sender Name",
+          
+      --        (SELECT mast.master_title FROM gom_process_master mast where mast.master_orgentity_id = gpm.master_id and mast.revision = gpm.revision and rownum = 1) AS "Sender Name",
+              (SELECT org.orgentities_name from gom_orgentities org where org.orgentities_id = gpm.master_orgentity_dest_id and rownum = 1) AS "Destination",
+              drug_master.master_title as "Drug/Device",
+              
+              CASE
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN
+                      (
+                          --SELECT  LISTAGG(mceicc.imdrf_code_choice_value || ' (' || lk.term || ')', ', ') WITHIN GROUP (ORDER BY mceicc.imdrf_code_choice_value, lk.term) 
+                          SELECT  LISTAGG(distinct(lk.code || ' (' || lk.term || ')'), '; ') WITHIN GROUP (ORDER BY mcei.master_id)
+                          FROM    mir_clinical_event_info_code_choice mceicc
+                          JOIN    mir_clinical_event_info             mcei
+                          ON      mcei.mir_clinical_event_info_id     = mceicc.mir_clinical_event_info_id
+                          JOIN    imdrf                            lk
+                          ON      lk.code                             = mceicc.imdrf_code_choice_value
+                          WHERE   mcei.master_id                      = case_master.master_id
+                          AND     mcei.revision                       = case_master.revision
+                          AND     case_master.current_revision = 1
+                      )
+      			WHEN lv.lv_charval1 = 'E2B XML (R3)' THEN
+                      (
+                          SELECT  DISTINCT llt_name || ' (' || llt_code || ')'
+                          FROM    meddra_low_level_term
+                          WHERE   llt_code = gpc.child_num_7 and LANGUAGE_CODE = 'EN'
+                      )
+                  ELSE null
+              END "Reaction/Problem Code",        
+              NVL(
+                  (SELECT ackpermissionhcp FROM gom_e2br3_c WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1),
+                  (
+                          SELECT  mrd.allow_contact_flag
+                          FROM    mir_reporter_details        mrd
+                          JOIN    mir_contact_info_reporter   mcir
+                          ON      mcir.mir_contact_info_mfr_rep_details_id
+                                                              = mrd.mir_reporter_details_id
+                          WHERE   mcir.master_id              = case_master.master_id
+                          AND     mcir.revision               = case_master.revision
+                          AND     case_master.current_revision = 1
+                  )
+              ) AS "HCP/MFR Contact Permission",
+              --(SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type) AS "Outbound Submission Type",
+      
+              --(SELECT CASE WHEN (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%') AND WF.WF_COREPROCESS = 8) THEN 'INPR' 
+              --                ELSE lower(vmt.type) 
+              --                END 
+              -- FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type
+              --) AS "Outbound Submission Type2", 
+      
+              CASE WHEN lower(GPM.MASTER_TITLE) LIKE ('%user report%') then 'INPR' 
+              else (SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type)
+              END AS "Outbound Submission Type",
+      
+      
+              CASE
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN 'MORE'
+                  ELSE (
+                      SELECT DECODE(
+                          lv.lv_charval1,
+                          'ICSR_', 'Gateway',
+                          'ICSR_RedAnt', 'ICSR Portal',
+                          null)
+                      FROM    gom_lv lv
+                      JOIN    gom_orgentities         org
+                      ON      org.OUTB_FILE_PREFIX_ID = lv.lv_numval1
+                      WHERE   org.orgentities_id      = gpm.master_orgentity_dest_id
+                      AND     gpm.current_revision    = 1
+                      AND     org.current_revision    = 1
+                      AND     ROWNUM                  = 1
+                  )
+              END AS "Sent To"
+          
+      FROM    gom_process_master              gpm
+      JOIN    gom_wf                          wf
+      ON      wf.wf_id                        = gpm.master_wf_id
+      
+      JOIN   (    SELECT inst.wf_task_processrecordid, inst.process_record_revision, listagg(inst.WF_TASK_INSTANCE_NOTES, '; ') WITHIN GROUP (ORDER BY gpm.master_id) as "Task Notes / Error Message", listagg(inst.WF_FLAG_TASK_STEP, '; ') WITHIN group (order by gpm.master_id) as WF_FLAG_TASK_STEP
+                  FROM    gom_process_master              gpm
+                  JOIN    gom_wf_task_instance            inst
+                  ON      inst.wf_task_processrecordid    = gpm.master_id
+                  AND     inst.process_record_revision    = gpm.revision
+                  WHERE   gpm.master_coreprocess          = 3
+                  AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+                  AND     gpm.current_revision			= 1 
+                  group by inst.wf_task_processrecordid, inst.process_record_revision
+              ) inst
+      ON      inst.wf_task_processrecordid    = gpm.master_id
+      AND     inst.process_record_revision    = gpm.revision
+      
+      JOIN    gom_lv                          lv
+      ON      lv.lv_numval1                   = gpm.master_type
+      AND     lv.lv_numval2                   = gpm.MASTER_WF_ID
+      JOIN    gom_process_child               gpc
+      ON      gpc.child_id                    = gpm.master_id
+      AND     gpc.child_revision              = gpm.revision
+      AND     gpc.page_id                     = 116
+      JOIN    gom_process_master              drug_master
+      ON      drug_master.master_id           = gpc.child_num_23
+      AND     drug_master.revision            = gpc.child_revision
+      JOIN    gom_process_master              case_master
+      ON      case_master.master_id           = gpm.master_parent_id
+      AND     case_master.revision            = gpm.revision
+      JOIN    view_master_types				case_vmt
+      ON		case_vmt.type_id				= case_master.master_type
+      JOIN	view_master_types				vmt
+      ON		vmt.type_id						= gpm.master_type
+      
+      WHERE   gpm.master_coreprocess          = 3
+      AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+      AND     case_master.current_revision    = 1
+      AND		drug_master.current_revision	= 1
+      AND     gpm.current_revision			= 1
+      AND     gpc.child_current_revision      = 1
+      
+      
+      UNION
+      
+      SELECT GPM.MASTER_ID AS "Record ID",  -- THE MASTER IS THE CHILD // 24019497, 24019518
+             gpm.master_title		AS "Title (Identifier)",
+             gpm.master_createtime	AS "Submission Creation Date",
+             'Devices' AS "Process Prefix", 
+              (select UPPER(t.type) from view_master_types t where t.type_id= masterr.master_type) AS "Record Source",
+             (SELECT UPPER(report_type) FROM mir_admin_info WHERE master_id = MASTERR.MASTER_ID AND revision = masterr.REVISION  AND MASTERR.current_revision = 1) AS "Record Type",
+              CASE
+                  WHEN inst.WF_FLAG_TASK_STEP like ('%1%') THEN 'Yes'
+                  ELSE 'No'
+              END AS "Error Flag",
+      
+              inst."Task Notes / Error Message",
+              gpm.revision AS "Revision",
+              gpm.current_revision AS "Current Revision",
+              gpm.master_priority AS "Priority",
+              CASE WHEN (SELECT injury_status FROM mir_clinical_event_info WHERE master_id = masterr.master_id AND revision = masterr.revision AND masterr.current_revision = 1) = 'Death' THEN 'Yes'
+              ELSE 'No' END AS "Fatal",
+              NULL "Country of Occurrence",
+              (
+                  SELECT  mrd.org_name
+                  FROM    mir_initial_reporter_info   miri
+                  JOIN    mir_reporter_details        mrd
+                  ON      mrd.mir_reporter_details_id = miri.mir_reporter_details_id
+                  WHERE   miri.master_id              = masterr.master_id
+                  AND     miri.revision               = masterr.revision
+                  AND     masterr.current_revision = 1
+              ) AS "Sender Name",
+      
+              (SELECT org.orgentities_name from gom_orgentities org where org.orgentities_id = gpm.master_orgentity_dest_id and rownum = 1) AS "Destination",
+              (SELECT TRADEMARK_NAME_OVERRIDE FROM MIR_DEVICE_INFO mir where mir.master_id = masterr.master_id and mir.revision = masterr.revision) as "Drug/Device",
+              (
+                  SELECT  LISTAGG(distinct(lk.code || ' (' || lk.term || ')'), '; ') WITHIN GROUP (ORDER BY mcei.master_id)
+                  FROM    mir_clinical_event_info_code_choice mceicc
+                  JOIN    mir_clinical_event_info             mcei
+                  ON      mcei.mir_clinical_event_info_id     = mceicc.mir_clinical_event_info_id
+                  JOIN    imdrf                            lk
+                  ON      lk.code                             = mceicc.imdrf_code_choice_value
+                  WHERE   mcei.master_id                      = masterr.master_id
+                  AND     mcei.revision                       = masterr.revision
+                  AND     masterr.current_revision = 1
+              ) as "Reaction/Problem Code",        
+      
+              (
+                      SELECT  mrd.allow_contact_flag
+                      FROM    mir_reporter_details        mrd
+                      JOIN    mir_contact_info_reporter   mcir
+                      ON      mcir.mir_contact_info_mfr_rep_details_id
+                                                          = mrd.mir_reporter_details_id
+                      WHERE   mcir.master_id              = masterr.master_id
+                      AND     mcir.revision               = masterr.revision
+                      AND     masterr.current_revision = 1
+              ) AS "HCP/MFR Contact Permission",
+             -- (SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type) AS "Outbound Submission Type",
+          
+             --CASE WHEN (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%')) THEN 'INPR' 
+             --                 ELSE lower(vmt.type) 
+             --                 END AS "Outbound Submission Type2",
+      
+              CASE WHEN lower(GPM.MASTER_TITLE) LIKE ('%user report%') then 'INPR' 
+              else (SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type)
+              END AS "Outbound Submission Type",
+      
+              'MORE' AS "Sent To"
+          
+      FROM gom_process_master GPM 
+      JOIN view_master_types VMT
+      ON VMT.TYPE_ID = GPM.MASTER_TYPE
+      
+      JOIN 
+      (SELECT * FROM gom_process_master WHERE master_coreprocess = 8 AND CURRENT_REVISION =1) MASTERR
+      ON GPM.MASTER_PARENT_ID = MASTERR.MASTER_ID
+      
+      JOIN   (    SELECT inst.wf_task_processrecordid, inst.process_record_revision, listagg(inst.WF_TASK_INSTANCE_NOTES, '; ') WITHIN GROUP (ORDER BY gpm.master_id) as "Task Notes / Error Message", listagg(inst.WF_FLAG_TASK_STEP, '; ') WITHIN group (order by gpm.master_id) as WF_FLAG_TASK_STEP
+                  FROM    gom_process_master              gpm
+                  JOIN    gom_wf_task_instance            inst
+                  ON      inst.wf_task_processrecordid    = gpm.master_id
+                  AND     inst.process_record_revision    = gpm.revision
+                  WHERE   gpm.master_coreprocess          = 8
+                  AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+                  AND     gpm.current_revision			= 1 
+                  group by inst.wf_task_processrecordid, inst.process_record_revision
+              ) inst
+      ON      inst.wf_task_processrecordid    = gpm.master_id
+      AND     inst.process_record_revision    = gpm.revision
+      WHERE  gpm.master_coreprocess          = 8 --- INPR only comes from workflow #8 Devices
+      AND GPM.MASTER_PARENT_ID IS NOT NULL
+      AND (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%'))
+      ) 
+      
+      WHERE   "Submission Creation Date" >= NVL(:P5004_SUBMISSION_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND     "Submission Creation Date" <= NVL(:P5004_SUBMISSION_DATE_TO, CURRENT_DATE)
+      AND     (:P5004_PROCESS_PREFIX IS NULL OR :P5004_PROCESS_PREFIX = "Process Prefix")
+      AND     (:P5004_SUBMISSION_TYPE IS NULL OR :P5004_SUBMISSION_TYPE = "Outbound Submission Type")
+      --AND     (:P5004_SUBMISSION_TYPE2 IS NULL OR :P5004_SUBMISSION_TYPE2 = "Outbound Submission Type2")
+      AND     (:P5004_SUBMISSION_ERROR IS NULL OR :P5004_SUBMISSION_ERROR = "Error Flag")
+      AND     (:P5004_TASK_NOTES IS NULL OR UPPER("Task Notes / Error Message") LIKE '%'||UPPER(:P5004_TASK_NOTES)||'%')
+      AND     (:P5004_TASK_NOTES_2 IS NULL OR UPPER("Task Notes / Error Message") LIKE '%'||UPPER(:P5004_TASK_NOTES_2)||'%')
+      AND     (:P5004_DESTINATION IS NULL OR :P5004_DESTINATION = "Destination")
+      AND     (:P5004_SENT_TO IS NULL OR :P5004_SENT_TO = "Sent To")
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 274912734406973675
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 274985297417311519
+      identification: 
+        name: Primary Report
+        alias: 1060295
+
+    columns: 
+    - # ====== Column: Sent To =====================================
+      id: 163538724585096339
+      identification: 
+        column-name: Sent To
+        type: Plain Text
+
+      heading: 
+        heading: Sent To
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Outbound Submission Type ====================
+      id: 163538871722096340
+      identification: 
+        column-name: Outbound Submission Type
+        type: Plain Text
+
+      heading: 
+        heading: Outbound Submission Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Source ===============================
+      id: 164985136903990434
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Current Revision ============================
+      id: 164985279942990435
+      identification: 
+        column-name: Current Revision
+        type: Plain Text
+
+      heading: 
+        heading: Current Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Type =================================
+      id: 166898301165129968
+      identification: 
+        column-name: Record Type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Error Flag ==================================
+      id: 166898680304129969
+      identification: 
+        column-name: Error Flag
+        type: Plain Text
+
+      heading: 
+        heading: Error Flag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Task Notes / Error Message ==================
+      id: 166899043328129969
+      identification: 
+        column-name: Task Notes / Error Message
+        type: Plain Text
+
+      heading: 
+        heading: Task Notes &#x2F; Error Message
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Revision ====================================
+      id: 166899453349129969
+      identification: 
+        column-name: Revision
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Priority ====================================
+      id: 166899913808129970
+      identification: 
+        column-name: Priority
+        type: Plain Text
+
+      heading: 
+        heading: Priority
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Fatal =======================================
+      id: 166900293107129970
+      identification: 
+        column-name: Fatal
+        type: Plain Text
+
+      heading: 
+        heading: Fatal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Country of Occurrence =======================
+      id: 166900646804129970
+      identification: 
+        column-name: Country of Occurrence
+        type: Plain Text
+
+      heading: 
+        heading: Country Of Occurrence
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Sender Name =================================
+      id: 166901016385129970
+      identification: 
+        column-name: Sender Name
+        type: Plain Text
+
+      heading: 
+        heading: Sender Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Destination =================================
+      id: 166901468063129970
+      identification: 
+        column-name: Destination
+        type: Plain Text
+
+      heading: 
+        heading: Destination
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug/Device =================================
+      id: 166901914742129971
+      identification: 
+        column-name: Drug/Device
+        type: Plain Text
+
+      heading: 
+        heading: Drug&#x2F;device
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction/Problem Code =======================
+      id: 166902243625129971
+      identification: 
+        column-name: Reaction/Problem Code
+        type: Plain Text
+
+      heading: 
+        heading: Reaction&#x2F;problem Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HCP/MFR Contact Permission ==================
+      id: 166902685979129971
+      identification: 
+        column-name: HCP/MFR Contact Permission
+        type: Plain Text
+
+      heading: 
+        heading: Hcp&#x2F;mfr Contact Permission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record ID ===================================
+      id: 166903032312129971
+      identification: 
+        column-name: Record ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID:#Record ID#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#Record ID#'
+
+        link-text: '#Record ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Title (Identifier) ==========================
+      id: 166903470036129972
+      identification: 
+        column-name: Title (Identifier)
+        type: Plain Text
+
+      heading: 
+        heading: Title (identifier)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Process Prefix ==============================
+      id: 166904260317129972
+      identification: 
+        column-name: Process Prefix
+        type: Plain Text
+
+      heading: 
+        heading: Process Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Submission Creation Date ====================
+      id: 319027664720676646
+      identification: 
+        column-name: Submission Creation Date
+        type: Plain Text
+
+      heading: 
+        heading: Submission Creation Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: List Outbound - Drug Level
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Reports =====================================
+  id: 1064058518330612366
+  identification: 
+    name: Reports
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: List Outbound - Case Level ==================
+  id: 1105865533963775638
+  identification: 
+    name: List Outbound - Case Level
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT * FROM
+      (
+      
+      SELECT  gpm.master_id			AS "Record ID",               
+              gpm.master_title		AS "Title (Identifier)",
+      
+              gpm.master_createtime	AS "Submission Creation Date",
+           
+              (
+                  
+                      SELECT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                      WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                      WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                      WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                      WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                      WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+                      ELSE NULL END AS REPORT_SOURCE
+                      FROM GOM_WF WF WHERE case_master.MASTER_WF_ID = WF.WF_ID AND case_master.CURRENT_REVISION = 1
+      
+              ) AS "Process Prefix", -- from master level as submission returns mostly in blank and it should be the same
+          
+              UPPER(case_vmt.type)	AS "Record Source",
+              CASE
+                  WHEN lv.lv_charval1 = 'E2B XML (R3)' THEN (
+                      SELECT UPPER(DECODE(
+                          c_1_3,
+                          1, 'Spontaneous Report',
+                          2, 'Report from study',
+                          3, 'Other',
+                          4, 'Not available to sender (unknown)',
+                          5, 'Study/Other Studies',
+                          6, 'Study/Clinical Trials',
+                          7, 'Spontaneous',
+                          8,'Not Available',
+                          9, 'Solicited',
+                          10, 'Study/Individual Patient Use',
+                          ''))
+                      FROM gom_e2br3_c WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1
+                  )
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN (SELECT
+                      UPPER(report_type) FROM mir_admin_info WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1)
+                  ELSE NULL
+              END AS "Record Type",
+          
+              CASE
+                  WHEN inst.WF_FLAG_TASK_STEP like ('%1%') THEN 'Yes'
+                  ELSE 'No'
+              END AS "Error Flag",
+      
+              inst."Task Notes / Error Message",
+      
+              gpm.revision AS "Revision",
+              case_master.master_priority AS "Priority",
+              CASE
+                  WHEN EXISTS
+                  (
+                      SELECT  e.e_i_3_2a
+                      FROM    gom_e2br3_e e
+                      WHERE   e.master_id = case_master.master_id
+                      AND     e.revision = case_master.revision
+                      AND     e.e_i_3_2a = 'true'
+                      AND     case_master.current_revision = 1
+                  ) THEN 'Yes'
+                  WHEN (SELECT injury_status FROM mir_clinical_event_info WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1) = 'Death' THEN 'Yes'
+                  ELSE 'No'
+              END AS "Fatal",
+      
+              CASE
+                  WHEN lv.lv_charval1 = 'E2B XML (R3)' THEN
+                      (
+                          SELECT  e.e_i_9
+                          FROM    gom_e2br3_e e
+                          WHERE   e.master_id = case_master.master_id
+                          AND     e.revision  = case_master.revision
+                          AND     case_master.current_revision = 1
+                          AND     rownum = 1
+                      )
+                  ELSE NULL
+              END AS "Country of Occurrence",
+              CASE
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN
+                      (
+                          SELECT  mrd.org_name
+                          FROM    mir_initial_reporter_info   miri
+                          JOIN    mir_reporter_details        mrd
+                          ON      mrd.mir_reporter_details_id = miri.mir_reporter_details_id
+                          WHERE   miri.master_id              = case_master.master_id
+                          AND     miri.revision               = case_master.revision
+                          AND     case_master.current_revision = 1
+                      )
+                  WHEN (lv.lv_charval1 = 'E2B XML (R3)') THEN
+                  (
+                      SELECT  c_3_2
+                      FROM    gom_e2br3_c
+                      WHERE   master_id   = case_master.master_id
+                      AND     revision    = case_master.revision
+                      AND     case_master.current_revision = 1
+                  )
+                  ELSE NULL
+              END AS "Sender Name",
+          
+      --        (SELECT mast.master_title FROM gom_process_master mast where mast.master_orgentity_id = gpm.master_id and mast.revision = gpm.revision and rownum = 1) AS "Sender Name",
+              (SELECT org.orgentities_name from gom_orgentities org where org.orgentities_id = gpm.master_orgentity_dest_id and rownum = 1) AS "Destination",
+              drug_master.master_title as "Drug/Device",
+              
+              CASE
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN
+                      (
+                          --SELECT  LISTAGG(mceicc.imdrf_code_choice_value || ' (' || lk.term || ')', ', ') WITHIN GROUP (ORDER BY mceicc.imdrf_code_choice_value, lk.term) 
+                          SELECT  LISTAGG(distinct(lk.code || ' (' || lk.term || ')'), '; ') WITHIN GROUP (ORDER BY mcei.master_id)
+                          FROM    mir_clinical_event_info_code_choice mceicc
+                          JOIN    mir_clinical_event_info             mcei
+                          ON      mcei.mir_clinical_event_info_id     = mceicc.mir_clinical_event_info_id
+                          JOIN    imdrf                            lk
+                          ON      lk.code                             = mceicc.imdrf_code_choice_value
+                          WHERE   mcei.master_id                      = case_master.master_id
+                          AND     mcei.revision                       = case_master.revision
+                          AND     case_master.current_revision = 1
+                      )
+      			WHEN lv.lv_charval1 = 'E2B XML (R3)' THEN
+                      (
+                          SELECT  DISTINCT llt_name || ' (' || llt_code || ')'
+                          FROM    meddra_low_level_term
+                          WHERE   llt_code = gpc.child_num_7 and LANGUAGE_CODE = 'EN'
+                      )
+                  ELSE null
+              END "Reaction/Problem Code",        
+              NVL(
+                  (SELECT ackpermissionhcp FROM gom_e2br3_c WHERE master_id = case_master.master_id AND revision = case_master.revision AND case_master.current_revision = 1),
+                  (
+                          SELECT  mrd.allow_contact_flag
+                          FROM    mir_reporter_details        mrd
+                          JOIN    mir_contact_info_reporter   mcir
+                          ON      mcir.mir_contact_info_mfr_rep_details_id
+                                                              = mrd.mir_reporter_details_id
+                          WHERE   mcir.master_id              = case_master.master_id
+                          AND     mcir.revision               = case_master.revision
+                          AND     case_master.current_revision = 1
+                  )
+              ) AS "HCP/MFR Contact Permission",
+              --(SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type) AS "Outbound Submission Type",
+      
+              --(SELECT CASE WHEN (UPPER(vmt.type) NOT LIKE('%MANUFACTURER PORTAL%') AND UPPER(vmt.type) NOT LIKE('%INDUSTRY/MANUFACTURER XML%') AND UPPER(vmt.type) NOT LIKE('%NRLS/LFPSE%') AND WF.WF_COREPROCESS = 8) THEN 'INPR' 
+              --                ELSE UPPER(vmt.type) 
+              --                END 
+              -- FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type
+              --) AS "Outbound Submission Type2",   
+      
+              CASE WHEN lower(GPM.MASTER_TITLE) LIKE ('%user report%') then 'INPR' 
+              else (SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type)
+              END AS "Outbound Submission Type",
+      
+              CASE
+                  WHEN (lv.lv_charval1 = 'MIR' OR lv.lv_charval1 = 'FSCA') THEN 'MORE'
+                  ELSE (
+                      SELECT DECODE(
+                          lv.lv_charval1,
+                          'ICSR_', 'Gateway',
+                          'ICSR_RedAnt', 'ICSR Portal',
+                          null)
+                      FROM    gom_lv lv
+                      JOIN    gom_orgentities         org
+                      ON      org.OUTB_FILE_PREFIX_ID = lv.lv_numval1
+                      WHERE   org.orgentities_id      = gpm.master_orgentity_dest_id
+                      AND     gpm.current_revision    = 1
+                      AND     org.current_revision    = 1
+                      AND     ROWNUM                  = 1
+                  )
+              END AS "Sent To"
+          
+      FROM    gom_process_master              gpm
+      JOIN    gom_wf                          wf
+      ON      wf.wf_id                        = gpm.master_wf_id
+      
+      JOIN   (    SELECT inst.wf_task_processrecordid, inst.process_record_revision, listagg(inst.WF_TASK_INSTANCE_NOTES, '; ') WITHIN GROUP (ORDER BY gpm.master_id) as "Task Notes / Error Message", listagg(inst.WF_FLAG_TASK_STEP, '; ') WITHIN group (order by gpm.master_id) as WF_FLAG_TASK_STEP
+                  FROM    gom_process_master              gpm
+                  JOIN    gom_wf_task_instance            inst
+                  ON      inst.wf_task_processrecordid    = gpm.master_id
+                  AND     inst.process_record_revision    = gpm.revision
+                  WHERE   gpm.master_coreprocess          = 3
+                  AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+                  AND     gpm.current_revision			= 1 
+                  group by inst.wf_task_processrecordid, inst.process_record_revision
+              ) inst
+      ON      inst.wf_task_processrecordid    = gpm.master_id
+      AND     inst.process_record_revision    = gpm.revision
+      
+      JOIN    gom_lv                          lv
+      ON      lv.lv_numval1                   = gpm.master_type
+      AND     lv.lv_numval2                   = gpm.MASTER_WF_ID
+      JOIN    gom_process_child               gpc
+      ON      gpc.child_id                    = gpm.master_id
+      AND     gpc.child_revision              = gpm.revision
+      AND     gpc.page_id                     = 116
+      JOIN    gom_process_master              drug_master
+      ON      drug_master.master_id           = gpc.child_num_23
+      AND     drug_master.revision            = gpc.child_revision
+      JOIN    gom_process_master              case_master
+      ON      case_master.master_id           = gpm.master_parent_id
+      AND     case_master.revision            = gpm.revision
+      JOIN    view_master_types				case_vmt
+      ON		case_vmt.type_id				= case_master.master_type
+      JOIN	view_master_types				vmt
+      ON		vmt.type_id						= gpm.master_type
+      
+      WHERE   gpm.master_coreprocess          = 3
+      AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+      AND     case_master.current_revision    = 1
+      AND		drug_master.current_revision	= 1
+      AND     gpm.current_revision			= 1
+      AND     gpc.child_current_revision      = 1
+      
+      
+      UNION
+      
+      SELECT GPM.MASTER_ID AS "Record ID",  -- THE MASTER IS THE CHILD // 24019497, 24019518
+             gpm.master_title		AS "Title (Identifier)",
+             gpm.master_createtime	AS "Submission Creation Date",
+             'Devices' AS "Process Prefix", 
+              (select UPPER(t.type) from view_master_types t where t.type_id= masterr.master_type) AS "Record Source",
+             (SELECT UPPER(report_type) FROM mir_admin_info WHERE master_id = MASTERR.MASTER_ID AND revision = masterr.REVISION  AND MASTERR.current_revision = 1) AS "Record Type",
+              CASE
+                  WHEN inst.WF_FLAG_TASK_STEP like ('%1%') THEN 'Yes'
+                  ELSE 'No'
+              END AS "Error Flag",
+      
+              inst."Task Notes / Error Message",
+              gpm.revision AS "Revision",
+              gpm.master_priority AS "Priority",
+              CASE WHEN (SELECT injury_status FROM mir_clinical_event_info WHERE master_id = masterr.master_id AND revision = masterr.revision AND masterr.current_revision = 1) = 'Death' THEN 'Yes'
+              ELSE 'No' END AS "Fatal",
+              NULL "Country of Occurrence",
+              (
+                  SELECT  mrd.org_name
+                  FROM    mir_initial_reporter_info   miri
+                  JOIN    mir_reporter_details        mrd
+                  ON      mrd.mir_reporter_details_id = miri.mir_reporter_details_id
+                  WHERE   miri.master_id              = masterr.master_id
+                  AND     miri.revision               = masterr.revision
+                  AND     masterr.current_revision = 1
+              ) AS "Sender Name",
+      
+              (SELECT org.orgentities_name from gom_orgentities org where org.orgentities_id = gpm.master_orgentity_dest_id and rownum = 1) AS "Destination",
+              (SELECT TRADEMARK_NAME_OVERRIDE FROM MIR_DEVICE_INFO mir where mir.master_id = masterr.master_id and mir.revision = masterr.revision) as "Drug/Device",
+              (
+                  SELECT  LISTAGG(distinct(lk.code || ' (' || lk.term || ')'), '; ') WITHIN GROUP (ORDER BY mcei.master_id)
+                  FROM    mir_clinical_event_info_code_choice mceicc
+                  JOIN    mir_clinical_event_info             mcei
+                  ON      mcei.mir_clinical_event_info_id     = mceicc.mir_clinical_event_info_id
+                  JOIN    imdrf                            lk
+                  ON      lk.code                             = mceicc.imdrf_code_choice_value
+                  WHERE   mcei.master_id                      = masterr.master_id
+                  AND     mcei.revision                       = masterr.revision
+                  AND     masterr.current_revision = 1
+              ) as "Reaction/Problem Code",        
+      
+              (
+                      SELECT  mrd.allow_contact_flag
+                      FROM    mir_reporter_details        mrd
+                      JOIN    mir_contact_info_reporter   mcir
+                      ON      mcir.mir_contact_info_mfr_rep_details_id
+                                                          = mrd.mir_reporter_details_id
+                      WHERE   mcir.master_id              = masterr.master_id
+                      AND     mcir.revision               = masterr.revision
+                      AND     masterr.current_revision = 1
+              ) AS "HCP/MFR Contact Permission",
+          --(SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type) AS "Outbound Submission Type",
+          
+             --CASE WHEN (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%')) THEN 'INPR' 
+             --                 ELSE lower(vmt.type) 
+             --                 END AS "Outbound Submission Type2",
+      
+              CASE WHEN lower(GPM.MASTER_TITLE) LIKE ('%user report%') then 'INPR' 
+                  else (SELECT vmt.type FROM view_master_types vmt WHERE vmt.type_id = gpm.master_type)
+                  END AS "Outbound Submission Type",
+      
+              'MORE' AS "Sent To"
+          
+      FROM gom_process_master GPM 
+      JOIN view_master_types VMT
+      ON VMT.TYPE_ID = GPM.MASTER_TYPE
+      
+      JOIN 
+      (SELECT * FROM gom_process_master WHERE master_coreprocess = 8 AND CURRENT_REVISION =1) MASTERR
+      ON GPM.MASTER_PARENT_ID = MASTERR.MASTER_ID
+      
+      JOIN   (    SELECT inst.wf_task_processrecordid, inst.process_record_revision, listagg(inst.WF_TASK_INSTANCE_NOTES, '; ') WITHIN GROUP (ORDER BY gpm.master_id) as "Task Notes / Error Message", listagg(inst.WF_FLAG_TASK_STEP, '; ') WITHIN group (order by gpm.master_id) as WF_FLAG_TASK_STEP
+                  FROM    gom_process_master              gpm
+                  JOIN    gom_wf_task_instance            inst
+                  ON      inst.wf_task_processrecordid    = gpm.master_id
+                  AND     inst.process_record_revision    = gpm.revision
+                  WHERE   gpm.master_coreprocess          = 8
+                  AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+                  AND     gpm.current_revision			= 1 
+                  group by inst.wf_task_processrecordid, inst.process_record_revision
+              ) inst
+      ON      inst.wf_task_processrecordid    = gpm.master_id
+      AND     inst.process_record_revision    = gpm.revision
+      WHERE  gpm.master_coreprocess          = 8 --- INPR only comes from workflow #8 Devices
+      AND GPM.MASTER_PARENT_ID IS NOT NULL
+      AND (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%'))
+      ) 
+      
+      WHERE   "Submission Creation Date" >= NVL(:P5004_SUBMISSION_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND     "Submission Creation Date" <= NVL(:P5004_SUBMISSION_DATE_TO, CURRENT_DATE)
+      AND     (:P5004_PROCESS_PREFIX IS NULL OR :P5004_PROCESS_PREFIX = "Process Prefix")
+      AND     (:P5004_SUBMISSION_TYPE IS NULL OR :P5004_SUBMISSION_TYPE = "Outbound Submission Type")
+      --AND     (:P5004_SUBMISSION_TYPE2 IS NULL OR :P5004_SUBMISSION_TYPE2 = "Outbound Submission Type2")
+      AND     (:P5004_SUBMISSION_ERROR IS NULL OR :P5004_SUBMISSION_ERROR = "Error Flag")
+      AND     (:P5004_TASK_NOTES IS NULL OR UPPER("Task Notes / Error Message") LIKE '%'||UPPER(:P5004_TASK_NOTES)||'%')
+      AND     (:P5004_DESTINATION IS NULL OR :P5004_DESTINATION = "Destination")
+      AND     (:P5004_SENT_TO IS NULL OR :P5004_SENT_TO = "Sent To")
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - i-h640
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5004_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 1105865644312775639
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 1105884320849783897
+      identification: 
+        name: Primary Report
+        alias: 1060381
+
+    columns: 
+    - # ====== Column: Sent To =====================================
+      id: 163538625513096338
+      identification: 
+        column-name: Sent To
+        type: Plain Text
+
+      heading: 
+        heading: Sent To
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Type =================================
+      id: 166906512766129974
+      identification: 
+        column-name: Record Type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Error Flag ==================================
+      id: 166906840043129974
+      identification: 
+        column-name: Error Flag
+        type: Plain Text
+
+      heading: 
+        heading: Error Flag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Task Notes / Error Message ==================
+      id: 166907245039129974
+      identification: 
+        column-name: Task Notes / Error Message
+        type: Plain Text
+
+      heading: 
+        heading: Task Notes &#x2F; Error Message
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Revision ====================================
+      id: 166907666545129975
+      identification: 
+        column-name: Revision
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Priority ====================================
+      id: 166908095264129975
+      identification: 
+        column-name: Priority
+        type: Plain Text
+
+      heading: 
+        heading: Priority
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Fatal =======================================
+      id: 166908446264129975
+      identification: 
+        column-name: Fatal
+        type: Plain Text
+
+      heading: 
+        heading: Fatal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Country of Occurrence =======================
+      id: 166908873686129975
+      identification: 
+        column-name: Country of Occurrence
+        type: Plain Text
+
+      heading: 
+        heading: Country Of Occurrence
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Sender Name =================================
+      id: 166909248050129975
+      identification: 
+        column-name: Sender Name
+        type: Plain Text
+
+      heading: 
+        heading: Sender Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Destination =================================
+      id: 166909640909129976
+      identification: 
+        column-name: Destination
+        type: Plain Text
+
+      heading: 
+        heading: Destination
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drug/Device =================================
+      id: 166910062883129976
+      identification: 
+        column-name: Drug/Device
+        type: Plain Text
+
+      heading: 
+        heading: Drug&#x2F;device
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction/Problem Code =======================
+      id: 166910449571129976
+      identification: 
+        column-name: Reaction/Problem Code
+        type: Plain Text
+
+      heading: 
+        heading: Reaction&#x2F;problem Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HCP/MFR Contact Permission ==================
+      id: 166910903199129976
+      identification: 
+        column-name: HCP/MFR Contact Permission
+        type: Plain Text
+
+      heading: 
+        heading: Hcp&#x2F;mfr Contact Permission
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record ID ===================================
+      id: 166911254055129977
+      identification: 
+        column-name: Record ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID:#Record ID#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#Record ID#'
+
+        link-text: '#Record ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Title (Identifier) ==========================
+      id: 166911686443129977
+      identification: 
+        column-name: Title (Identifier)
+        type: Plain Text
+
+      heading: 
+        heading: Title (identifier)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Source ===============================
+      id: 166912462026129977
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Outbound Submission Type ====================
+      id: 166912841711129978
+      identification: 
+        column-name: Outbound Submission Type
+        type: Plain Text
+
+      heading: 
+        heading: Outbound Submission Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Submission Creation Date ====================
+      id: 166913280944129978
+      identification: 
+        column-name: Submission Creation Date
+        type: Plain Text
+
+      heading: 
+        heading: Submission Creation Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Process Prefix ==============================
+      id: 260602100709927709
+      identification: 
+        column-name: Process Prefix
+        type: Plain Text
+
+      heading: 
+        heading: Process Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5004_SUBMISSION_DATE_FROM ===============
+  id: 166897028340129968
+  identification: 
+    name: P5004_SUBMISSION_DATE_FROM
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Submission Date From
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 20
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_SUBMISSION_DATE_TO =================
+  id: 166897339138129969
+  identification: 
+    name: P5004_SUBMISSION_DATE_TO
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Submission Date To
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 30
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_PROCESS_PREFIX =====================
+  id: 166897825681129969
+  identification: 
+    name: P5004_PROCESS_PREFIX
+    type: Popup LOV
+
+  label: 
+    label: Process Prefix
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Medicine;Medicine,Devices;Devices'
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_SUBMISSION_TYPE ====================
+  id: 166898598617129969
+  identification: 
+    name: P5004_SUBMISSION_TYPE
+    type: Popup LOV
+
+  label: 
+    label: Submission Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct UPPER(lv_charval1) a, UPPER(lv_charval1) b
+      from gom_lv 
+      --where lv_charval1 like ('E2B XML (R3)') or lv_charval1 like ('FSCA') OR LV_CHARVAL1 LIKE ('MIR')
+      WHERE LV_NUMVAL2 IN (161, 2388)
+      order by a
+      
+      /*
+      SELECT DISTINCT GPM.MASTER_TYPE, WF.*
+      FROM gom_process_master GPM 
+      JOIN view_master_types WF 
+      ON WF.type_id = GPM.MASTER_TYPE
+      WHERE GPM.MASTER_COREPROCESS IN (3) -- WF_ID (161, 2388)
+      */
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_DESTINATION ========================
+  id: 166898972697129969
+  identification: 
+    name: P5004_DESTINATION
+    type: Popup LOV
+
+  label: 
+    label: Destination
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT org.orgentities_name
+      FROM    gom_process_master              gpm
+      JOIN    gom_orgentities                 org
+      ON      org.orgentities_id              = gpm.master_orgentity_dest_id
+      JOIN    gom_wf                          wf
+      ON      wf.wf_id                        = gpm.master_wf_id
+      JOIN    gom_wf_task_instance            inst
+      ON      inst.wf_task_processrecordid    = gpm.master_id
+      AND     inst.process_record_revision    = gpm.revision
+      JOIN    gom_lv                          lv
+      ON      lv.lv_numval1                   = gpm.master_type
+      JOIN    gom_process_child               gpc
+      ON      gpc.child_id                    = gpm.master_id
+      AND     gpc.child_revision              = gpm.revision
+      AND     gpc.page_id                     = 116
+      JOIN    gom_process_master              case_master
+      ON      case_master.master_id           = gpc.child_num_23
+      AND     case_master.revision            = gpc.child_revision
+      WHERE   gpm.master_coreprocess          = 3
+      AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_SUBMISSION_ERROR ===================
+  id: 166899358115129969
+  identification: 
+    name: P5004_SUBMISSION_ERROR
+    type: Popup LOV
+
+  label: 
+    label: Submission Error
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:Yes;Yes,No;No'
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_ACCESS_TOKEN =======================
+  id: 166917720332129991
+  identification: 
+    name: P5004_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Reports # 1064058518330612366
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_SENT_TO ============================
+  id: 260604007521927712
+  identification: 
+    name: P5004_SENT_TO
+    type: Popup LOV
+
+  label: 
+    label: Submission sent to
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT DECODE(
+                          lv.lv_charval1,
+                          'ICSR_', 'Gateway',
+                          'ICSR_RedAnt', 'ICSR Portal',
+                          null) AS a, 
+                      DECODE(
+                          lv.lv_charval1,
+                          'ICSR_', 'Gateway',
+                          'ICSR_RedAnt', 'ICSR Portal',
+                          null) AS b
+                      FROM    gom_lv lv
+                      JOIN    gom_orgentities         org
+                      ON      org.OUTB_FILE_PREFIX_ID = lv.lv_numval1
+                      JOIN    gom_process_master  gpm
+                      ON      org.orgentities_id      = gpm.master_orgentity_dest_id
+                      WHERE   gpm.current_revision    = 1
+                      AND     gpm.master_coreprocess  = 3
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_TASK_NOTES =========================
+  id: 260604116838927713
+  identification: 
+    name: P5004_TASK_NOTES
+    type: Popup LOV
+
+  label: 
+    label: Task Notes
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 80
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT inst.WF_TASK_INSTANCE_NOTES as a, inst.WF_TASK_INSTANCE_NOTES as b
+                  FROM    gom_process_master              gpm
+                  JOIN    gom_wf_task_instance            inst
+                  ON      inst.wf_task_processrecordid    = gpm.master_id
+                  AND     inst.process_record_revision    = gpm.revision
+                  WHERE   gpm.master_coreprocess          = 3
+                  AND     NVL(gpm.MASTER_DEACTIVATED, 0)  = 0
+                  AND     gpm.current_revision			= 1 
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5004_SUBMISSION_TYPE2 ===================
+  id: 319027522612676628
+  identification: 
+    name: P5004_SUBMISSION_TYPE2
+    type: Popup LOV
+
+  label: 
+    label: Submission Type 2 with INPR build in
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Filters # 274908765021973635
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+              CASE WHEN (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%')) THEN 'INPR'
+                  ELSE lower(vmt.type) 
+              END AS A,
+               CASE WHEN (lower(vmt.type) NOT LIKE('%manufacturer portal%') AND lower(vmt.type) NOT LIKE('%industry/manufacturer xml%') AND lower(vmt.type) NOT LIKE('%nrls/lfpse%')) THEN 'INPR'
+                  ELSE lower(vmt.type) 
+              END AS B
+      FROM view_master_types VMT
+      
+      /*
+      SELECT DISTINCT GPM.MASTER_TYPE, WF.*
+      FROM gom_process_master GPM 
+      JOIN view_master_types WF 
+      ON WF.type_id = GPM.MASTER_TYPE
+      WHERE GPM.MASTER_COREPROCESS IN (3) -- WF_ID (161, 2388)
+      */
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    post-text-: 'INPR does not exist in the Outbound Submissions type list: it is derived as agreed definition of any submission not being Manufacturer Portal, Industry/Manufacturer XML or NRL/LFPSE'
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: FilterSubmission ============================
+  id: 60876190984227001
+  identification: 
+    button-name: FilterSubmission
+    label: Apply Filters
+
+  layout: 
+    sequence: 110
+    region: Filters # 274908765021973635
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--gapTop
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: ResetFilter =================================
+  id: 60876595415227001
+  identification: 
+    button-name: ResetFilter
+    label: Reset Filters
+
+  layout: 
+    sequence: 120
+    region: Filters # 274908765021973635
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--gapTop
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5004:&SESSION.::&DEBUG.::P5004_SUBMISSION_DATE_FROM,P5004_SUBMISSION_DATE_TO,P5004_PROCESS_PREFIX,P5004_TASK_NOTES,P5004_SUBMISSION_TYPE,P5004_DESTINATION,P5004_SUBMISSION_ERROR,P5004_SENT_TO,P5004_SUBMISSION_TYPE2:,,,,,,,,'
+      page: 5004 # Line Listing - Outbound Submission
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: NOTE ========================================
+  id: 60876954901227002
+  identification: 
+    button-name: NOTE
+    label: 'IMPORTANT: Select at least a starting date (finish date is optional) to narrow down the number of records. Narrowing down your search period will reduce the time to generate the report. Showing LAST 2 MONTHS BY DEFAULT'
+
+  layout: 
+    sequence: 10
+    region: Filters # 274908765021973635
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--warning
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+

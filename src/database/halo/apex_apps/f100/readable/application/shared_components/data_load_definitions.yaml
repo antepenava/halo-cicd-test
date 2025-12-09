@@ -1,0 +1,233 @@
+---
+- # ====== Data Load Definition: Time Registration Excel loading
+  id: 59452923257856298
+  identification: 
+    name: Time Registration Excel loading
+
+  subscription: 
+    version-number: 1
+
+  target: 
+    type: Table
+    table-owner: HALODB
+    table-name: VW_GOM_ACTIVITY_REG
+    loading-method: Append
+
+  error-handling: 
+    when-on-error: Stop
+
+  advanced: 
+    commit-interval: 200
+    static-id: Time_Registration_Excel_loading
+
+  data-profiles: 
+    id: 59450984784856254
+    identification: 
+      name: Time Registration Excel loading
+
+    data-profile: 
+      format: XLSX
+
+    advanced: 
+      encoding: Unicode UTF-8
+      default-xlsx-sheet-name: sheet1.xml
+      first-line-contains-headers: true
+
+    columns: 
+    - # ====== Column: ACTIVITY_DATE ===============================
+      id: 59451241738856295
+      identification: 
+        column-name: ACTIVITY_DATE
+
+      source: 
+        type: Data
+        data-type: DATE
+        primary-key: false
+
+      parsing: 
+        selector-type: Name
+        selector: ACTIVITY_DATE
+        format-mask: YYYY"-"MM"-"DD
+        has-time-zone: false
+
+      advanced: 
+        sequence: 2
+        hidden: false
+
+    - # ====== Column: ACTIVITY_LENGTH =============================
+      id: 59452721836856298
+      identification: 
+        column-name: ACTIVITY_LENGTH
+
+      source: 
+        type: Data
+        data-type: NUMBER
+        primary-key: false
+
+      parsing: 
+        selector-type: Name
+        selector: ACTIVITY_LENGTH
+
+      advanced: 
+        sequence: 7
+        hidden: false
+
+    - # ====== Column: ENTITY ======================================
+      id: 59627242634534331
+      identification: 
+        column-name: ENTITY
+
+      source: 
+        type: Data
+        data-type: VARCHAR2
+        maximum-length: 4000
+        primary-key: false
+
+      parsing: 
+        selector-type: Name
+        selector: ENTITY
+
+      advanced: 
+        sequence: 8
+        hidden: true
+
+    - # ====== Column: ORG_ENTITY_ID ===============================
+      id: 59628401218555687
+      identification: 
+        column-name: ORG_ENTITY_ID
+
+      source: 
+        type: SQL Query (return single value)
+        data-type: NUMBER
+        primary-key: false
+
+      computation: 
+        sql-query: |
+          SELECT goe.orgentity_id
+           FROM
+              VIEW_ORGENTITIES_INTERNAL_EXTERNAL goe   
+              join view_user_organization_access_list l on l.orgentity_id = goe.orgentity_id and l.USER_LOGIN_ID = v('APP_USER')
+          WHERE UPPER(goe.orgentity) = UPPER(ENTITY)
+
+      advanced: 
+        sequence: 3
+        hidden: false
+
+    - # ====== Column: MASTER_ID ===================================
+      id: 59650709791867714
+      identification: 
+        column-name: MASTER_ID
+
+      source: 
+        type: SQL Expression
+        data-type: NUMBER
+        primary-key: true
+
+      computation: 
+        sql-expression: SELECT v('P125_MASTER_ID') FROM DUAL
+
+      advanced: 
+        sequence: 1
+        hidden: false
+
+    - # ====== Column: PROJECT =====================================
+      id: 59819773143936803
+      identification: 
+        column-name: PROJECT
+
+      source: 
+        type: Data
+        data-type: VARCHAR2
+        maximum-length: 4000
+        primary-key: false
+
+      parsing: 
+        selector-type: Name
+        selector: project
+
+      advanced: 
+        sequence: 18
+        hidden: true
+
+    - # ====== Column: PROJECT_ID ==================================
+      id: 59821069392947037
+      identification: 
+        column-name: PROJECT_ID
+
+      source: 
+        type: SQL Query (return single value)
+        data-type: NUMBER
+        primary-key: false
+
+      computation: 
+        sql-query: |
+          SELECT MASTER_ID
+          FROM GOM_PROCESS_MASTER
+          WHERE GOM_GET_COMMON_PROFILE_VALUE ('Timeregistration', 'Project Workflow ID') = GOM_PROCESS_MASTER.MASTER_WF_ID
+          AND UPPER(MASTER_TITLE) = UPPER(PROJECT)
+          AND NVL(GOM_PROCESS_MASTER.MASTER_DEACTIVATED,0) = 0
+          AND GOM_PROCESS_MASTER.CURRENT_REVISION = 1
+
+      advanced: 
+        sequence: 4
+        hidden: false
+
+    - # ====== Column: USERNAME ====================================
+      id: 59821447902960245
+      identification: 
+        column-name: USERNAME
+
+      source: 
+        type: Data
+        data-type: VARCHAR2
+        maximum-length: 4000
+        primary-key: false
+
+      parsing: 
+        selector-type: Name
+        selector: user
+
+      advanced: 
+        sequence: 19
+        hidden: true
+
+    - # ====== Column: USER_ID =====================================
+      id: 59823185893979764
+      identification: 
+        column-name: USER_ID
+
+      source: 
+        type: SQL Query (return single value)
+        data-type: NUMBER
+        primary-key: false
+
+      computation: 
+        sql-query: |
+          select user_id
+            from GOM_USERS
+          WHERE UPPER(user_login_id) = UPPER(USERNAME)
+            and nvl(DELETED, 0) = 0
+
+      advanced: 
+        sequence: 6
+        hidden: false
+
+    - # ====== Column: ACTIVITY_DESCRIPTION ========================
+      id: 64421503675932670
+      identification: 
+        column-name: ACTIVITY_DESCRIPTION
+
+      source: 
+        type: Data
+        data-type: VARCHAR2
+        maximum-length: 4000
+        primary-key: false
+
+      parsing: 
+        selector-type: Name
+        selector: Activity Description
+
+      advanced: 
+        sequence: 5
+        hidden: false
+

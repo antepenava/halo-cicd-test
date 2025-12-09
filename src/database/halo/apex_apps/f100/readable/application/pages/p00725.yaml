@@ -1,0 +1,1536 @@
+---
+# ====== Page: METC - Compare Collection Revisions Report ====
+id: 725
+identification: 
+  name: METC - Compare Collection Revisions Report
+  alias: METC-COMPARE-COLLECTION-REVISIONS-REPORT
+  title: METC - Compare Collection Revisions Report
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    function decodeValues() {
+        let cells = document.querySelectorAll('#ptMatrix td.u-tR');
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].innerHTML === '1') {
+                cells[i].innerHTML = 'Yes';
+            } else if (cells[i].innerHTML === '0') {
+                cells[i].innerHTML = 'No';
+                //cells[i].setAttribute('style', 'background-color: yellow');
+                cells[i].parentElement.firstChild.setAttribute('style', 'background-color: yellow');
+            }
+        }
+    }
+    ;
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: METC - Compare Collection Revisions Report ==
+  id: 218388951297238299
+  identification: 
+    name: METC - Compare Collection Revisions Report
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      col.master_title as "name",        
+      col.revision "comparator_revision",
+      meta.child_num_6 "meddra_version",
+      (select l.LV_CHARVAL1 from gom_lv l where l.lv_refid = 102845 and l.lv_numval1 = meta.CHILD_NUM_10) "product_code",
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102841 and lv_numval1 = meta.CHILD_NUM_8) "standard_label",
+      (select LV_CHARVAL1 from gom_lv where lv_refid = 102874 and lv_numval1 = meta.CHILD_NUM_11) "scope",
+      (select LV_NUMVAL2 from gom_lv where lv_refid = 102876 and lv_numval1 = meta.CHILD_NUM_3) "hierarchy",
+      (Select LV_CHARVAL1 from gom_lv where lv_refid = 102877 and lv_numval1 = meta.CHILD_NUM_12) "algorithm",
+      decode(meta.CHILD_NUM_17, 1, 'Yes', 0, 'No', null) "critical_event",
+      (SELECT LISTAGG(TERM_NAME || ' (' || TERM_LEVEL ||' - ' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_LEVEL ASC, TERM_NAME ASC) 
+       FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = col.master_id AND COLLECTION_REVISION = col.revision GROUP BY MASTER_ID, REVISION) "current_terms",
+      (SELECT LISTAGG(TERM_NAME || ' (' || TERM_LEVEL ||' - ' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_LEVEL ASC, TERM_NAME ASC) 
+       FROM 
+          (
+              SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = col.master_id AND COLLECTION_REVISION = col.revision 
+              MINUS SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = :P725_MASTER_ID AND COLLECTION_REVISION = :P725_REVISION
+          ) GROUP BY GR
+          ) "additional_terms",
+      (SELECT LISTAGG(TERM_NAME || ' (' || TERM_LEVEL ||' - ' || NVL(SELECTION_TYPE, 'I') || ')', ', ' ON OVERFLOW TRUNCATE '...') WITHIN GROUP (ORDER BY SELECTION_TYPE DESC, TERM_LEVEL ASC, TERM_NAME ASC) 
+       FROM 
+          (
+              SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = :P725_MASTER_ID AND COLLECTION_REVISION = :P725_REVISION
+              MINUS SELECT TERM_NAME, SELECTION_TYPE, TERM_LEVEL, 1 GR FROM TERM_LEVEL_X_COLLECTION WHERE COLLECTION_ID = col.master_id AND COLLECTION_REVISION = col.revision 
+          ) GROUP BY GR
+          ) "missing_terms"
+      from gom_process_master col 
+      join gom_process_child meta on meta.child_id = col.master_id and meta.child_revision = col.revision and meta.page_id = 291
+      where col.master_id = :P725_MASTER_ID and col.revision != :P725_REVISION
+      order by col.revision desc
+      
+    page-items-to-submit: 
+    - P725_REVISION
+    - P725_MASTER_ID
+    - P725_REPORT_GENERATION_INFO
+
+  layout: 
+    sequence: 100
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Below Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 218389001013238300
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: true
+      maximum-rows-to-process: 1000000
+
+    messages: 
+      when-no-data-found: No previous revisions
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: '&P725_REPORT_GENERATION_INFO.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 218482404388528933
+      identification: 
+        name: Primary Report
+        alias: 46645
+
+    columns: 
+    - # ====== Column: name ========================================
+      id: 136018094960726906
+      identification: 
+        column-name: name
+        type: Plain Text
+
+      heading: 
+        heading: Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: comparator_revision =========================
+      id: 136018472033726907
+      identification: 
+        column-name: comparator_revision
+        type: Plain Text
+
+      heading: 
+        heading: Comparator Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: meddra_version ==============================
+      id: 136018902047726907
+      identification: 
+        column-name: meddra_version
+        type: Plain Text
+
+      heading: 
+        heading: MedDRA Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: product_code ================================
+      id: 136019352399726908
+      identification: 
+        column-name: product_code
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: standard_label ==============================
+      id: 136019695145726908
+      identification: 
+        column-name: standard_label
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: scope =======================================
+      id: 136020104781726909
+      identification: 
+        column-name: scope
+        type: Plain Text
+
+      heading: 
+        heading: Scope
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: hierarchy ===================================
+      id: 136020522166726909
+      identification: 
+        column-name: hierarchy
+        type: Plain Text
+
+      heading: 
+        heading: Hierarchy
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: algorithm ===================================
+      id: 136020917736726910
+      identification: 
+        column-name: algorithm
+        type: Plain Text
+
+      heading: 
+        heading: Algorithm
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: critical_event ==============================
+      id: 136021356980726910
+      identification: 
+        column-name: critical_event
+        type: Plain Text
+
+      heading: 
+        heading: Critical Event
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: current_terms ===============================
+      id: 136021688296726912
+      identification: 
+        column-name: current_terms
+        type: Plain Text
+
+      heading: 
+        heading: Current Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: additional_terms ============================
+      id: 136022078026726913
+      identification: 
+        column-name: additional_terms
+        type: Plain Text
+
+      heading: 
+        heading: Additional Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: missing_terms ===============================
+      id: 136022557116726913
+      identification: 
+        column-name: missing_terms
+        type: Plain Text
+
+      heading: 
+        heading: Missing Terms
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: METC - Compare Collection Revisions Report
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P725_MASTER_TITLE.  -  &P725_TYPE. =========
+  id: 587176524773154777
+  identification: 
+    name: '&P725_MASTER_TITLE.  -  &P725_TYPE.'
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P725_MASTER_ID
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Button_region ===============================
+  id: 652215938176431159
+  identification: 
+    name: Button_region
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-md
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P725_REPORT_GENERATION_INFO ==============
+  id: 51708521199475900
+  identification: 
+    name: P725_REPORT_GENERATION_INFO
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 120
+    region: Button_region # 652215938176431159
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_TITLE ===============================
+  id: 59913466884232382
+  identification: 
+    name: P725_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: METC - Compare Collection Revisions Report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_VERSION =============================
+  id: 59913821525233735
+  identification: 
+    name: P725_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_MODULE ==============================
+  id: 59914181976234972
+  identification: 
+    name: P725_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Term Collections
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_MASTER_TITLE ========================
+  id: 136063400394727000
+  identification: 
+    name: P725_MASTER_TITLE
+    type: Display Only
+
+  label: 
+    label: Collection Name
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 60
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 6
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P725_MASTER_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_REVISION ============================
+  id: 136064235651727001
+  identification: 
+    name: P725_REVISION
+    type: Select List
+
+  label: 
+    label: Collection Revision
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT revision AS a, revision AS b
+      FROM gom_process_master
+      WHERE master_id = :P725_MASTER_ID
+      ORDER BY TO_NUMBER(revision)
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: SQL
+    sql-expression: 'CASE WHEN :P725_MASTER_ID IS NOT NULL THEN GOM_CURRENT_PREC_REVISION(:P725_MASTER_ID) ELSE NULL END'
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_MASTER_ID ===========================
+  id: 136064633589727002
+  identification: 
+    name: P725_MASTER_ID
+    type: Display Only
+
+  label: 
+    label: Record ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 80
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_MEDDRA_VERSION ======================
+  id: 136065057605727003
+  identification: 
+    name: P725_MEDDRA_VERSION
+    type: Popup LOV
+
+  label: 
+    label: MedDRA Version
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MEDDRA_VERSIONS # 134067148506896287
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_GET_COMMON_PROFILE_VALUE('Dictionaries', 'MedDRA version')
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P725_MEDDRA_LANGUAGE =====================
+  id: 136065409204727004
+  identification: 
+    name: P725_MEDDRA_LANGUAGE
+    type: Popup LOV
+
+  label: 
+    label: MedDRA Language
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Button_region # 652215938176431159
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: LANGUAGES # 73917418483711694
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Always
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Clear =======================================
+  id: 51709323287475908
+  identification: 
+    button-name: Clear
+    label: Clear
+
+  layout: 
+    sequence: 40
+    region: Button_region # 652215938176431159
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 11
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--gapTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: GOBACK ======================================
+  id: 57885680816579816
+  identification: 
+    button-name: GOBACK
+    label: Return
+
+  layout: 
+    sequence: 50
+    region: Button_region # 652215938176431159
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 12
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    - t-Button--gapTop
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+dynamic-actions: 
+- # ====== Dynamic Action: Clear ===============================
+  id: 51709493900475909
+  identification: 
+    name: Clear
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Clear # 51709323287475908
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 58121815375247018
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        delete from APEX_240100.WWV_FLOW_WORKSHEET_RPTS
+        where flow_id = :APP_ID 
+        and page_id = :APP_PAGE_ID
+        and session_id is not null
+        and session_id = :APP_SESSION;
+
+    execution: 
+      sequence: 10
+      event: Clear # 51709493900475909
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+  - # ====== Action: Execute JavaScript Code =====================
+    id: 58121947352247019
+    identification: 
+      action: Execute JavaScript Code
+
+    settings: 
+      code: document.querySelector("#records_control_panel")?.remove();
+
+    execution: 
+      sequence: 20
+      event: Clear # 51709493900475909
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Refresh =====================================
+    id: 58123203563247032
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: METC - Compare Collection Revisions Report # 218388951297238299
+
+    execution: 
+      sequence: 30
+      event: Clear # 51709493900475909
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RefreshReport =======================
+  id: 57895053360579829
+  identification: 
+    name: RefreshReport
+
+  execution: 
+    sequence: 10
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P725_REVISION
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 57895536382579829
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: METC - Compare Collection Revisions Report # 218388951297238299
+
+    execution: 
+      sequence: 10
+      event: RefreshReport # 57895053360579829
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+computations: 
+- # ====== Computation: P725_REPORT_GENERATION_INFO ============
+  id: 51708651927475901
+  identification: 
+    item-name: P725_REPORT_GENERATION_INFO
+
+  execution: 
+    sequence: 10
+    point: Before Header
+
+  computation: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select 'Report generated at ' || CURRENT_TIMESTAMP
+      from dual;
+
+processes: 
+- # ====== Process: Reset Master ID ============================
+  id: 57890160691579825
+  identification: 
+    name: Reset Master ID
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: ':P119_MASTER_ID := :P725_MASTER_ID;'
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+- # ====== Process: Close ======================================
+  id: 57890518032579825
+  identification: 
+    name: Close
+    type: Close Dialog
+    execution-chain: None
+
+  settings: 
+    items-to-return-: 
+    - MASTER_ID
+    show-success-messages: false
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: GOBACK # 57885680816579816
+

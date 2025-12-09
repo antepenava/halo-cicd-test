@@ -1,0 +1,26 @@
+comment on table halodb.halo_db_log_tbl_2025_11_02 is
+    'This is the new unified log table, which contains logging at every level, for HALO';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.log_level is
+    'The level of the information logged.  1=Debug, 2=Info, 3=Warn, 4=Error';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.log_text is
+    'Message or text information logged';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.log_timestamp is
+    'System (Local) Timestamp when row inserted';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.package_name is
+    'The name of the executed package.  NULL if a standalone procedure/function.';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.pk is
+    'Primary Key, unique integer generated when row is inserted';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.procedure_name is
+    'The name of the executed child procedure/function.';
+
+comment on column halodb.halo_db_log_tbl_2025_11_02.user_name is
+    'User who executed the package/procedure/function.';
+
+
+-- sqlcl_snapshot {"hash":"72c2944567079c2a872c5dfbf3be870e0091ed4c","type":"COMMENT","name":"halo_db_log_tbl_2025_11_02","schemaName":"halodb","sxml":""}

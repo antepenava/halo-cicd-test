@@ -1,0 +1,25 @@
+create or replace force editionable view halodb.vw_whodd_b_manufacturers_cd (
+    whodd_b_manufacturers_cd_id,
+    whodd_b_old_version_id,
+    whodd_b_new_version_id,
+    company_code,
+    cd_type,
+    last_modified_date,
+    entity_id
+) as
+    select
+        src.whodd_b_manufacturers_cd_id,
+        src.whodd_b_old_version_id,
+        src.whodd_b_new_version_id,
+        src.company_code,
+        src.cd_type,
+        src.last_modified_date,
+        src.entity_id
+    from
+        halodb.whodd_b_manufacturers_cd src
+    where
+        src.entity_id = 1
+        or src.entity_id = sys_context('halo_ctx', 'HALO_ENTITY_ID');
+
+
+-- sqlcl_snapshot {"hash":"b14bcbd726d3df88f746a21cb425795daf8b7aa9","type":"VIEW","name":"VW_WHODD_B_MANUFACTURERS_CD","schemaName":"HALODB","sxml":""}

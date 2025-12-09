@@ -1,0 +1,16 @@
+create or replace force editionable view interface_datamart.vw_lk_dev_injury_status (
+    injury_status_id,
+    injury_status_name,
+    last_modified
+) as
+    select
+        lv_numval1                         injury_status_id,
+        lv_charval1                        injury_status_name,
+        nvl(lv_lastchanged, lv_createtime) last_modified
+    from
+        halodb.vw_gom_lv lk
+    where
+        lk.lv_refid = 181;
+
+
+-- sqlcl_snapshot {"hash":"15ba2e5be763ecfe4d339a71f22ec4029252c1bf","type":"VIEW","name":"VW_LK_DEV_INJURY_STATUS","schemaName":"INTERFACE_DATAMART","sxml":""}

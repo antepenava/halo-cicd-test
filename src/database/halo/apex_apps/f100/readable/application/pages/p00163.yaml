@@ -1,0 +1,1185 @@
+---
+# ====== Page: Grid edit findings ============================
+id: 163
+identification: 
+  name: Grid edit findings
+  alias: GRID-EDIT-FINDINGS
+  title: Grid edit findings
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  execute-when-page-loads: |
+    
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Always
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: PSMF relevance ==============================
+  id: 74240832397056907
+  identification: 
+    name: PSMF relevance
+    type: Tabular Form [Deprecated]
+
+  source: 
+    sql-query: |
+      select 
+      "Relevant for PSMF?",
+      case when length("COMMENTS") > 500 then 
+      substr("COMMENTS", 1, 500) || '...' 
+      else "COMMENTS"
+      end "COMMENTS",
+      "Audit Report ID",
+      "Audit Title",
+      "ISSUE REC. ID",
+      "Title (issue record)",
+      case when length("Audit Finding text") > 500 then 
+      substr("Audit Finding text", 1, 500) || '...' 
+      else "Audit Finding text"
+      end "Audit Finding text",
+      "IS CONSIDERED EXTERNAL?",
+      case when length("SUMMARY OF RESOLUTION") > 500 then 
+      substr("SUMMARY OF RESOLUTION", 1, 500) || '...' 
+      else "SUMMARY OF RESOLUTION"
+      end "SUMMARY OF RESOLUTION",
+      "RESPONSIBLE AREA",
+      "RESPONSIBLE FUNCTION",
+      "CATEGORY FREETEXT",
+      "CATEGORY (DETAILED) FREETEXT",
+      "CATEGORY",
+      "CATEGORY (DETAILED)",
+      "ORIGINATING FROM PREVIOUSLY LISTED AUDIT?",
+      "Type of Finding",
+      "Final audit report date",
+      "ROWID",
+      "CHILD_ID"
+      from "#OWNER#"."PAGE_111_REVIEW_DETAILS"
+      
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Rows returned
+    sql-query: |
+      select 1 
+      from gom_process_child
+      join gom_process_master on nvl(master_deactivated, 0) = 0 and current_Revision = 1 and master_id = child_id and child_revision = revision
+      where child_current_revision = 1  and page_id = 111
+      and (
+          -- PSMF must be yes, or no and comment populated
+          CHILD_NUM_4 is null or (CHILD_NUM_4 = 0 and CHILD_CHAR4000_6 is null)
+          )
+      and (select count(1) from gom_actions where action_completed is null and action_id = :P163_ACTION_ID) > 0;
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    layout: 
+      number-of-rows-type: Static Value
+      number-of-rows: 500
+
+    appearance: 
+      template-type: Theme
+      template: Standard
+      template-options: 
+      - '#DEFAULT#'
+      - t-Report--stretch
+      - t-Report--altRowsDefault
+      - t-Report--rowHighlight
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y (with next and previous links)
+      display-position: Top and Bottom - Right
+      partial-page-refresh: true
+
+    performance: 
+      lazy-loading: false
+
+    break-formatting: 
+      break-columns: No Break
+
+    advanced: 
+      strip-html: false
+      sort-nulls: Last
+
+    heading: 
+      type: Custom Headings
+
+    download: 
+      csv-export-enabled: false
+
+    printing: 
+      enabled: false
+
+  columns: 
+  - # ====== Column: CATEGORY ====================================
+    id: 9997732854575432
+    identification: 
+      column-name: CATEGORY
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Category
+      alignment: center
+
+    layout: 
+      sequence: 14
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: AUDIT_CATEGORY # 55968168896032413
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_NUM_1
+
+    server-side-condition: 
+      type: Never
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: CATEGORY (DETAILED) =========================
+    id: 9998147410575433
+    identification: 
+      column-name: CATEGORY (DETAILED)
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Category (detailed)
+      alignment: center
+
+    layout: 
+      sequence: 15
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: AUDIT_DETAIL_CATEGORY # 55968794029032413
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_NUM_2
+
+    server-side-condition: 
+      type: Never
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: ORIGINATING FROM PREVIOUSLY LISTED AUDIT? ===
+    id: 9998598163575433
+    identification: 
+      column-name: ORIGINATING FROM PREVIOUSLY LISTED AUDIT?
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Originating From Previously Listed Audit?
+      alignment: center
+
+    layout: 
+      sequence: 16
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: YESNO # 80266104477477544
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_NUM_6
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: Type of Finding =============================
+    id: 9998962583575434
+    identification: 
+      column-name: Type of Finding
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Type of finding
+      alignment: center
+
+    layout: 
+      sequence: 17
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: MASTER_TYPES # 90129350368356179
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: Final audit report date =====================
+    id: 9999335779575434
+    identification: 
+      column-name: Final audit report date
+      type: Hidden
+
+    layout: 
+      sequence: 18
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_DATE_3
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: ROWID =======================================
+    id: 9999714242575434
+    identification: 
+      column-name: ROWID
+      type: Hidden
+
+    layout: 
+      sequence: 19
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: CHILD_ID ====================================
+    id: 10000193161575434
+    identification: 
+      column-name: CHILD_ID
+      type: Hidden
+
+    layout: 
+      sequence: 20
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: Relevant for PSMF? ==========================
+    id: 10000518947575434
+    identification: 
+      column-name: Relevant for PSMF?
+      type: Radio Group
+
+    heading: 
+      heading: Relevant For Psmf?
+      alignment: center
+
+    layout: 
+      sequence: 1
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: YESNO # 80266104477477544
+      display-extra-values: true
+      display-null-value: true
+
+    element: 
+      number-of-columns: 2
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_NUM_4
+
+  - # ====== Column: COMMENTS ====================================
+    id: 10000910871575434
+    identification: 
+      column-name: COMMENTS
+      type: Text Area
+
+    heading: 
+      heading: Comments
+      alignment: center
+
+    layout: 
+      sequence: 2
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    appearance: 
+      width: 50
+      height: 3
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_CHAR4000_6
+
+  - # ====== Column: Audit Report ID =============================
+    id: 10001332587575435
+    identification: 
+      column-name: Audit Report ID
+      type: Plain Text
+
+    heading: 
+      heading: Audit Report Id
+      alignment: center
+
+    layout: 
+      sequence: 3
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: Audit Title =================================
+    id: 10001800317575435
+    identification: 
+      column-name: Audit Title
+      type: Plain Text
+
+    heading: 
+      heading: Audit Title
+      alignment: center
+
+    layout: 
+      sequence: 4
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: ISSUE REC. ID ===============================
+    id: 10002154690575435
+    identification: 
+      column-name: ISSUE REC. ID
+      type: Plain Text
+
+    heading: 
+      heading: Issue Rec. Id
+      alignment: center
+
+    layout: 
+      sequence: 5
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_CHAR255_3
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: Title (issue record) ========================
+    id: 10002519498575435
+    identification: 
+      column-name: Title (issue record)
+      type: Plain Text
+
+    heading: 
+      heading: Title (issue Record)
+      alignment: center
+
+    layout: 
+      sequence: 6
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: Audit Finding text ==========================
+    id: 10002990084575435
+    identification: 
+      column-name: Audit Finding text
+      type: Link
+
+    heading: 
+      heading: Audit Finding Text
+      alignment: center
+
+    layout: 
+      sequence: 7
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    link: 
+      target: 
+        url: 'f?p=&APP_ID.:2000:&SESSION.::&DEBUG.:RP,2000:P2000_MASTER_ID:#CHILD_ID#'
+        page: 2000 # Grid edit findings - Detailed
+        clear-cache: RP,2000
+        values: 
+          p2000_master_id: '#CHILD_ID#'
+
+      link-text: '#Audit Finding text#'
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_CHAR4000_3
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: IS CONSIDERED EXTERNAL? =====================
+    id: 10003388858575436
+    identification: 
+      column-name: IS CONSIDERED EXTERNAL?
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Is Considered External?
+      alignment: center
+
+    layout: 
+      sequence: 8
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: YESNO # 80266104477477544
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_NUM_5
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: SUMMARY OF RESOLUTION =======================
+    id: 10003718089575436
+    identification: 
+      column-name: SUMMARY OF RESOLUTION
+      type: Link
+
+    heading: 
+      heading: Reponse
+      alignment: center
+
+    layout: 
+      sequence: 9
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    link: 
+      target: 
+        url: 'f?p=&APP_ID.:2000:&SESSION.::&DEBUG.:RP,2000:P2000_MASTER_ID:#CHILD_ID#'
+        page: 2000 # Grid edit findings - Detailed
+        clear-cache: RP,2000
+        values: 
+          p2000_master_id: '#CHILD_ID#'
+
+      link-text: '#SUMMARY OF RESOLUTION#'
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_CHAR4000_5
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: RESPONSIBLE AREA ============================
+    id: 10004130083575436
+    identification: 
+      column-name: RESPONSIBLE AREA
+      type: Plain Text
+
+    heading: 
+      heading: Functional Area
+      alignment: center
+
+    layout: 
+      sequence: 10
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_CHAR255_2
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: RESPONSIBLE FUNCTION ========================
+    id: 10004507342575436
+    identification: 
+      column-name: RESPONSIBLE FUNCTION
+      type: Plain Text
+
+    heading: 
+      heading: Responsible function
+      alignment: center
+
+    layout: 
+      sequence: 11
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+      table-name: GOM_PROCESS_CHILD
+      column: CHILD_CHAR255_1
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: CATEGORY FREETEXT ===========================
+    id: 10004991082575436
+    identification: 
+      column-name: CATEGORY FREETEXT
+      type: Plain Text
+
+    heading: 
+      heading: Category Freetext
+      alignment: center
+
+    layout: 
+      sequence: 12
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: CATEGORY (DETAILED) FREETEXT ================
+    id: 10005320776575436
+    identification: 
+      column-name: CATEGORY (DETAILED) FREETEXT
+      type: Plain Text
+
+    heading: 
+      heading: Category (detailed) Freetext
+      alignment: center
+
+    layout: 
+      sequence: 13
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+- # ====== Region: &P163_TITLE. - &P163_TYPE. ==================
+  id: 118533952089333675
+  identification: 
+    name: '&P163_TITLE. - &P163_TYPE.'
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+- # ====== Region: Items =======================================
+  id: 224421983224602694
+  identification: 
+    name: Items
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P163_ACTION_ID ===========================
+  id: 10007689314575439
+  identification: 
+    name: P163_ACTION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: Items # 224421983224602694
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P163_MASTER_ID ===========================
+  id: 10008042983575439
+  identification: 
+    name: P163_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Items # 224421983224602694
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P163_TYPE ================================
+  id: 22753830539563817
+  identification: 
+    name: P163_TYPE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 10
+    region: '&P163_TITLE. - &P163_TYPE.' # 118533952089333675
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: "select APEX_ITEM.TEXT_FROM_LOV(master_type, 'MASTER_TYPES', NULL) from gom_process_master where master_id = nvl(:P163_MASTER_ID, :P119_MASTER_ID) and current_revision = 1"
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P163_TITLE ===============================
+  id: 22754224704563818
+  identification: 
+    name: P163_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: '&P163_TITLE. - &P163_TYPE.' # 118533952089333675
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select master_title from gom_process_master where master_id = nvl(:P163_MASTER_ID, :P119_MASTER_ID) and current_revision = 1'
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Save ========================================
+  id: 10006502729575437
+  identification: 
+    button-name: Save
+    label: Save
+
+  layout: 
+    sequence: 10
+    region: Items # 224421983224602694
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Rows returned
+    sql-query: 'select 1 from gom_master_metadata where master_id = :P163_MASTER_ID'
+
+- # ====== Button: SaveDisabled ================================
+  id: 10006878509575438
+  identification: 
+    button-name: SaveDisabled
+    label: Read only
+
+  layout: 
+    sequence: 20
+    region: Items # 224421983224602694
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+  server-side-condition: 
+    type: No Rows returned
+    sql-query: 'select 1 from gom_master_metadata where master_id = :P163_MASTER_ID'
+
+- # ====== Button: GoBack ======================================
+  id: 10007259290575438
+  identification: 
+    button-name: GoBack
+    label: Return
+
+  layout: 
+    sequence: 30
+    region: Items # 224421983224602694
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P163_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P163_MASTER_ID.'
+
+    warn-on-unsaved-changes: Page Default
+
+processes: 
+- # ====== Process: ApplyMRU ===================================
+  id: 10005753539575436
+  identification: 
+    name: ApplyMRU
+    type: Tabular Form - Multi Row Update [Deprecated]
+    execution-chain: None
+    editable-region: PSMF relevance # 74240832397056907
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: PAGE_111_REVIEW_DETAILS
+    primary-key-column: ROWID
+
+  execution: 
+    sequence: 60
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: '#MRU_COUNT# row(s) updated'
+
+  error: 
+    error-message: Failed to update
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Save # 10006502729575437
+    execution-scope: For Created and Modified Rows
+
+- # ====== Process: Validate ===================================
+  id: 44650780553968819
+  identification: 
+    name: Validate
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: 'GOM_VALIDATE_ELEMENTS(p_page_id => 163, p_master_id => :P163_MASTER_ID);'
+
+  execution: 
+    sequence: 70
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+

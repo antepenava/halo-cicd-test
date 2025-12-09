@@ -1,0 +1,30 @@
+create or replace force editionable view interface_datamart.vw_gom_adr_import_log (
+    batch_id,
+    master_id,
+    revision,
+    adr_number,
+    adr_version,
+    doc_json,
+    error_message,
+    import_date,
+    import_status,
+    version_json,
+    source_rowid
+) as
+    select
+        src.batch_id,
+        src.master_id,
+        src.revision,
+        src.adr_number,
+        src.adr_version,
+        src.doc_json,
+        src.error_message,
+        src.import_date,
+        src.import_status,
+        src.version_json,
+        src.rowid as source_rowid
+    from
+        halodb.vw_gom_adr_import_log src;
+
+
+-- sqlcl_snapshot {"hash":"99ed183823c7ecdfd0aa33725743bc0d9fe9e12f","type":"VIEW","name":"VW_GOM_ADR_IMPORT_LOG","schemaName":"INTERFACE_DATAMART","sxml":""}

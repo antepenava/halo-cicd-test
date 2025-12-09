@@ -1,0 +1,2816 @@
+---
+# ====== Page: PSMF Data Review ==============================
+id: 5129
+identification: 
+  name: PSMF Data Review
+  alias: PSMF-DATA-REVIEW
+  title: PSMF Data Review
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+css: 
+  inline: |
+    #custreport .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles t-fht-thead
+    {
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles th#notes1, th#notes2, th#notes3, th#notes4,        
+    td[headers="notes1"], td[headers="notes2"] , td[headers="notes3"] , td[headers="notes4"]  {  
+      min-width: 20em;  
+    }  
+    
+    .irCustomStyles td
+    {
+     max-width: 25em;
+     text-align:left;
+     vertical-align: top;
+     border: 1px solid lightgrey;
+    }
+    
+    .irCustomStyles th
+    {
+     border: 1px solid lightgrey;
+     overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: History PSMF B5 & B6 Agreements =============
+  id: 225890864239522184
+  identification: 
+    name: History PSMF B5 & B6 Agreements
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select
+      'agreement terminated' HIST_TYPE,
+      m_agr.master_title AGREEMENT_TITLE,
+      c_128_agr.ORGENTITIES_CONTRACT_NO AGREEMENT_ID,
+      m_entity.master_title CONTACT_PARTNER
+      from
+      gom_process_master m_agr, /*agreements*/
+      gom_orgentities c_128_agr, /*agreements_org*/
+      gom_process_master oe_agr,
+      gom_process_master m_entity,
+      GOM_lv m_entity_type,
+      gom_process_master m_psmf_b,
+      gom_process_master oe_psmf_b,
+      gom_process_child c_psmf_b,
+      gom_process_child c_agr_trm
+      where m_agr.MASTER_ID = c_128_agr.orgentities_ID(+)
+      and m_agr.revision = c_128_agr.revision(+)
+      and m_agr.MASTER_ORGENTITY_ID = oe_agr.master_id(+)
+      and oe_agr.current_revision(+) = 1  
+      and oe_agr.master_wf_id(+) in (83,1282)
+      and nvl(oe_agr.master_deactivated(+),0)=0 
+      and m_agr.master_parent_id = m_entity.MASTER_ID(+)
+      and m_entity.current_revision(+) = 1 
+      and m_entity.MASTER_DEACTIVATED(+) = 0 
+      and m_entity.master_wf_id(+) = 1282 
+      and m_entity.master_type = m_entity_type.LV_NUMVAL1(+)
+      and m_entity_type.LV_REFID(+) = 10
+      and m_agr.current_revision = 1
+      and nvl(m_agr.MASTER_DEACTIVATED,0)=0
+      and m_agr.master_wf_id = 2028
+      and m_psmf_b.current_revision = 1
+      and m_psmf_b.master_wf_id = 151
+      and nvl(m_psmf_b.master_deactivated,0)=0 
+      and m_psmf_b.MASTER_ORGENTITY_ID = oe_psmf_b.master_id(+)
+      and oe_psmf_b.current_revision(+) = 1  
+      and oe_psmf_b.master_wf_id(+) in (83,1282)
+      and nvl(oe_psmf_b.master_deactivated(+),0)=0
+      and m_psmf_b.MASTER_ID = c_psmf_b.child_ID(+)
+      and m_psmf_b.revision = c_psmf_b.child_revision(+)
+      and m_agr.MASTER_ID = c_agr_trm.child_ID
+      and m_agr.revision = c_agr_trm.child_revision
+      and c_agr_trm.page_id=5112
+      /*At least one Agreement Product must have license from at least one PSMF Countries*/
+      and (
+      exists(
+          select 1 from 
+          GOM_PROCESS_MASTER_X_TERRITORY psmf_terr,
+          GOM_PROCESS_MASTER_X_PRODUCT agr_prod,
+          GOM_PROCESS_MASTER lic,
+          GOM_PROCESS_MASTER_X_TERRITORY lic_terr
+          where
+          psmf_terr.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+          and psmf_terr.GXT_REVISION = m_psmf_b.revision
+          and agr_prod.GXP_MASTER_ID = m_agr.MASTER_ID
+          and agr_prod.GXP_REVISION = m_agr.revision
+          and lic.master_parent_id = agr_prod.GXP_PRODUCT_ID 
+          and lic.current_Revision = 1  
+          and nvl(lic.master_deactivated, 0) = 0  
+          and lic_terr.GXT_MASTER_ID = lic.MASTER_ID
+          and lic_terr.GXT_REVISION = lic.revision 
+          and psmf_terr.GXT_TERRITORY_ID = lic_terr.GXT_TERRITORY_ID
+      )
+      )
+      and m_agr.current_revision = 1
+      and c_agr_trm.CHILD_DATE_1 >= add_months(c_psmf_b.CHILD_DATE_1,-12)
+      and m_psmf_b.master_id=:P119_MASTER_ID
+      --and m_psmf_b.master_id=21465
+      union all
+      select
+      'new agreement' HIST_TYPE,
+      m_agr.master_title AGREEMENT_TITLE,
+      c_128_agr.ORGENTITIES_CONTRACT_NO AGREEMENT_ID,
+      m_entity.master_title CONTACT_PARTNER
+      from
+      gom_process_master m_agr, /*agreements*/
+      gom_orgentities c_128_agr, /*agreements_org*/
+      gom_process_master oe_agr,
+      gom_process_master m_entity,
+      GOM_lv m_entity_type,
+      gom_process_master m_psmf_b,
+      gom_process_master oe_psmf_b,
+      gom_process_child c_psmf_b
+      where m_agr.MASTER_ID = c_128_agr.orgentities_ID(+)
+      and m_agr.revision = c_128_agr.revision(+)
+      and m_agr.MASTER_ORGENTITY_ID = oe_agr.master_id(+)
+      and oe_agr.current_revision(+) = 1  
+      and oe_agr.master_wf_id(+) in (83,1282)
+      and nvl(oe_agr.master_deactivated(+),0)=0 
+      and m_agr.master_parent_id = m_entity.MASTER_ID(+)
+      and m_entity.current_revision(+) = 1 
+      and m_entity.MASTER_DEACTIVATED(+) = 0 
+      and m_entity.master_wf_id(+) = 1282 
+      and m_entity.master_type = m_entity_type.LV_NUMVAL1(+)
+      and m_entity_type.LV_REFID(+) = 10
+      and m_agr.current_revision = 1
+      and nvl(m_agr.MASTER_DEACTIVATED,0)=0
+      and m_agr.master_wf_id = 1221
+      and m_psmf_b.current_revision = 1
+      and m_psmf_b.master_wf_id = 151
+      and nvl(m_psmf_b.master_deactivated,0)=0 
+      and m_psmf_b.MASTER_ORGENTITY_ID = oe_psmf_b.master_id(+)
+      and oe_psmf_b.current_revision(+) = 1  
+      and oe_psmf_b.master_wf_id(+) in (83,1282)
+      and nvl(oe_psmf_b.master_deactivated(+),0)=0
+      and m_psmf_b.MASTER_ID = c_psmf_b.child_ID(+)
+      and m_psmf_b.revision = c_psmf_b.child_revision(+)
+      /*At least one Agreement Product must have license from at least one PSMF Countries*/
+      and (
+      exists(
+          select 1 from 
+          GOM_PROCESS_MASTER_X_TERRITORY psmf_terr,
+          GOM_PROCESS_MASTER_X_PRODUCT agr_prod,
+          GOM_PROCESS_MASTER lic,
+          GOM_PROCESS_MASTER_X_TERRITORY lic_terr
+          where
+          psmf_terr.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+          and psmf_terr.GXT_REVISION = m_psmf_b.revision
+          and agr_prod.GXP_MASTER_ID = m_agr.MASTER_ID
+          and agr_prod.GXP_REVISION = m_agr.revision
+          and lic.master_parent_id = agr_prod.GXP_PRODUCT_ID 
+          and lic.current_Revision = 1  
+          and nvl(lic.master_deactivated, 0) = 0  
+          and lic_terr.GXT_MASTER_ID = lic.MASTER_ID
+          and lic_terr.GXT_REVISION = lic.revision 
+          and psmf_terr.GXT_TERRITORY_ID = lic_terr.GXT_TERRITORY_ID
+      )
+      )
+      and m_agr.master_approved_revision = 1
+      and m_agr.revision = 1
+      and c_128_agr.AGREEMENT_START_DATE >= add_months(c_psmf_b.CHILD_DATE_1,-12)
+      and m_psmf_b.master_id=:P119_MASTER_ID
+      --and m_psmf_b.master_id=21465
+
+  layout: 
+    sequence: 460
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: custreport
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5129_REPORT
+    value: 2
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 225890997736522185
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+      search-button-label: Full-text search
+      maximum-rows-per-page: 1000
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 226080544960550255
+      identification: 
+        name: Primary Report
+        alias: 903613
+
+    columns: 
+    - # ====== Column: AGREEMENT_TITLE =============================
+      id: 91792603684838956
+      identification: 
+        column-name: AGREEMENT_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_ID ================================
+      id: 91793018249838956
+      identification: 
+        column-name: AGREEMENT_ID
+        type: Plain Text
+
+      heading: 
+        heading: Companion ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONTACT_PARTNER =============================
+      id: 91793457416838957
+      identification: 
+        column-name: CONTACT_PARTNER
+        type: Plain Text
+
+      heading: 
+        heading: Partner Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HIST_TYPE ===================================
+      id: 91793882212838957
+      identification: 
+        column-name: HIST_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Change
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Verify Data PSMF C5 =========================
+  id: 225893450910522210
+  identification: 
+    name: Verify Data PSMF C5
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      (Select listagg(distinct vpf.FAMILY,'; ') within group (order by SPLIT_PRODFAM.FAMILY_ID) 
+      from (SELECT COLUMN_VALUE FAMILY_ID FROM TABLE(apex_string.split(c45_odcs.CHILD_CHAR4000_2,':'))) SPLIT_PRODFAM
+      ,VIEW_PRODUCT_FAMILIES vpf
+      where SPLIT_PRODFAM.FAMILY_ID = vpf.FAMILY_ID
+      ) PRODUCT_FAMILIES,
+      (Select listagg(distinct vsp.PRODUCT,'; ') within group (order by SPLIT_PROD.PRODUCT_ID) 
+      from (SELECT COLUMN_VALUE PRODUCT_ID FROM TABLE(apex_string.split(c45_odcs.CHILD_CHAR4000_3,':'))) SPLIT_PROD
+      ,VIEW_PRODUCTS vsp
+      where SPLIT_PROD.PRODUCT_ID = vsp.PRODUCT_ID
+      ) PRODUCTS,
+      c5122_odcs.CHILD_CHAR255_1 PROGRAM_ID,
+      vmt.TYPE PROGRAM_TYPE,
+      c45_odcs.CHILD_CHAR4000_1 PROGRAM_OBJECTIVE,
+      m_odcs.master_title PROGRAM_TITLE,
+      decode(partner_parent.MASTER_WF_ID,1282,partner_parent.master_title,83,partner_parent.master_title,partner_grandparent.master_title) PARTNER_NAME,
+      (select listagg(vt.TERRITORY,'; ')
+      from GOM_PROCESS_MASTER_X_TERRITORY gxt join VIEW_TERRITORIES vt on gxt.Gxt_territory_id = vt.TERRITORY_ID
+      where Gxt_MASTER_ID = m_odcs.master_ID
+      and GXT_REVISION = m_odcs.REVISION) TERRITORY,
+      to_char(c45_odcs.CHILD_DATE_1,'dd-Mon-yyyy') START_DATE,
+      to_char(c45_odcs.CHILD_DATE_2,'dd-Mon-yyyy') END_DATE_EXPECTED,
+      to_char(c45_odcs.CHILD_DATE_3,'dd-Mon-yyyy') END_DATE_ACTUAL,
+      lv_status.LV_CHARVAL1 STATUS
+      --m_odcs_org.orgentity
+      from 
+      gom_process_master m_odcs 
+      join gom_process_master m_psmf_c on m_odcs.MASTER_ORGENTITY_ID in (select coe.OXO_ORGENTITY_LINKED_ID from GOM_ORGENTITY_X_ORGENTITY coe where coe.OXO_ORGENTITY_ID = m_psmf_c.MASTER_ORGENTITY_ID)
+      left join VIEW_MASTER_TYPES vmt on vmt.TYPE_ID = m_odcs.MASTER_TYPE
+      left join gom_process_child c5122_odcs on m_odcs.master_id = c5122_odcs.child_id and m_odcs.revision = c5122_odcs.child_revision and c5122_odcs.page_id = 5122
+      left join gom_process_child c45_odcs on m_odcs.master_id = c45_odcs.child_id and m_odcs.revision = c45_odcs.child_revision and c45_odcs.page_id = 45
+      left join GOM_lv lv_status on c45_odcs.CHILD_NUM_3 = lv_status.LV_NUMVAL1 and lv_status.LV_REFID = 26
+      left join gom_process_master partner_parent on m_odcs.master_parent_id = partner_parent.master_id and partner_parent.current_revision = 1
+      left join gom_process_master partner_grandparent on partner_parent.master_parent_id = partner_grandparent.master_id and partner_grandparent.current_revision = 1
+      where 
+      m_odcs.current_revision = 1
+      and nvl(m_odcs.MASTER_DEACTIVATED,0)=0
+      and m_odcs.master_wf_id = 241
+      and m_psmf_c.current_revision = 1
+      and m_psmf_c.master_wf_id = 2067
+      and nvl(m_psmf_c.master_deactivated,0)=0 
+      and exists(
+          select 1 from 
+          GOM_PROCESS_MASTER_X_TERRITORY psmf_terr,
+          GOM_PROCESS_MASTER_X_TERRITORY odcs_terr
+          where
+          psmf_terr.GXT_MASTER_ID = m_psmf_c.MASTER_ID
+          and psmf_terr.GXT_REVISION = m_psmf_c.revision
+          and odcs_terr.GXT_MASTER_ID = m_odcs.MASTER_ID
+          and odcs_terr.GXT_REVISION = m_odcs.revision
+          and psmf_terr.GXT_TERRITORY_ID = odcs_terr.GXT_TERRITORY_ID
+      )
+      and m_psmf_c.master_id=:P119_MASTER_ID
+      /*and m_psmf_c.master_id=21473*/
+
+  layout: 
+    sequence: 480
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: custreport
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5129_REPORT
+    value: 3
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 225893601411522211
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+      search-button-label: Full-text search
+      maximum-rows-per-page: 1000
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 226149909479523038
+      identification: 
+        name: Primary Report
+        alias: 903684
+
+    columns: 
+    - # ====== Column: PRODUCT_FAMILIES ============================
+      id: 91796590830838960
+      identification: 
+        column-name: PRODUCT_FAMILIES
+        type: Plain Text
+
+      heading: 
+        heading: Product Families
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCTS ====================================
+      id: 91796947262838960
+      identification: 
+        column-name: PRODUCTS
+        type: Plain Text
+
+      heading: 
+        heading: Products
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROGRAM_ID ==================================
+      id: 91797382282838961
+      identification: 
+        column-name: PROGRAM_ID
+        type: Plain Text
+
+      heading: 
+        heading: Program ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROGRAM_TYPE ================================
+      id: 91797716561838961
+      identification: 
+        column-name: PROGRAM_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Program Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROGRAM_OBJECTIVE ===========================
+      id: 91798110395838961
+      identification: 
+        column-name: PROGRAM_OBJECTIVE
+        type: Plain Text
+
+      heading: 
+        heading: Program Objective
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROGRAM_TITLE ===============================
+      id: 91798543648838961
+      identification: 
+        column-name: PROGRAM_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Program Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PARTNER_NAME ================================
+      id: 91798933846838961
+      identification: 
+        column-name: PARTNER_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Partner Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TERRITORY ===================================
+      id: 91799372916838962
+      identification: 
+        column-name: TERRITORY
+        type: Plain Text
+
+      heading: 
+        heading: Territory
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: START_DATE ==================================
+      id: 91799769058838962
+      identification: 
+        column-name: START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Start Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: END_DATE_EXPECTED ===========================
+      id: 91800164242838962
+      identification: 
+        column-name: END_DATE_EXPECTED
+        type: Plain Text
+
+      heading: 
+        heading: End Date Expected
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: END_DATE_ACTUAL =============================
+      id: 91800508347838962
+      identification: 
+        column-name: END_DATE_ACTUAL
+        type: Plain Text
+
+      heading: 
+        heading: End Date Actual
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STATUS ======================================
+      id: 91800980707838963
+      identification: 
+        column-name: STATUS
+        type: Plain Text
+
+      heading: 
+        heading: Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 302676053895979260
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Verify Data PSMF B5 & B6 ====================
+  id: 323311649156807560
+  identification: 
+    name: Verify Data PSMF B5 & B6
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select
+      agr_wf.WF_RECORDPREFIX || '-' || m_agr.master_id AGREEMENT_RECORD_ID,
+      m_agr.master_title AGREEMENT_TITLE,
+      
+      (select LISTAGG(OXP_NAME.master_title,', ') within group (order by OXP_NAME.master_title)
+      from GOM_PROCESS_MASTER_X_PRODUCT OXP,
+      GOM_PROCESS_MASTER OXP_NAME
+      where OXP.GXP_MASTER_ID = m_agr.MASTER_ID
+      and  OXP.GXP_REVISION = m_agr.revision
+      and OXP_NAME.master_id = OXP.GXP_PRODUCT_ID
+      and OXP_NAME.CURRENT_REVISION = 1
+      and nvl(OXP_NAME.master_deactivated, 0) = 0  ) AGREEMENT_PRODUCTS,
+      
+      (select LISTAGG(OXP.GXP_PRODUCT_ID,', ') within group (order by OXP_NAME.master_title)
+      from GOM_PROCESS_MASTER_X_PRODUCT OXP,
+      GOM_PROCESS_MASTER OXP_NAME
+      where OXP.GXP_MASTER_ID = m_agr.MASTER_ID
+      and  OXP.GXP_REVISION = m_agr.revision
+      and OXP_NAME.master_id = OXP.GXP_PRODUCT_ID
+      and OXP_NAME.CURRENT_REVISION = 1
+      and nvl(OXP_NAME.master_deactivated, 0) = 0  ) AGREEMENT_PRODUCT_IDS,
+      
+      (select  LISTAGG(distinct agr_prod_name.master_title,', ') within group (order by agr_prod_name.master_title)
+          from 
+          GOM_PROCESS_MASTER_X_TERRITORY psmf_terr,
+          GOM_PROCESS_MASTER_X_PRODUCT agr_prod,
+          GOM_PROCESS_MASTER lic,
+          GOM_PROCESS_MASTER_X_TERRITORY lic_terr,
+          GOM_PROCESS_MASTER agr_prod_name
+          where
+          psmf_terr.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+          and psmf_terr.GXT_REVISION = m_psmf_b.revision
+          and agr_prod.GXP_MASTER_ID = m_agr.MASTER_ID
+          and agr_prod.GXP_REVISION = m_agr.revision
+          and agr_prod_name.master_id = agr_prod.GXP_PRODUCT_ID
+          and agr_prod_name.CURRENT_REVISION = 1
+          and nvl(agr_prod_name.master_deactivated, 0) = 0  
+          and lic.master_parent_id = agr_prod.GXP_PRODUCT_ID 
+          and lic.current_Revision = 1  
+          and nvl(lic.master_deactivated, 0) = 0  
+          and lic_terr.GXT_MASTER_ID = lic.MASTER_ID
+          and lic_terr.GXT_REVISION = lic.revision 
+          and psmf_terr.GXT_TERRITORY_ID = lic_terr.GXT_TERRITORY_ID
+      ) MATCHING_PRODUCTS,
+      
+      (select  LISTAGG(distinct agr_prod.GXP_PRODUCT_ID,', ') within group (order by agr_prod_name.master_title)
+          from 
+          GOM_PROCESS_MASTER_X_TERRITORY psmf_terr,
+          GOM_PROCESS_MASTER_X_PRODUCT agr_prod,
+          GOM_PROCESS_MASTER lic,
+          GOM_PROCESS_MASTER_X_TERRITORY lic_terr,
+          GOM_PROCESS_MASTER agr_prod_name
+          where
+          psmf_terr.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+          and psmf_terr.GXT_REVISION = m_psmf_b.revision
+          and agr_prod.GXP_MASTER_ID = m_agr.MASTER_ID
+          and agr_prod.GXP_REVISION = m_agr.revision
+          and agr_prod_name.master_id = agr_prod.GXP_PRODUCT_ID
+          and agr_prod_name.CURRENT_REVISION = 1
+          and nvl(agr_prod_name.master_deactivated, 0) = 0  
+          and lic.master_parent_id = agr_prod.GXP_PRODUCT_ID 
+          and lic.current_Revision = 1  
+          and nvl(lic.master_deactivated, 0) = 0  
+          and lic_terr.GXT_MASTER_ID = lic.MASTER_ID
+          and lic_terr.GXT_REVISION = lic.revision 
+          and psmf_terr.GXT_TERRITORY_ID = lic_terr.GXT_TERRITORY_ID
+      ) MATCHING_PRODUCT_IDS,
+      
+      (select LISTAGG(VT.Territory,', ') within group (order by VT.Territory) 
+      from GOM_PROCESS_MASTER_X_TERRITORY OXT,
+      VIEW_TERRITORIES VT
+      where OXT.GXT_MASTER_ID = m_agr.MASTER_ID
+      and  OXT.GXT_REVISION = m_agr.revision
+      and OXT.GXT_TERRITORY_ID = VT.TERRITORY_ID) AGREEMENT_TERRITORIES,
+      c_128_agr.ORGENTITIES_CONTRACT_NO AGREEMENT_ID,
+      c_128_agr.AGREEMENT_VERSION AGREEMENT_VERSION,
+      c_128_agr.AGREEMENT_START_DATE,
+      m_entity.master_title CONTACT_PARTNER,
+      m_entity.master_id CONTACT_PARTNER_MASTER_ID,
+      m_entity_type.LV_CHARVAL1 CONTACT_PARTNER_TYPE,
+      oe_agr.MASTER_TITLE AGREEMENT_ORGENTITY,
+      (   Select listagg(distinct vsro."ROLE GROUP",', ') within group (order by SPLIT_ROLES.ROLE_ID) 
+          from (SELECT COLUMN_VALUE ROLE_ID FROM TABLE(apex_string.split(c_128_entity.ORGENTITIES_ROLES_DESCRIPTION,':'))) SPLIT_ROLES
+         ,VIEW_SDEA_ROLE_OVERVIEW vsro
+         where SPLIT_ROLES.ROLE_ID = vsro."ROLE ID"
+      ) ACTIVE_PV_ROLES,
+      
+      (   Select listagg(distinct SPLIT_ROLES.ROLE_ID,', ') within group (order by SPLIT_ROLES.ROLE_ID) 
+          from (SELECT COLUMN_VALUE ROLE_ID FROM TABLE(apex_string.split(c_128_entity.ORGENTITIES_ROLES_DESCRIPTION,':'))) SPLIT_ROLES
+         ,VIEW_SDEA_ROLE_OVERVIEW vsro
+         where SPLIT_ROLES.ROLE_ID = vsro."ROLE ID"
+      ) ACTIVE_PV_ROLE_IDS,
+      
+      (   Select listagg(distinct vsro."ROLE",', ') within group (order by SPLIT_ROLES.ROLE_ID) 
+          from (SELECT COLUMN_VALUE ROLE_ID FROM TABLE(apex_string.split(c_128_entity.ORGENTITIES_ROLES_DESCRIPTION,':'))) SPLIT_ROLES
+         ,VIEW_SDEA_ROLE_OVERVIEW vsro
+         where SPLIT_ROLES.ROLE_ID = vsro."ROLE ID"
+      ) ROLES_DETAILS,
+      
+      m_psmf_b.master_id psmf_master_id,
+      m_psmf_b.master_title psmf_master_title,
+      oe_psmf_b.MASTER_TITLE PSFM_ORGENTITY,
+      (select LISTAGG(VT.Territory,', ') within group (order by VT.Territory) 
+      from GOM_PROCESS_MASTER_X_TERRITORY OXT,
+      VIEW_TERRITORIES VT
+      where OXT.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+      and  OXT.GXT_REVISION = m_psmf_b.revision
+      and OXT.GXT_TERRITORY_ID = VT.TERRITORY_ID) PSMF_TERRITORIES,
+      
+      (select LISTAGG(OXT.GXT_TERRITORY_ID,', ') within group (order by VT.Territory) 
+      from GOM_PROCESS_MASTER_X_TERRITORY OXT,
+      VIEW_TERRITORIES VT
+      where OXT.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+      and  OXT.GXT_REVISION = m_psmf_b.revision
+      and OXT.GXT_TERRITORY_ID = VT.TERRITORY_ID) PSMF_TERRITORY_IDS,
+      c_psmf_b.CHILD_DATE_1 PSMF_DLP
+      from
+      gom_process_master m_agr, /*agreements*/
+      gom_orgentities c_128_agr, /*agreements_org*/
+      gom_wf agr_wf,
+      gom_process_master oe_agr,
+      gom_process_master m_entity,
+      GOM_lv m_entity_type,
+      gom_orgentities c_128_entity,
+      gom_process_master m_psmf_b,
+      gom_process_master oe_psmf_b,
+      gom_process_child c_psmf_b
+      where m_agr.MASTER_ID = c_128_agr.orgentities_ID(+)
+      and m_agr.revision = c_128_agr.revision(+)
+      and m_agr.MASTER_ORGENTITY_ID = oe_agr.master_id(+)
+      and oe_agr.current_revision(+) = 1  
+      and oe_agr.master_wf_id(+) in (83,1282)
+      and nvl(oe_agr.master_deactivated(+),0)=0 
+      and m_agr.master_wf_id = agr_wf.wf_id
+      and m_agr.master_parent_id = m_entity.MASTER_ID(+)
+      and m_entity.current_revision(+) = 1 
+      and m_entity.MASTER_DEACTIVATED(+) = 0 
+      and m_entity.master_wf_id(+) = 1282 
+      and m_entity.MASTER_ID = c_128_entity.orgentities_ID(+)
+      and m_entity.revision = c_128_entity.revision(+)
+      and m_entity.master_type = m_entity_type.LV_NUMVAL1(+)
+      and m_entity_type.LV_REFID(+) = 10
+      and m_agr.current_revision = 1
+      and nvl(m_agr.MASTER_DEACTIVATED,0) = 0
+      and m_agr.master_wf_id = 1221
+      and m_psmf_b.current_revision = 1
+      and m_psmf_b.master_wf_id = 151
+      and nvl(m_psmf_b.master_deactivated,0)=0 
+      and m_psmf_b.MASTER_ORGENTITY_ID = oe_psmf_b.master_id(+)
+      and oe_psmf_b.current_revision(+) = 1  
+      and oe_psmf_b.master_wf_id(+) in (83,1282)
+      and nvl(oe_psmf_b.master_deactivated(+),0)=0
+      and m_psmf_b.MASTER_ID = c_psmf_b.child_ID(+)
+      and m_psmf_b.revision = c_psmf_b.child_revision(+)
+      /*Argeement Organization must match with PSMF Organization
+      and decode(oe_agr.MASTER_TITLE,'Shared CSL / Seqirus',oe_psmf_b.MASTER_TITLE,oe_agr.MASTER_TITLE) = oe_psmf_b.MASTER_TITLE*/
+      
+      and m_agr.MASTER_ORGENTITY_ID in (select coe.OXO_ORGENTITY_LINKED_ID from GOM_ORGENTITY_X_ORGENTITY coe where coe.OXO_ORGENTITY_ID = m_psmf_b.MASTER_ORGENTITY_ID)
+      /*At least one Agreement Product must have license from at least one PSMF Countries*/
+      and (
+      exists(
+          select 1 from 
+          GOM_PROCESS_MASTER_X_TERRITORY psmf_terr,
+          GOM_PROCESS_MASTER_X_PRODUCT agr_prod,
+          GOM_PROCESS_MASTER lic,
+          GOM_PROCESS_MASTER_X_TERRITORY lic_terr
+          where
+          psmf_terr.GXT_MASTER_ID = m_psmf_b.MASTER_ID
+          and psmf_terr.GXT_REVISION = m_psmf_b.revision
+          and agr_prod.GXP_MASTER_ID = m_agr.MASTER_ID
+          and agr_prod.GXP_REVISION = m_agr.revision
+          and lic.master_parent_id = agr_prod.GXP_PRODUCT_ID 
+          and lic.current_Revision = 1  
+          and nvl(lic.master_deactivated, 0) = 0  
+          and lic_terr.GXT_MASTER_ID = lic.MASTER_ID
+          and lic_terr.GXT_REVISION = lic.revision 
+          and psmf_terr.GXT_TERRITORY_ID = lic_terr.GXT_TERRITORY_ID
+      )
+      /*
+      OR
+      not exists (select 1 from GOM_PROCESS_MASTER_X_PRODUCT agr_prod 
+      	where agr_prod.GXP_MASTER_ID = m_agr.MASTER_ID
+          and agr_prod.GXP_REVISION = m_agr.revision )
+      */
+      )
+      /*and c_128_agr.AGREEMENT_START_DATE <= c_psmf_b.CHILD_DATE_1*/
+      /*and m_psmf_b.master_id=:P5129_MASTER_ID*/
+      and m_psmf_b.master_id=:P119_MASTER_ID
+      /*and m_psmf_b.master_id=21465*/
+      
+
+  layout: 
+    sequence: 440
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: custreport
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5129_REPORT
+    value: 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 323311749852807561
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+      search-button-label: Full-text search
+      maximum-rows-per-page: 1000
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 323503416458095875
+      identification: 
+        name: Primary Report
+        alias: 903810
+
+    columns: 
+    - # ====== Column: AGREEMENT_RECORD_ID =========================
+      id: 91804793527838965
+      identification: 
+        column-name: AGREEMENT_RECORD_ID
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Record Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_TITLE =============================
+      id: 91805133927838965
+      identification: 
+        column-name: AGREEMENT_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_PRODUCTS ==========================
+      id: 91805515864838966
+      identification: 
+        column-name: AGREEMENT_PRODUCTS
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Products
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_PRODUCT_IDS =======================
+      id: 91805911304838966
+      identification: 
+        column-name: AGREEMENT_PRODUCT_IDS
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Product Ids
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MATCHING_PRODUCTS ===========================
+      id: 91806396189838966
+      identification: 
+        column-name: MATCHING_PRODUCTS
+        type: Plain Text
+
+      heading: 
+        heading: Products
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_TERRITORIES =======================
+      id: 91806755656838967
+      identification: 
+        column-name: AGREEMENT_TERRITORIES
+        type: Plain Text
+
+      heading: 
+        heading: Territory
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_ID ================================
+      id: 91807189143838967
+      identification: 
+        column-name: AGREEMENT_ID
+        type: Plain Text
+
+      heading: 
+        heading: Companion ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_VERSION ===========================
+      id: 91807583897838968
+      identification: 
+        column-name: AGREEMENT_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Version
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONTACT_PARTNER =============================
+      id: 91807978202838968
+      identification: 
+        column-name: CONTACT_PARTNER
+        type: Plain Text
+
+      heading: 
+        heading: Partner Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONTACT_PARTNER_MASTER_ID ===================
+      id: 91808357156838968
+      identification: 
+        column-name: CONTACT_PARTNER_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Contact Partner Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_ORGENTITY =========================
+      id: 91808773186838969
+      identification: 
+        column-name: AGREEMENT_ORGENTITY
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Orgentity
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ACTIVE_PV_ROLES =============================
+      id: 91809147473838969
+      identification: 
+        column-name: ACTIVE_PV_ROLES
+        type: Plain Text
+
+      heading: 
+        heading: Active Pv Roles
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ROLES_DETAILS ===============================
+      id: 91809529664838969
+      identification: 
+        column-name: ROLES_DETAILS
+        type: Plain Text
+
+      heading: 
+        heading: Roles Details
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PSMF_MASTER_ID ==============================
+      id: 91809921858838970
+      identification: 
+        column-name: PSMF_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Psmf Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PSMF_MASTER_TITLE ===========================
+      id: 91810323924838970
+      identification: 
+        column-name: PSMF_MASTER_TITLE
+        type: Plain Text
+
+      heading: 
+        heading: Psmf Master Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PSFM_ORGENTITY ==============================
+      id: 91810731563838970
+      identification: 
+        column-name: PSFM_ORGENTITY
+        type: Plain Text
+
+      heading: 
+        heading: Psfm Orgentity
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PSMF_TERRITORIES ============================
+      id: 91811163524838970
+      identification: 
+        column-name: PSMF_TERRITORIES
+        type: Plain Text
+
+      heading: 
+        heading: Psmf Territories
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONTACT_PARTNER_TYPE ========================
+      id: 91811523600838971
+      identification: 
+        column-name: CONTACT_PARTNER_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Partner Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MATCHING_PRODUCT_IDS ========================
+      id: 91811959702838971
+      identification: 
+        column-name: MATCHING_PRODUCT_IDS
+        type: Plain Text
+
+      heading: 
+        heading: Matching Product Ids
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ACTIVE_PV_ROLE_IDS ==========================
+      id: 91812383880838971
+      identification: 
+        column-name: ACTIVE_PV_ROLE_IDS
+        type: Plain Text
+
+      heading: 
+        heading: Active Pv Role Ids
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PSMF_TERRITORY_IDS ==========================
+      id: 91812758564838971
+      identification: 
+        column-name: PSMF_TERRITORY_IDS
+        type: Plain Text
+
+      heading: 
+        heading: Psmf Territory Ids
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: AGREEMENT_START_DATE ========================
+      id: 91813118246838972
+      identification: 
+        column-name: AGREEMENT_START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Agreement Start Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PSMF_DLP ====================================
+      id: 91813564916838972
+      identification: 
+        column-name: PSMF_DLP
+        type: Plain Text
+
+      heading: 
+        heading: Psmf Dlp
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5129_REPORT =============================
+  id: 91803243552838964
+  identification: 
+    name: P5129_REPORT
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Main # 302676053895979260
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5129_MASTER_ID ==========================
+  id: 91803640148838964
+  identification: 
+    name: P5129_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Main # 302676053895979260
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5129_REPORT_TITLE =======================
+  id: 91804059882838964
+  identification: 
+    name: P5129_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Main # 302676053895979260
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Back ========================================
+  id: 91802478876838964
+  identification: 
+    button-name: Back
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: Main # 302676053895979260
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P5129_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P5129_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P5129_MASTER_ID
+
+- # ====== Button: PRINT =======================================
+  id: 91802901288838964
+  identification: 
+    button-name: PRINT
+    label: PRINT
+
+  layout: 
+    sequence: 20
+    region: Main # 302676053895979260
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Never
+
+dynamic-actions: 
+- # ====== Dynamic Action: TZ ==================================
+  id: 91816774675838974
+  identification: 
+    name: TZ
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  actions: 
+  - # ====== Action: Execute Server-side Code ====================
+    id: 91817243306838974
+    identification: 
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        GOM_SET_SESSION_TZ()
+        
+
+    execution: 
+      sequence: 10
+      event: TZ # 91816774675838974
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+processes: 
+- # ====== Process: New ========================================
+  id: 91816314207838974
+  identification: 
+    name: New
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+          l_export       apex_data_export.t_export;
+          l_region_id    number;
+      
+      begin
+         select region_id into l_region_id
+           from apex_application_page_regions
+          where application_id = :APP_ID
+            and page_id = :APP_PAGE_ID
+            and static_id = 'custreport';
+          
+          l_export := apex_region.export_data (
+               p_format       => apex_data_export.c_format_xlsx,
+               p_page_id      => :APP_PAGE_ID,
+               p_region_id    => l_region_id
+               --,p_component_id => 43503951106502670
+               );
+               
+          --apex_data_export.download( l_export );
+      
+                      gom_upload_s3_template(l_export.content_blob, 'Verify Data PSMF B5 & B6.xlsx', :P5129_MASTER_ID, GOM_CURRENT_PREC_REVISION(:P5129_MASTER_ID)); 
+      end;
+      
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: PRINT # 91802901288838964
+

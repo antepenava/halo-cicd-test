@@ -1,0 +1,1652 @@
+---
+# ====== Page: Electronic signature ==========================
+id: 130
+identification: 
+  name: Electronic signature
+  title: Electronic signature
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page provides e-signature features. It takes the users credentials and validates against the APEX authentication framework. The page must be called by a configured action to enable the signature to work in conjunction with a workflow task step. The signature page will mark the action complete on successful authentication.
+
+regions: 
+- # ====== Region: Electronic signature ========================
+  id: 118286067055002956
+  identification: 
+    name: Electronic signature
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  read-only: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P130_ES_ID IS NOT NULL'
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+- # ====== Region: Buttons =====================================
+  id: 118286774276002960
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Buttons Container
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+page-items: 
+- # ====== Page Item: P130_WF_TASK_INSTANCE_ID =================
+  id: 27054284984590820
+  identification: 
+    name: P130_WF_TASK_INSTANCE_ID
+    type: Display Only
+
+  label: 
+    label: Task Instance ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 50
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: WF_TASK_INSTANCE_ID
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_WF_CURRENT_TASK_INST_ID(:P130_ES_MASTER_ID)'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_TEXT =============================
+  id: 41632100128260842
+  identification: 
+    name: P130_ES_TEXT
+    type: Display Only
+
+  label: 
+    label: Reason
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 150
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Function Body
+    language: PL/SQL
+    pl/sql-function-body: |
+      DECLARE 
+      L_TEXT VARCHAR2(4000);
+      BEGIN
+      
+          BEGIN
+              select 
+              'You hereby sign by means of electronic signature, using your user credentials to certify this action: '
+              || "WF_TASK_NAME" || ' > ' || "WF_NAME" || ', '
+              || 'Record: ' || "MASTER_TITLE" || ' (' || "WF_TASK_PROCESSRECORDID" || ' Revision ' || "PROCESS_RECORD_REVISION" || ')' 
+              INTO L_TEXT
+              from view_action_details where es_id = :P130_ES_ID;
+          EXCEPTION WHEN NO_DATA_FOUND THEN
+              
+              select 
+              'You hereby sign by means of electronic signature, using your user credentials to certify this action: '
+              || WT.WF_TASK_NAME || ' > ' || WF.WF_NAME || ', '
+              || 'Record: ' || GM.MASTER_TITLE || ' (' || GM.MASTER_ID || ' Revision ' || GM.REVISION || ')' 
+              INTO L_TEXT
+              from GOM_WF WF 
+              JOIN GOM_WF_TASKS WT ON WT.WF_ID = WF.WF_ID AND WT.WF_TASK_ID = :P130_WF_TASK_ID
+              JOIN GOM_PROCESS_MASTER GM ON GM.MASTER_ID = :P130_ES_MASTER_ID AND CURRENT_REVISION = 1;
+            
+      
+          END;
+      
+          RETURN L_TEXT;
+          
+      END;
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_MASTER_LOCK_STATUS ==================
+  id: 41632311649260844
+  identification: 
+    name: P130_MASTER_LOCK_STATUS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_ID ===============================
+  id: 42253883159720795
+  identification: 
+    name: P130_ES_ID
+    type: Display Only
+
+  label: 
+    label: E-signature ID
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_MASTER_ID ========================
+  id: 42254279035720796
+  identification: 
+    name: P130_ES_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_MASTER_ID
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_USER_LOGIN =======================
+  id: 42254692413720796
+  identification: 
+    name: P130_ES_USER_LOGIN
+    type: Text Field
+
+  label: 
+    label: Username
+    alignment: Left
+
+  settings: 
+    subtype: Text
+    trim-spaces: None
+    text-case: NO CHANGE
+    submit-when-enter-pressed: false
+    disabled: false
+
+  layout: 
+    sequence: 90
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-user
+    width: 40
+    value-placeholder: username
+
+  validation: 
+    value-required: true
+    maximum-length: 1020
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_USER_LOGIN
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  read-only: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: |
+      User name - use the HALO builtin password or a Single-sign-on username (if the SSO is ticked).
+      The user signing must be the same as the user currently logged into HALO.
+
+- # ====== Page Item: P130_ES_ROLE =============================
+  id: 42255046509720797
+  identification: 
+    name: P130_ES_ROLE
+    type: Select List
+
+  label: 
+    label: Signing as
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 100
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-user-edit
+    height: 1
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT GU.USERGROUP_NAME, GU.USERGROUP_ID FROM GOM_USERGROUPS GU
+      JOIN GOM_WF_TASKS WT ON 
+      WT.WF_TASK_ID = :P130_WF_TASK_ID AND WT.WF_TASK_ASSIGNMENT_1 = GU.USERGROUP_ID
+      JOIN GOM_USERS_IN_GROUPS GUG 
+      ON GUG.USERS_IN_GROUPS_USERGROUP_ID = USERGROUP_ID
+      WHERE GUG.USERS_IN_GROUPS_USER_ID = V('APP_USER')
+      AND NVL(USERS_IN_GROUPS_READONLY, 0) = 0
+      ORDER BY UPPER(GU.USERGROUP_NAME) ASC
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_ROLE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P130_ES_ID
+
+  read-only: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: The role with which the electronic signature is given. Only roles to which the current user subscribes are listed.
+
+- # ====== Page Item: P130_ES_ROLE_READONLY ====================
+  id: 42255481642720797
+  identification: 
+    name: P130_ES_ROLE_READONLY
+    type: Select List
+
+  label: 
+    label: Signing as
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 110
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-user-edit
+    height: 1
+
+  validation: 
+    value-required: true
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: USERGROUPS # 36759186942762095940
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_ROLE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  read-only: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_PASSWORD ============================
+  id: 42255894617720797
+  identification: 
+    name: P130_PASSWORD
+    type: Password
+
+  label: 
+    label: Password
+    alignment: Left
+
+  settings: 
+    submit-when-enter-pressed: true
+
+  layout: 
+    sequence: 120
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-key
+    width: 40
+    value-placeholder: password
+
+  validation: 
+    value-required: true
+    maximum-length: 100
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: The user password
+
+- # ====== Page Item: P130_SSO =================================
+  id: 42256268984720797
+  identification: 
+    name: P130_SSO
+    type: Checkbox Group
+
+  label: 
+    label: Use SSO credentials?
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 130
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: CHECKBOX_NO_DISPLAY_VALUE # 30232391440102717
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Tick this box if you want to sign with your central sign-on solution (e.g. Corporate credentials) instead of your HALO dedicated credentials. If you signed in without providing your username and password you should tick this box.
+
+- # ====== Page Item: P130_ES_COMPLETE =========================
+  id: 42257547941720800
+  identification: 
+    name: P130_ES_COMPLETE
+    type: Checkbox Group
+
+  label: 
+    label: Confirm
+    alignment: Left
+
+  settings: 
+    number-of-columns: 1
+
+  multiple-values: 
+    type: Delimited List
+    separator: ':'
+
+  layout: 
+    sequence: 160
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Static Values
+    static-values: 'STATIC:I acknowledge that I am authorized to perform this signature;1'
+    display-extra-values: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_COMPLETE
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  read-only: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+  help: 
+    help-text: Tick to confirm that you are authorized to perform the signing action
+
+- # ====== Page Item: P130_USERNAME ============================
+  id: 42257975296720800
+  identification: 
+    name: P130_USERNAME
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 170
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_COMPLETED_TIME ===================
+  id: 42258349983720800
+  identification: 
+    name: P130_ES_COMPLETED_TIME
+    type: Display Only
+
+  label: 
+    label: Completed
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 180
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: 'DD-MON-YYYY HH:MIPM'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_COMPLETED_TIME
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_WF_TASK_ID ==========================
+  id: 42258743167720800
+  identification: 
+    name: P130_WF_TASK_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_WF_TASK_NAME ========================
+  id: 42259158918720800
+  identification: 
+    name: P130_WF_TASK_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: 'select wf_task_name from gom_wf_tasks where wf_task_id = :P130_WF_TASK_ID'
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_SIGNING_CONTEXT ==================
+  id: 42259588022720801
+  identification: 
+    name: P130_ES_SIGNING_CONTEXT
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: ES_SIGNING_CONTEXT
+    used: Always, replacing any existing value in session state
+    post-calculation-computation: ':P130_ES_TEXT'
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_SIGNATURE ===========================
+  id: 69415957481084314
+  identification: 
+    name: P130_SIGNATURE
+    type: Display Only
+
+  label: 
+    label: Signature
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 190
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select STANDARD_HASH(ES_ID || ES_CREATETIME || ES_USER_ID || ES_SIGNING_CONTEXT || ES_MASTER_ID || ES_USER_LOGIN || ES_COMPLETE || REVISION || CURRENT_REVISION || to_char(ES_COMPLETED_TIME, 'YYYYMMDDHH24MISS') || ES_ROLE, 'MD5')
+       from gom_es WHERE ES_ID = :P130_ES_ID;
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P130_ES_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_PDF =================================
+  id: 92098688946036149
+  identification: 
+    name: P130_PDF
+    type: Select List
+
+  label: 
+    label: Add signature page to PDF (Optional)
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 140
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select substr(key, instr(key, '/', 1, 4) + 1, length(key)) label,
+             key from (
+          select xt."Key" key
+          from gom_process_master,
+            xmltable(xmlnamespaces(default 'http://s3.amazonaws.com/doc/2006-03-01/') ,'ListBucketResult/Contents'
+              passing (
+               SYS.XMLTYPE.CREATEXML(GOM_S3_LISTOBJECTS(Gom_Get_Common_Profile_Value('S3 Integration', 'S3_PROCESSREC_FOLDER') || '/' || GET_UNIQUE_KEY(master_id, GOM_CURRENT_PREC_REVISION(master_id)) || '/')))
+          COLUMNS 
+               "Key" varchar2(4000) PATH 'Key') xt
+      where (master_id = :P130_ES_MASTER_ID ) 
+      and current_revision = 1
+      and nvl(master_deactivated, 0) = 0
+      )
+      where instr(upper(key), '.PDF') > 0
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P130_ES_TEXT_WARNING =====================
+  id: 108789204947887094
+  identification: 
+    name: P130_ES_TEXT_WARNING
+    type: Display Only
+
+  label: 
+    label: Status
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Electronic signature # 118286067055002956
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Static Value
+    static-value: This signature is locked
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Item is NULL
+    item: P130_WF_TASK_ID
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: CANCEL ======================================
+  id: 42260638372720803
+  identification: 
+    button-name: CANCEL
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: Buttons # 118286774276002960
+    slot: CLOSE
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP::'
+      page: 119 # View/edit record
+      clear-cache: RP
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: SIGNED ======================================
+  id: 42261076473720804
+  identification: 
+    button-name: SIGNED
+    label: Signed
+
+  layout: 
+    sequence: 30
+    region: Buttons # 118286774276002960
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+    icon: fa-lock
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P130_ES_ID IS NOT NULL'
+
+- # ====== Button: CREATE ======================================
+  id: 42261490545720804
+  identification: 
+    button-name: CREATE
+    label: Sign
+
+  layout: 
+    sequence: 50
+    region: Buttons # 118286774276002960
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+    database-action: SQL INSERT action
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: ':P130_ES_ID IS NULL and :P130_WF_TASK_ID is not null'
+
+validations: 
+- # ====== Validation: Verify that signing user is the same as c
+  id: 42262029435720807
+  identification: 
+    name: Verify that signing user is the same as current user
+
+  execution: 
+    sequence: 60
+
+  validation: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'upper(:P130_ES_USER_LOGIN) = (:APP_USER)'
+    always-execute: false
+
+  error: 
+    error-message: Please log into the application with the user applying the signature (i.e. you cannot sign in another users session)
+    display-location: Inline with Field and in Notification
+    associated-item: P130_ES_USER_LOGIN # 42254692413720796
+
+- # ====== Validation: Check Credentials_SSO ===================
+  id: 42262408431720807
+  identification: 
+    name: Check Credentials_SSO
+
+  execution: 
+    sequence: 40
+
+  validation: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_OAUTH_CHECK_CREDENTIALS(:P130_ES_USER_LOGIN, :P130_PASSWORD) = 1;'
+    always-execute: false
+
+  error: 
+    error-message: Username or Password is incorrect
+    display-location: Inline with Field and in Notification
+
+  server-side-condition: 
+    type: Item = Value
+    item: P130_SSO
+    value: 1
+
+- # ====== Validation: CheckAcknowledgment =====================
+  id: 42262820607720808
+  identification: 
+    name: CheckAcknowledgment
+
+  execution: 
+    sequence: 50
+
+  validation: 
+    type: Item = Value
+    item: P130_ES_COMPLETE
+    value: 1
+    always-execute: false
+
+  error: 
+    error-message: Please acknowledge that you are authorized to perform this signature
+    display-location: Inline with Field and in Notification
+
+- # ====== Validation: Check Credentials =======================
+  id: 42263179215720808
+  identification: 
+    name: Check Credentials
+
+  execution: 
+    sequence: 30
+
+  validation: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: 'GOM_CHECK_APEX_CREDENTIALS(:P130_ES_USER_LOGIN, :P130_PASSWORD) = 1;'
+    always-execute: false
+
+  error: 
+    error-message: Username or Password is incorrect
+    display-location: Inline with Field and in Notification
+
+  server-side-condition: 
+    type: Item != Value
+    item: P130_SSO
+    value: 1
+
+processes: 
+- # ====== Process: PrePopulate ================================
+  id: 42263489614720808
+  identification: 
+    name: PrePopulate
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      -- Populate user details
+      select :APP_USER
+      INTO :P130_ES_USER_LOGIN
+      from dual;
+      
+      -- Check if signature is already populated
+      begin
+       select ES_ID into :P130_ES_ID
+       from gom_es 
+       where ES_ID = :P130_ES_ID
+       and rownum = 1;
+       exception when no_data_found then null;
+      end; 
+      
+
+  execution: 
+    sequence: 30
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: New_1 ======================================
+  id: 42263874380720808
+  identification: 
+    name: New_1
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: 'select :P130_ES_TEXT into :P130_es_signing_context from dual'
+
+  execution: 
+    sequence: 60
+    point: After Regions
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: Get PK =====================================
+  id: 42264257492720808
+  identification: 
+    name: Get PK
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin 
+          if :P130_ES_ID is null then
+              select "#OWNER#"."GOM_ES_SEQ".nextval
+                into :P130_ES_ID
+                from sys.dual;
+          end if;
+      end;
+
+  execution: 
+    sequence: 20
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: CREATE # 42261490545720804
+
+- # ====== Process: Process Row of GOM_ES ======================
+  id: 42264646630720809
+  identification: 
+    name: Process Row of GOM_ES
+    type: Automatic Row Processing (DML) [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_ES
+    primary-key-column-: ES_ID
+    primary-key-item: P130_ES_ID
+    lock-row: true
+    supported-operations: 'I:U:D'
+
+  execution: 
+    sequence: 30
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: CREATE # 42261490545720804
+
+- # ====== Process: FetchRows ==================================
+  id: 42265497050720809
+  identification: 
+    name: FetchRows
+    type: Automatic Row Fetch [Legacy]
+    execution-chain: None
+
+  settings: 
+    table-owner: PARSING SCHEMA
+    table-name: GOM_ES
+    primary-key-column-: ES_ID
+    primary-key-item: P130_ES_ID
+
+  execution: 
+    sequence: 40
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+
+- # ====== Process: GenerateSignaturePDF =======================
+  id: 69415889589084313
+  identification: 
+    name: GenerateSignaturePDF
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      declare
+        l_signature_url VARCHAR2(4000);
+        l_error VARCHAR2(4000);
+        binarydoc   BLOB;
+        l_folder VARCHAR2(4000);
+        l_filename VARCHAR2(4000) := 'Signature ' || :P130_ES_USER_LOGIN || ' ' || :P130_WF_TASK_NAME || ' ESID ' || :P130_ES_ID  || '.pdf';
+        l_signature_hash VARCHAR2(1000);
+        l_completed_time VARCHAR2(30);
+        
+        l_json VARCHAR2(32000) := '';
+        l_signature VARCHAR2(4000);
+        l_resp VARCHAR2(4000);
+        l_att_id NUMBER;
+        
+      Begin
+      
+          /* Create PDF signature sheet */
+          
+          -- Remove reserved chars
+          l_filename := replace(l_filename,'/', ' ');
+      
+          begin
+            select to_char(ES_COMPLETED_TIME, 'DD-MON-YYYY HH:MI AM') into l_completed_time from gom_es where es_id = :P130_ES_ID;
+          end;
+      
+          begin
+              select 
+              STANDARD_HASH(ES_ID || ES_CREATETIME || ES_USER_ID || ES_SIGNING_CONTEXT || ES_MASTER_ID || ES_USER_LOGIN || ES_COMPLETE || REVISION || CURRENT_REVISION || to_char(ES_COMPLETED_TIME, 'YYYYMMDDHH24MISS') || ES_ROLE, 'MD5')
+              into l_signature_hash from gom_es WHERE ES_ID = :P130_ES_ID;
+          end;
+      
+          GOM_WRITE_LOG('INFO: E-signature: Generating PDF sheet for ' || :P130_ES_MASTER_ID);
+          
+          GOM_HTML_TO_PDF(
+              p_HTML => '<div class=''t-Body''><h1>HALO Signature details</h1>
+              <p><b>User: </b>' || :P130_ES_USER_LOGIN || '</p>
+              <p><b>Completed: </b>' || l_completed_time || '</p>
+              <p><b>Context: </b>' || :P130_ES_TEXT || '</p>
+              <p><b>Signature: </b><i>' || l_signature_hash  || '</i></b></div>', 
+              p_filename => l_filename, 
+              p_response => l_signature_url , 
+              p_error => l_error);
+      
+          if l_error is null then
+         
+            l_folder := :S3_PROCESSREC_FOLDER || '/' || GET_UNIQUE_KEY(:P130_ES_MASTER_ID, GOM_CURRENT_PREC_REVISION(:P130_ES_MASTER_ID)) || '/';
+            
+            GOM_WRITE_LOG('INFO: E-signature: Sheet generated - ' || :P130_ES_MASTER_ID);
+            
+            if l_signature_url is not null then
+               
+               if :P130_PDF is null then
+               
+                 GOM_WRITE_LOG('INFO: E-signature: Upload sheet to record - ' || :P130_ES_MASTER_ID);
+               
+                dbms_lob.createtemporary(binarydoc, false);
+                binarydoc := GOM_DOWNLOAD_URL_OBJECT_BLOB(p_object_url => l_signature_url);
+           
+                 -- Just upload to attachment area
+                 GOM_ADD_ATTACHMENT
+                      ( 
+                                  P_MASTER_ID => :P130_ES_MASTER_ID,  
+                                  P_REVISION => GOM_CURRENT_PREC_REVISION(:P130_ES_MASTER_ID),  
+                                  P_OBJECT_STORE_REF_KEY => l_folder || l_filename,  
+                                  P_FILENAME => l_filename,  
+                                  P_TITLE => l_filename,  
+                                  P_BLOB  => binarydoc, 
+                                  P_ID  => l_att_id
+                      );
+                 
+               else
+                 
+                  GOM_WRITE_LOG('INFO: E-signature: Merging signature sheet with ' || :P130_PDF || ' - ' || :P130_ES_MASTER_ID); 
+            
+                  -- Merge with selected PDF and upload final, merged document (overwrite existing PDF)
+                  l_json := GOM_S3_PRESIGNED_URL(:P130_PDF) || ',"' || l_signature_url || '"';
+                 
+                  GOM_WRITE_LOG('L_JSON: ' || L_JSON);
+            
+                  -- Merge signature with selected PDF
+                 GOM_PDF_MERGE(p_urls => l_json, p_filename => GET_FILENAME(:P130_PDF), p_response => l_resp, p_error => l_error);
+                 
+                 gom_Write_log (l_resp);
+      
+                 GOM_WRITE_LOG('INFO: E-signature: Merge completed for ' || :P130_PDF || ' - ' || :P130_ES_MASTER_ID || '. ' || l_json); 
+      
+                 dbms_lob.createtemporary(binarydoc, false);
+          
+                 binarydoc := GOM_DOWNLOAD_URL_OBJECT_BLOB(p_object_url => l_resp);
+      
+                 if binarydoc is not null then
+      
+                      l_filename := GET_FILENAME(:P130_PDF);
+      
+                      GOM_ADD_ATTACHMENT
+                      ( 
+                                  P_MASTER_ID => :P130_ES_MASTER_ID,  
+                                  P_REVISION => GOM_CURRENT_PREC_REVISION(:P130_ES_MASTER_ID),  
+                                  P_OBJECT_STORE_REF_KEY => l_folder || l_filename,  
+                                  P_FILENAME => l_filename,  
+                                  P_TITLE => l_filename,  
+                                  P_BLOB  => binarydoc, 
+                                  P_ID  => l_att_id
+                      );
+      
+                end if;   
+       
+               end if;
+              
+            else
+               raise_application_error( -20001, 'Unable to download the generated signature file');
+            end if;   
+          end if;
+      end;
+      
+      
+      
+
+  execution: 
+    sequence: 40
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Signature PDF sheet uploaded to the record attachment storage
+
+  error: 
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: CREATE # 42261490545720804
+
+- # ====== Process: CompleteWorkflowStep =======================
+  id: 92098822316036150
+  identification: 
+    name: CompleteWorkflowStep
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      DECLARE
+        v_last_step NUMBER;
+      BEGIN
+      
+        select  MAX(wf_task_sortorder) into v_last_step from 
+        gom_wf_tasks where wf_id =:P119_MASTER_WF_ID
+        and nvl(wf_Task_disabled, 0) = 0;
+      
+         IF v_last_step = :P119_WF_STEP_SORT_ORDER then -- all complete
+      
+          #OWNER#.GOM_WF_INSTANCE_ALLCOMPLETE(
+          INSTANCE_ID => :P119_WF_TASK_INSTANCE_ID,
+          DUEBY => :P119_WF_TASK_INSTANCE_DUEBY,
+          PROCESSEDDATE => current_date);
+      
+         ELSE
+          GOM_COMPLETE_WF_STEP(:P119_WF_TASK_INSTANCE_ID, current_date); 
+         END IF;
+      
+       
+      END;
+
+  execution: 
+    sequence: 60
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  error: 
+    display-location: Inline in Notification
+
+branches: 
+- # ====== Branch: Go To Page 119 ==============================
+  id: 92098862135036151
+  identification: 
+    name: Go To Page 119
+
+  execution: 
+    sequence: 10
+    point: After Processing
+
+  behavior: 
+    type: Page or URL (Redirect)
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:&P130_ES_MASTER_ID.&success_msg=#SUCCESS_MSG#'
+      page: 119 # View/edit record
+      clear-cache: RP,119
+      values: 
+        p119_master_id: '&P130_ES_MASTER_ID.'
+

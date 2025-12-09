@@ -1,0 +1,6 @@
+-- liquibase formatted sql
+-- changeset HALO:1764328462803 stripComments:false  logicalFilePath:HALO-Codebase\halo\object_grants\object_grants_as_grantor.halo.procedure.gom_check_and_trigger_vw_gom_crs_report_materialized_refresh.sql
+-- sqlcl_snapshot src/database/halo/object_grants/object_grants_as_grantor.halo.procedure.gom_check_and_trigger_vw_gom_crs_report_materialized_refresh.sql:null:ea134e735f9fda6608634ed21cfb40e43e82b2dc:create
+
+-- grant execute on halo.gom_check_and_trigger_vw_gom_crs_report_materialized_refresh to utplsql3;
+

@@ -1,0 +1,1513 @@
+---
+# ====== Page: Line listing of Devices - inbound submission ==
+id: 5025
+identification: 
+  name: Line listing of Devices - inbound submission
+  alias: LINE-LISTING-OF-DEVICES-INBOUND-SUBMISSION
+  title: Line listing of Devices - inbound submission
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Reports =====================================
+  id: 1131238056168423095
+  identification: 
+    name: Reports
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: List inbound DEVICES - Case status (case and 
+  id: 1173045071801586367
+  identification: 
+    name: List inbound DEVICES - Case status (case and device level)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT GPM.MASTER_ID AS "Record ID",
+                      GPM.MASTER_TITLE AS "Title (Identifier)",
+                      TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY') AS "Case Create Date", 
+                      --PROC.WF_COREPROCESS
+                      --(SELECT WF.WF_RECORDPREFIX FROM gom_wf WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1) AS "Process Prefix",
+                      (
+                      
+                          SELECT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                          WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                          WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                          WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                          WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                          WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+                          ELSE NULL END AS REPORT_SOURCE
+                          FROM GOM_WF WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1
+      
+                      ) AS "Process Prefix",  
+                      /*
+                          CASE WHEN PROC.WF_COREPROCESS = 1 THEN 'Medicines'
+                              WHEN PROC.WF_COREPROCESS = 8 THEN 'Devices'
+                          ELSE NULL END AS "Process Prefix",
+                          */
+                      UPPER(VMT."TYPE") AS "Record Source",
+                      --(SELECT DISTINCT K.KEYWORD FROM GOM_PROCESS_MASTER_X_KEYWORDS K WHERE K.MASTER_ID = GPM.MASTER_ID AND K.CONTEXT = 'Report type' AND GPM.CURRENT_REVISION = 1) AS "Record Type",
+                      (SELECT UPPER(MIR.REPORT_TYPE) FROM MIR_ADMIN_INFO MIR WHERE MIR.master_id = GPM.master_id AND MIR.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION =1) AS "Record Type",
+                      ERR."Error Message / Type",
+                      CASE WHEN ERR."Error Message / Type" IS NULL THEN 'N' ELSE 'Y' END AS "Error Flag",
+                      GPM.REVISION AS "Revision",
+                      GPM.MASTER_PRIORITY AS "Priority",
+                      FD.FATAL as "Fatal",
+                      (SELECT LISTAGG(DAT.COUNTRY, ', ') FROM MIR_CONTACT_INFO_REPORTER CID JOIN MIR_REPORTER_DETAILS DAT ON CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID= DAT.MIR_REPORTER_DETAILS_ID WHERE GPM.MASTER_ID = CID.MASTER_ID AND GPM.REVISION = CID.REVISION) AS "Country",
+                      (SELECT LISTAGG(DAT.SINGLE_REG_NUM || '; ' || DAT.ORG_NAME) FROM MIR_CONTACT_INFO_REPORTER CID JOIN MIR_REPORTER_DETAILS DAT ON CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID= DAT.MIR_REPORTER_DETAILS_ID WHERE GPM.MASTER_ID = CID.MASTER_ID AND GPM.REVISION = CID.REVISION AND GPM.CURRENT_REVISION =1) AS "Sender Name (MAH/MFR) and ID",
+      
+                      (SELECT LISTAGG(DEV.PRODUCT_NAME_OVERRIDE, ', ' ON OVERFLOW TRUNCATE) FROM MIR_DEVICE_INFO DEV WHERE DEV.MASTER_ID = GPM.MASTER_ID AND DEV.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION =1) AS "Device (as coded)",    
+                      (SELECT LISTAGG(DEV.PRODUCT_NAME, ', ' ON OVERFLOW TRUNCATE) FROM MIR_DEVICE_INFO DEV WHERE DEV.MASTER_ID = GPM.MASTER_ID AND DEV.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION =1) AS "Device (as reported)",    
+                      T4."Reaction/Event"
+      
+      
+      FROM GOM_PROCESS_MASTER GPM
+      JOIN GOM_WF PROC
+      ON PROC.WF_ID = GPM.master_wf_id
+      JOIN VIEW_MASTER_TYPES VMT
+      ON VMT.TYPE_ID = GPM.MASTER_TYPE
+      JOIN
+      
+                  (
+                      SELECT DISTINCT GPM.MASTER_ID, GPM.REVISION, 
+                              CASE WHEN GPM.MASTER_ID IN (SELECT GPM.MASTER_ID FROM MIR_ADMIN_INFO MIR WHERE MIR.MASTER_ID = GPM.MASTER_ID AND MIR.REVISION = GPM.MASTER_ID AND GPM.CURRENT_REVISION =1 AND LOWER(MIR.EVENT_CLASSIFICATION) LIKE ('%death%'))
+                              OR   GPM.MASTER_ID IN (SELECT GPM.MASTER_ID FROM MIR_CLINICAL_EVENT_INFO EV WHERE EV.MASTER_ID = GPM.MASTER_ID AND EV.REVISION = GPM.MASTER_ID AND GPM.CURRENT_REVISION =1 AND LOWER(EV.INJURY_STATUS) LIKE ('%death%'))
+                              OR   GPM.MASTER_ID IN (SELECT INF.MASTER_ID FROM MIR_INCIDENT INF WHERE GPM.MASTER_ID = INF.MASTER_ID AND GPM.REVISION = INF.REVISION AND GPM.CURRENT_REVISION =1 AND INF.MIR_PATIENT_INFO_ID IN (select DISTINCT MIR_PATIENT_INFO_ID from MIR_PATIENT_INFO_CODE_CHOICE where lower(MIR_PATIENT_INFO_CHOICE_VALUE) like ('%f02%') OR lower(MIR_PATIENT_INFO_CHOICE_VALUE) like ('%f0201%')))
+                              THEN 'FATAL' ELSE NULL END AS FATAL
+                      FROM GOM_PROCESS_MASTER GPM
+                      WHERE GPM.CURRENT_REVISION =1
+      
+                  ) FD
+      ON FD.MASTER_ID = GPM.MASTER_ID AND FD.REVISION = GPM.REVISION
+      LEFT JOIN
+      (
+          SELECT distinct
+          gpm.master_id,
+          GPM.REVISION,
+          inst.wf_task_instance_notes AS "Error Message / Type"
+          from gom_process_master gpm
+          --join gom_wf wf
+          --on wf.wf_id = gpm.wf_id
+          join gom_wf_tasks tasks 
+          on tasks.wf_id = gpm.MASTER_WF_ID
+          join gom_wf_task_instance inst
+          on inst.wf_task_instance_taskid = tasks.WF_TASK_ID
+          and gpm.master_id = inst.WF_TASK_PROCESSRECORDID
+          where current_revision =1
+          AND   inst.wf_flag_task_step = 1
+          AND LOWER(tasks.WF_TASK_NAME) NOT IN ('outbound submission', 'send inpr to more')
+          AND (lower(inst.wf_task_instance_notes) not like ('%duplicate search%') and lower(inst.wf_task_instance_notes) not like ('%ai automation%') and lower(inst.wf_task_instance_notes) not like ('%ack%'))
+      ) ERR
+      ON ERR.MASTER_ID = GPM.MASTER_ID AND ERR.REVISION = GPM.REVISION
+      JOIN
+      (
+          SELECT DEV.MASTER_ID, DEV.REVISION, listagg(DISTINCT MIR_PATIENT_INFO_CHOICE_VALUE, ', ' ON OVERFLOW TRUNCATE), LISTAGG(DISTINCT IMDRF_CODE_CHOICE_VALUE, ', ') AS "Reaction/Event"
+          FROM MIR_INCIDENT DEV
+          JOIN MIR_PATIENT_INFO_CODE_CHOICE EF
+          ON DEV.MIR_PATIENT_INFO_ID = EF.MIR_PATIENT_INFO_ID
+          JOIN MIR_CLINICAL_EVENT_INFO_CODE_CHOICE AN
+          ON DEV.MIR_CLINICAL_EVENT_INFO_ID = AN.MIR_CLINICAL_EVENT_INFO_ID
+          GROUP BY DEV.MASTER_ID, DEV.REVISION
+      ) T4
+      ON T4.MASTER_ID = GPM.MASTER_ID AND T4.REVISION = GPM.REVISION 
+      WHERE GPM.CURRENT_REVISION =1
+      AND GPM.MASTER_ID NOT IN (SELECT DISTINCT "Unique ID" FROM MT_VIEW_SUBMISSIONS) -- THESE ARE SUBMISSIONS THAT SHOULD BE EXCLUDED FROM THE SCOPE
+      AND PROC.WF_COREPROCESS = 8 -- 1=MED // 8 ==DEV
+      
+      /* DEPRECATED. SHOWING ONLY LAST 2 MONTHS BY DEFAULT
+      AND
+               (
+                  (:P5025_CREATION_DATE_FROM <= TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY'))
+                  and (:P5025_CREATION_DATE_TO  is null or :P5025_CREATION_DATE_TO >= TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY'))
+              )
+      */
+      
+      AND TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY') >= NVL(:P5025_CREATION_DATE_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY') <= NVL(:P5025_CREATION_DATE_TO, CURRENT_DATE)
+      
+      /*
+      AND
+               (
+                  (:P5025_CREATION_DATE_FROM is null or :P5025_CREATION_DATE_FROM <= TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY'))
+                  and (:P5025_CREATION_DATE_TO  is null or :P5025_CREATION_DATE_TO >= TO_DATE(TO_CHAR(GPM.MASTER_CREATETIME, 'DD-MON-YYYY'), 'DD-MON-YYYY'))
+              )
+      
+      */
+      
+      AND
+      (
+                  :P5025_PROCESS_PREFIX is null or  (
+                      
+                          SELECT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                          WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                          WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                          WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                          WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                          WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+                          ELSE NULL END AS REPORT_SOURCE
+                          FROM GOM_WF WF WHERE GPM.MASTER_WF_ID = WF.WF_ID AND GPM.CURRENT_REVISION = 1
+      
+                      ) 
+                      in ( 
+                      select regexp_substr(:P5025_PROCESS_PREFIX,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5025_PROCESS_PREFIX, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      
+      AND
+      (
+                  :P5025_RECORD_SOURCE is null or UPPER(VMT."TYPE") in ( 
+                      select regexp_substr(:P5025_RECORD_SOURCE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5025_RECORD_SOURCE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5025_COUNTRY is null or  
+                      (SELECT LISTAGG(DAT.COUNTRY, ', ') FROM MIR_CONTACT_INFO_REPORTER CID JOIN MIR_REPORTER_DETAILS DAT ON CID.MIR_CONTACT_INFO_MFR_REP_DETAILS_ID= DAT.MIR_REPORTER_DETAILS_ID WHERE GPM.MASTER_ID = CID.MASTER_ID AND GPM.REVISION = CID.REVISION)
+                           
+                      in ( 
+                          select regexp_substr(:P5025_COUNTRY,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5025_COUNTRY, '[^:]+', 1, level) is not null 
+                  )
+              )
+
+  layout: 
+    sequence: 390
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5025_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 1173045182150586368
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 1173063858687594626
+      identification: 
+        name: Primary Report
+        alias: 1014951
+
+    columns: 
+    - # ====== Column: Device (as coded) ===========================
+      id: 100919935502760622
+      identification: 
+        column-name: Device (as coded)
+        type: Plain Text
+
+      heading: 
+        heading: Device (as Coded)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Device (as reported) ========================
+      id: 100920045196760623
+      identification: 
+        column-name: Device (as reported)
+        type: Plain Text
+
+      heading: 
+        heading: Device (as Reported)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record ID ===================================
+      id: 102921665163242503
+      identification: 
+        column-name: Record ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#Record ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#Record ID#'
+
+        link-text: '#Record ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Title (Identifier) ==========================
+      id: 102922005538242504
+      identification: 
+        column-name: Title (Identifier)
+        type: Plain Text
+
+      heading: 
+        heading: Title (identifier)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Create Date ============================
+      id: 102922474867242504
+      identification: 
+        column-name: Case Create Date
+        type: Plain Text
+
+      heading: 
+        heading: Case Create Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Priority ====================================
+      id: 102922833326242504
+      identification: 
+        column-name: Priority
+        type: Plain Text
+
+      heading: 
+        heading: Priority
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Country =====================================
+      id: 102923258450242504
+      identification: 
+        column-name: Country
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Sender Name (MAH/MFR) and ID ================
+      id: 102923651024242505
+      identification: 
+        column-name: Sender Name (MAH/MFR) and ID
+        type: Plain Text
+
+      heading: 
+        heading: Sender Name (mah&#x2F;mfr) And Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Source ===============================
+      id: 102924085304242505
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Type =================================
+      id: 102924482482242505
+      identification: 
+        column-name: Record Type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Revision ====================================
+      id: 102924804875242506
+      identification: 
+        column-name: Revision
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Fatal =======================================
+      id: 102925218463242506
+      identification: 
+        column-name: Fatal
+        type: Plain Text
+
+      heading: 
+        heading: Fatal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Reaction/Event ==============================
+      id: 102926417727242507
+      identification: 
+        column-name: Reaction/Event
+        type: Plain Text
+
+      heading: 
+        heading: Reaction&#x2F;event
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Error Message / Type ========================
+      id: 102926814887242507
+      identification: 
+        column-name: Error Message / Type
+        type: Plain Text
+
+      heading: 
+        heading: Error Message &#x2F; Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Error Flag ==================================
+      id: 102927260891242507
+      identification: 
+        column-name: Error Flag
+        type: Plain Text
+
+      heading: 
+        heading: Error Flag
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Process Prefix ==============================
+      id: 103591016582553609
+      identification: 
+        column-name: Process Prefix
+        type: Plain Text
+
+      heading: 
+        heading: Process Prefix
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5025_ACCESS_TOKEN =======================
+  id: 102918923320242499
+  identification: 
+    name: P5025_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Reports # 1131238056168423095
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5025_CREATION_DATE_FROM =================
+  id: 102919380845242500
+  identification: 
+    name: P5025_CREATION_DATE_FROM
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: From
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 40
+    region: Reports # 1131238056168423095
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select Starting Creation Date
+
+- # ====== Page Item: P5025_CREATION_DATE_TO ===================
+  id: 102919719166242501
+  identification: 
+    name: P5025_CREATION_DATE_TO
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: To
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 50
+    region: Reports # 1131238056168423095
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: Select Final Creation Date (optional)
+
+- # ====== Page Item: P5025_PROCESS_PREFIX =====================
+  id: 102920195141242501
+  identification: 
+    name: P5025_PROCESS_PREFIX
+    type: Popup LOV
+
+  label: 
+    label: Process Prefix
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Reports # 1131238056168423095
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                  WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                  WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                  WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                  WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                  WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+              ELSE NULL END AS REPORT_SOURCE
+      FROM GOM_WF
+      WHERE WF_COREPROCESS IN (8)
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5025_RECORD_SOURCE ======================
+  id: 102920571868242502
+  identification: 
+    name: P5025_RECORD_SOURCE
+    type: Popup LOV
+
+  label: 
+    label: Record Source
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Reports # 1131238056168423095
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT UPPER(TYPE) a
+      FROM VIEW_MASTER_TYPES 
+      WHERE WF_ID IN (1882, 921)
+      ORDER BY a ASC
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5025_COUNTRY ============================
+  id: 102920907900242502
+  identification: 
+    name: P5025_COUNTRY
+    type: Popup LOV
+
+  label: 
+    label: Country
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Reports # 1131238056168423095
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct country d, country r 
+      from MIR_REPORTER_DETAILS
+      order by 1 asc
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: NOTE ========================================
+  id: 102917741868242498
+  identification: 
+    button-name: NOTE
+    label: 'IMPORTANT: Select at least a starting date (finish date is optional) to narrow down the number of records. Narrowing down your search period will reduce the time to generate the report. Showing LAST 2 MONTHS BY DEFAULT'
+
+  layout: 
+    sequence: 10
+    region: Reports # 1131238056168423095
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--warning
+    - t-Button--iconLeft
+    - t-Button--stretch
+    icon: fa-comment
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: FiltersSubmission ===========================
+  id: 102918188145242499
+  identification: 
+    button-name: FiltersSubmission
+    label: Apply Filters
+
+  layout: 
+    sequence: 90
+    region: Reports # 1131238056168423095
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: ResetFilter =================================
+  id: 102918582715242499
+  identification: 
+    button-name: ResetFilter
+    label: Reset Filters
+
+  layout: 
+    sequence: 100
+    region: Reports # 1131238056168423095
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-eraser
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5025:&SESSION.::&DEBUG.:RIR:P5025_CREATION_DATE_FROM,P5025_CREATION_DATE_TO,P5025_RECORD_SOURCE,P5025_COUNTRY,P5025_PROCESS_PREFIX:,,,,'
+      page: 5025 # Line listing of Devices - inbound submission
+      clear-cache: RIR
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+

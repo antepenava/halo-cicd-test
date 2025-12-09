@@ -1,0 +1,38 @@
+create materialized view log on halodb.gom_process_master with
+    rowid,
+    sequence ( current_revision,
+               entity_id,
+               last_modified_date,
+               master_approved_revision,
+               master_coreprocess,
+               master_created_by,
+               master_createtime,
+               master_deactivated,
+               master_description,
+               master_duedate,
+               master_factorylocked,
+               master_id,
+               master_lastchanged,
+               master_orgentity_dest_id,
+               master_orgentity_id,
+               master_parent_id,
+               master_priority,
+               master_priority_override,
+               master_product_id,
+               master_snippets,
+               master_status,
+               master_status_comments,
+               master_study_id,
+               master_title,
+               master_type,
+               master_url,
+               master_user_id,
+               master_wf_id,
+               master_workflow_complete,
+               nullification_reason,
+               revision,
+               source_system_ref )
+    including new values;
+
+
+-- sqlcl_snapshot {"hash":"c9cf0b6a4bee3c22463a57b1c3397ad18d0ef07d","type":"MATERIALIZED_VIEW_LOG","name":"MLOG$_GOM_PROCESS_MASTER","schemaName":"HALODB","sxml":"\n  <MATERIALIZED_VIEW_LOG xmlns=\"http://xmlns.oracle.com/ku\" version=\"1.0\">\n   <ON_TABLE>\n      <SCHEMA>HALODB</SCHEMA>\n      <NAME>GOM_PROCESS_MASTER</NAME>\n   </ON_TABLE>\n   <RECORDS>\n      <ROWID></ROWID>\n      <SEQUENCE></SEQUENCE>\n      <COL_LIST>\n         <COL_LIST_ITEM>\n            <NAME>CURRENT_REVISION</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>ENTITY_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>LAST_MODIFIED_DATE</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_APPROVED_REVISION</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_COREPROCESS</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_CREATED_BY</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_CREATETIME</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_DEACTIVATED</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_DESCRIPTION</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_DUEDATE</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_FACTORYLOCKED</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_LASTCHANGED</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_ORGENTITY_DEST_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_ORGENTITY_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_PARENT_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_PRIORITY</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_PRIORITY_OVERRIDE</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_PRODUCT_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_SNIPPETS</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_STATUS</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_STATUS_COMMENTS</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_STUDY_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_TITLE</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_TYPE</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_URL</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_USER_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_WF_ID</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>MASTER_WORKFLOW_COMPLETE</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>NULLIFICATION_REASON</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>REVISION</NAME>\n         </COL_LIST_ITEM>\n         <COL_LIST_ITEM>\n            <NAME>SOURCE_SYSTEM_REF</NAME>\n         </COL_LIST_ITEM>\n      </COL_LIST>\n   </RECORDS>\n   <INCLUDING_NEW_VALUES></INCLUDING_NEW_VALUES>\n</MATERIALIZED_VIEW_LOG>"}

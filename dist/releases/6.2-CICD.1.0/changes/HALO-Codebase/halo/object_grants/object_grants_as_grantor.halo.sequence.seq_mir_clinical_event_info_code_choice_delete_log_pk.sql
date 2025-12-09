@@ -1,0 +1,6 @@
+-- liquibase formatted sql
+-- changeset HALO:1764246149001 stripComments:false  logicalFilePath:HALO-Codebase\halo\object_grants\object_grants_as_grantor.halo.sequence.seq_mir_clinical_event_info_code_choice_delete_log_pk.sql
+-- sqlcl_snapshot src/database/halo/object_grants/object_grants_as_grantor.halo.sequence.seq_mir_clinical_event_info_code_choice_delete_log_pk.sql:null:a9b25ccdd4d53c69c8a4f7310e2b43d072b95d1b:create
+
+grant select on halo.seq_mir_clinical_event_info_code_choice_delete_log_pk to halodb;
+

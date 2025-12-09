@@ -1,0 +1,230 @@
+---
+# ====== Page: Re-run current task ===========================
+id: 38
+identification: 
+  name: Re-run current task
+  alias: RE-RUN-CURRENT-TASK
+  title: Re-run current task
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 200
+  height: 200
+  maximum-width: 200
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: This page enables the user to create a related (child) record for the current process record. The record type to created can be selected from a drop-down list. The user can enter basic information for the new record (e.g. Title) and further details can then be added (after creation).
+
+regions: 
+- # ====== Region: Reset current task step =====================
+  id: 115395967131225843
+  identification: 
+    name: Reset current task step
+    type: Static Content
+
+  source: 
+    html-code: The task step has been reset and will be re-run within a few minutes
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    icon: fa-box-arrow-in-ne
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: Text (escape special characters)
+      show-line-breaks: true
+
+page-items: 
+- # ====== Page Item: P38_MASTER_ID ============================
+  id: 25156507630209922
+  identification: 
+    name: P38_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Reset current task step # 115395967131225843
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P38_REVISION =============================
+  id: 25156911081209925
+  identification: 
+    name: P38_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Reset current task step # 115395967131225843
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Return ======================================
+  id: 24107575773998726
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 40
+    region: Reset current task step # 115395967131225843
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:119:P119_MASTER_ID:&P38_MASTER_ID.'
+      page: 119 # View/edit record
+      clear-cache: 119
+      values: 
+        p119_master_id: '&P38_MASTER_ID.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+validations: 
+- # ====== Validation: Reason mandatory ========================
+  id: 25161357034209944
+  identification: 
+    name: Reason mandatory
+
+  execution: 
+    sequence: 10
+
+  validation: 
+    type: Item is NOT NULL
+    item: P38_REASON
+    always-execute: false
+
+  error: 
+    error-message: Please enter a reason for performing this action
+    display-location: Inline with Field
+
+processes: 
+- # ====== Process: Reset task step ============================
+  id: 24107390699998724
+  identification: 
+    name: Reset task step
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      IF :P38_MASTER_ID IS NOT NULL AND :P38_REVISION IS NOT NULL THEN
+       UPDATE GOM_WF_TASK_INSTANCE SET WF_FLAG_TASK_STEP = NULL 
+       WHERE WF_TASK_PROCESSRECORDID = :P38_MASTER_ID 
+       AND PROCESS_RECORD_REVISION = :P38_REVISION
+       AND NVL(WF_TASK_INSTANCE_COMPLETED, 0) = 0;
+      END IF; 
+
+  execution: 
+    sequence: 10
+    point: Before Regions
+    run-process: Once Per Page Visit (default)
+

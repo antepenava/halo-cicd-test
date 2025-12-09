@@ -1,0 +1,1218 @@
+---
+# ====== Page: Create Entity from Companion ==================
+id: 5199
+identification: 
+  name: Create Entity from Companion
+  alias: CREATE-ENTITY-FROM-COMPANION
+  title: Create Entity from Companion
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1200
+  height: 800
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  function-and-global-variable-declaration: |
+    var htmldb_delete_message='"DELETE_CONFIRM_MSG"';
+    
+    function deleteEmp(p_this, p_empno) {
+      // get the table row on which the user clicked
+      var tr = $(p_this).closest('tr');
+     
+      // perform an asynchronous HTTP AJAX request using jQuery
+      $.ajax({
+        type: 'POST',
+        url: 'wwv_flow.show',
+        data: {
+          p_flow_id: $('#pFlowId').val(),
+          p_flow_step_id: $('#pFlowStepId').val(),
+          p_instance: $('#pInstance').val(),
+          x01: p_empno,  // assign p_empno to the g_x01 global variable
+          p_request: 'APPLICATION_PROCESS=AJAX_OXP_DELETE'  // reference the application process
+        },
+        beforeSend:  // executes while the AJAX call is being processed
+          function() {
+            // delete following HTML classes from the table row element
+            // could be possibly theme dependent
+            tr.removeClass('even');
+            tr.removeClass('odd');
+     
+            // use jQuery's animate function to give the table row, and its children, a red background
+            tr.children().hover(function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            }, function() {
+              tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+            });
+            tr.children().animate({'backgroundColor': '#fbc7c7'}, 300);
+          },
+        success:  // to be called if the request succeeds
+          function() {
+            // jQuery has difficulties animating inline elements
+            // that's why we wrap them in a div, which is a block element
+            tr.children().wrapInner('<div>').children().fadeOut(400, function() {
+              tr.remove();  // visually remove the row from the report
+            });
+          }
+      });
+    }
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+header-and-footer: 
+  header-text: |
+    
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: Use this template to create new child forms
+
+regions: 
+- # ====== Region: Selected Company ============================
+  id: 72304656814636199
+  identification: 
+    name: Selected Company
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Company Selection ===========================
+  id: 72306041921636213
+  identification: 
+    name: Company Selection
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Blanks with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Imported Companies ==========================
+  id: 72306177031636214
+  identification: 
+    name: Imported Companies
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select  
+      m.MASTER_ID,
+      m.REVISION,
+      m.MASTER_TITLE COMPANY_NAME,
+      go.ORGENTITIES_COUNTRY COUNTRY_ID,
+      vt.TERRITORY COMPANY_COUNTRY,
+      go.ORGENTITIES_POSTAL COMPANY_POSTAL,
+      go.ORGENTITIES_CITY COMPANY_CITY,
+      go.ORGENTITIES_ADDRESS COMPANY_ADDRESS,
+      go.SENDER_LOCAL_CODE COMPANION_ID,
+      md.DATAELEMENT_VALUE SAP_ID
+      from gom_process_master m, gom_master_metadata md, gom_orgentities go,VIEW_TERRITORIES vt
+      where m.MASTER_ID = md.MASTER_ID(+)
+      and m.revision = md.master_revision(+)
+      and m.MASTER_ID = go.ORGENTITIES_ID
+      and m.revision = go.revision
+      and go.ORGENTITIES_COUNTRY = vt.TERRITORY_ID(+)
+      and m.master_wf_id=2247 
+      and m.current_revision=1 
+      and nvl(m.master_deactivated,0)=0
+      and md.DATAELEMENT_NAME(+) = 'SAPID'
+      and go.SENDER_LOCAL_CODE not in (
+          select distinct SOURCE_SYSTEM_REF from gom_process_master
+          where master_wf_id=1282 
+          and current_revision=1 
+          and nvl(master_deactivated,0)=0
+          and SOURCE_SYSTEM_REF is not null
+      )
+
+  layout: 
+    sequence: 20
+    parent-region: Company Selection # 72306041921636213
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 72306252949636215
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    columns: 
+    - # ====== Column: MASTER_ID ===================================
+      id: 72306399825636216
+      identification: 
+        column-name: MASTER_ID
+        type: Link
+
+      heading: 
+        heading: Select Company
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:5199:&SESSION.::&DEBUG.::P5199_SEL_MASTER_ID,P5199_SEL_COMPANY_NAME,P5199_SEL_COMPANY_POSTAL,P5199_SEL_COMPANY_CITY,P5199_SEL_COMPANY_COUNTRY,P5199_SEL_COMPANION_ID,P5199_SEL_SAP_ID,P5199_SEL_REVISION:#MASTER_ID#,#COMPANY_NAME#,#COMPANY_POSTAL#,#COMPANY_CITY#,#COUNTRY_ID#,#COMPANION_ID#,#SAP_ID#,#REVISION#'
+          page: 5199 # Create Entity from Companion
+          values: 
+            p5199_sel_master_id: '#MASTER_ID#'
+            p5199_sel_company_name: '#COMPANY_NAME#'
+            p5199_sel_company_postal: '#COMPANY_POSTAL#'
+            p5199_sel_company_city: '#COMPANY_CITY#'
+            p5199_sel_company_country: '#COUNTRY_ID#'
+            p5199_sel_companion_id: '#COMPANION_ID#'
+            p5199_sel_sap_id: '#SAP_ID#'
+            p5199_sel_revision: '#REVISION#'
+
+        link-text: Select
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANY_NAME ================================
+      id: 72306465539636217
+      identification: 
+        column-name: COMPANY_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Company Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COUNTRY_ID ==================================
+      id: 72306588129636218
+      identification: 
+        column-name: COUNTRY_ID
+        type: Hidden
+
+      heading: 
+        heading: Country Id
+
+      layout: 
+        sequence: 90
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: COMPANY_COUNTRY =============================
+      id: 72306678385636219
+      identification: 
+        column-name: COMPANY_COUNTRY
+        type: Plain Text
+
+      heading: 
+        heading: Company Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANY_POSTAL ==============================
+      id: 72306758161636220
+      identification: 
+        column-name: COMPANY_POSTAL
+        type: Plain Text
+
+      heading: 
+        heading: Company Postal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANY_CITY ================================
+      id: 72306891286636221
+      identification: 
+        column-name: COMPANY_CITY
+        type: Plain Text
+
+      heading: 
+        heading: Company City
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANY_ADDRESS =============================
+      id: 72306971236636222
+      identification: 
+        column-name: COMPANY_ADDRESS
+        type: Plain Text
+
+      heading: 
+        heading: Company Address
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPANION_ID ================================
+      id: 72307080638636223
+      identification: 
+        column-name: COMPANION_ID
+        type: Plain Text
+
+      heading: 
+        heading: Companion ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SAP_ID ======================================
+      id: 72307152074636224
+      identification: 
+        column-name: SAP_ID
+        type: Plain Text
+
+      heading: 
+        heading: Sap ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION ====================================
+      id: 72307704953636230
+      identification: 
+        column-name: REVISION
+        type: Hidden
+
+      heading: 
+        heading: Revision
+
+      layout: 
+        sequence: 100
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Imported Companies
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5199_SEL_MASTER_ID ======================
+  id: 72304759413636200
+  identification: 
+    name: P5199_SEL_MASTER_ID
+    type: Display Only
+
+  label: 
+    label: Selected Company
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Display Value of List of Values
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 20
+    region: Selected Company # 72304656814636199
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: MASTER_TITLE # 30307222521013079
+    display-extra-values: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_COMPANY_NAME ===================
+  id: 72304832494636201
+  identification: 
+    name: P5199_SEL_COMPANY_NAME
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 30
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_COMPANY_COUNTRY ================
+  id: 72304980461636202
+  identification: 
+    name: P5199_SEL_COMPANY_COUNTRY
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_COMPANY_POSTAL =================
+  id: 72305083127636203
+  identification: 
+    name: P5199_SEL_COMPANY_POSTAL
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_COMPANY_CITY ===================
+  id: 72305165290636204
+  identification: 
+    name: P5199_SEL_COMPANY_CITY
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 60
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_COMPANY_ADDRESS ================
+  id: 72305252877636205
+  identification: 
+    name: P5199_SEL_COMPANY_ADDRESS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 70
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_COMPANION_ID ===================
+  id: 72305314185636206
+  identification: 
+    name: P5199_SEL_COMPANION_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 80
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_SAP_ID =========================
+  id: 72305492800636207
+  identification: 
+    name: P5199_SEL_SAP_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_REVISION ===========================
+  id: 72305562465636208
+  identification: 
+    name: P5199_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 110
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_MASTER_ID ==========================
+  id: 72305634662636209
+  identification: 
+    name: P5199_MASTER_ID
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 120
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5199_SEL_REVISION =======================
+  id: 72307820760636231
+  identification: 
+    name: P5199_SEL_REVISION
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 100
+    region: Selected Company # 72304656814636199
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Update ======================================
+  id: 72305829104636211
+  identification: 
+    button-name: Update
+    label: Update Record with Company information
+
+  layout: 
+    sequence: 10
+    region: Selected Company # 72304656814636199
+    slot: BELOW_BOX
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconRight
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P5199_SEL_MASTER_ID
+
+- # ====== Button: GoBack ======================================
+  id: 72305973367636212
+  identification: 
+    button-name: GoBack
+    label: Return
+
+  layout: 
+    sequence: 20
+    region: Selected Company # 72304656814636199
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,::'
+      page: 119 # View/edit record
+      clear-cache: RP
+
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: CopyCompanyDetails =========================
+  id: 72307267960636225
+  identification: 
+    name: CopyCompanyDetails
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      begin
+      
+      update gom_process_master set 
+      MASTER_TITLE = :P5199_SEL_COMPANY_NAME,
+      SOURCE_SYSTEM_REF = :P5199_SEL_COMPANION_ID
+      where MASTER_ID = :P5199_MASTER_ID
+      and REVISION = :P5199_REVISION;
+      
+      /* trigger GOM_ORGENTITIES_SYNC_TERRITORY has been removed
+      DELETE from GOM_PROCESS_MASTER_X_TERRITORY 
+      where GXT_MASTER_ID = :P5199_MASTER_ID
+      and GXT_REVISION = :P5199_REVISION;
+      */
+      
+      /*delete record links from target entity*/
+      delete from GOM_PROCESS_MASTER_LINKED_RECORDS where MASTER_ID = :P5199_MASTER_ID and REVISION = :P5199_REVISION;
+      
+      /*copy record links*/
+      for z in (select MASTER_ID,LINKED_MASTER_ID,LINK_TYPE_ID,REASON,REVISION 
+      from GOM_PROCESS_MASTER_LINKED_RECORDS 
+      where MASTER_ID = :P5199_SEL_MASTER_ID
+      and REVISION = :P5199_SEL_REVISION)
+      loop
+      insert into GOM_PROCESS_MASTER_LINKED_RECORDS (MASTER_ID,LINKED_MASTER_ID,LINK_TYPE_ID,REASON,REVISION)
+      values (:P5199_MASTER_ID,z.LINKED_MASTER_ID,z.LINK_TYPE_ID,z.REASON,:P5199_REVISION);
+      end loop;
+      
+      update gom_orgentities set
+      ORGENTITIES_NAME = :P5199_SEL_COMPANY_NAME,
+      ORGENTITIES_COUNTRY = :P5199_SEL_COMPANY_COUNTRY,
+      ORGENTITIES_POSTAL = :P5199_SEL_COMPANY_POSTAL,
+      ORGENTITIES_CITY = :P5199_SEL_COMPANY_CITY,
+      ORGENTITIES_ADDRESS = :P5199_SEL_COMPANY_ADDRESS
+      where
+      ORGENTITIES_ID = :P5199_MASTER_ID
+      and REVISION = :P5199_REVISION;
+      
+      DELETE from GOM_MASTER_METADATA 
+      where MASTER_ID = :P5199_MASTER_ID
+      and MASTER_REVISION = :P5199_REVISION
+      and DATAELEMENT_NAME = 'SAPID';
+      
+      if :P5199_SEL_SAP_ID is not null then
+      INSERT INTO GOM_MASTER_METADATA (MASTER_ID, MASTER_REVISION, CREATE_TIME, DATAELEMENT_NAME, DATAELEMENT_VALUE) 
+      values (:P5199_MASTER_ID, :P5199_REVISION, current_timestamp, 'SAPID', :P5199_SEL_SAP_ID); 
+      end if;
+      
+      
+      end;
+
+  execution: 
+    sequence: 10
+    point: Processing
+    run-process: Once Per Page Visit (default)
+
+  success-message: 
+    success-message: Company record updated successfully.
+
+  error: 
+    error-message: Error updating the company record.
+    display-location: Inline in Notification
+
+  server-side-condition: 
+    when-button-pressed: Update # 72305829104636211
+

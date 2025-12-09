@@ -1,0 +1,1500 @@
+---
+# ====== Page: Process Dashboard =============================
+id: 88
+identification: 
+  name: Process Dashboard
+  title: Process Dashboard
+  page-group: Main user interface # 32766712035706649537
+
+appearance: 
+  page-mode: Normal
+  page-template: Halo AK
+  template-options: 
+  - '#DEFAULT#'
+
+navigation-menu: 
+  override-user-interface-level: true
+  list: Navigation menu (Dynamic) # 37085055562763984813
+  list-position: Side
+  list-template: Halo navigation menu 2
+  template-options: 
+  - '#DEFAULT#'
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+help: 
+  help-text: |
+    This page contains the process Dashboard including two dashboard charts showing compliance according to the three quality indicators:
+    
+    •	Successfully as expected
+    •	Completed late
+    •	Completed after route back 
+    
+    Charts:
+    
+    - An overview Pie Chart showing the distribution of process records for each quality parameter 
+    - A line chart showing the development of processing quality over time for each quality parameters
+
+regions: 
+- # ====== Region: Process performance tracking over time - Pie 
+  id: 78955364593549862
+  identification: 
+    name: Process performance tracking over time - Pie Chart
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 20
+    parent-region: '&P88_CHART1_TITLE.' # 88971456259366495
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    footer-text: 'OBS: Data are refreshed every 15 mintues - please allow up to 15 minutes for new records to be included in the charts. If you drill-down (click the chart) you will see real-time data.'
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 78955468710549863
+    chart: 
+      type: Donut
+
+    data-cursor: 
+      cursor: Yes
+      behavior: Smooth
+      dim-on-hover: false
+
+    settings: 
+      pie-selection-effect: Highlight
+
+    value: 
+      pie-chart-other-threshold: 0
+      format: Decimal
+      decimal-places: 0
+      format-scaling: None
+
+    animation: 
+      on-display: Automatic
+      on-data-change: Automatic
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: None
+
+    advanced: 
+      initialization-javascript-function: |
+        function(options) {
+        	options.dataFilter = function(data) {
+        
+                        var arrayLength = data.series.length;
+                        for (var i = 0; i < arrayLength; i++) {
+         		  if (data.series[i].name == 'Completed late') {data.series[i].color = '#FF3B30'};
+           		  if (data.series[i].name == 'Completed as expected') {data.series[i].color = '#4CD964'};
+         		  if (data.series[i].name == 'Completed after route back') {data.series[i].color = '#385F8E'};
+                        };
+        
+        	return data;
+        	};
+        return options;
+        }
+
+    series: 
+    - # ====== Series: Completion - Pie ============================
+      id: 78955630916549864
+      identification: 
+        name: Completion - Pie
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: Function Body returning SQL Query
+        language: PL/SQL
+        pl/sql-function-body-returning-sql-query: |
+          declare
+            sqltext varchar2(20000);
+          begin
+            -- (core process, subprocess)
+            sqltext := GOM_DASHBOARD_SQL_P88(v('P88_PROCESS'), v('P88_WORKFLOW'));
+            return sqltext;
+          end;
+
+      column-mapping: 
+        series-name: SERIE
+        label: SERIE
+        value: SUM(RECORD_COUNT)
+
+      link: 
+        type: Redirect to Page in this Application
+        target: 
+          url: 'f?p=&APP_ID.:60:&SESSION.::&DEBUG.:RP,60:P60_PROCESS_ID,P60_TYPE,P60_FROM,P60_TERRITORY,P60_REGION,P60_TO,P60_WORKFLOW,P60_PRODUCT,P60_ORGENTITY,P60_STUDY:&P88_PROCESS.,&SERIE.,&P88_FROM.,&P88_TERRITORY.,&P88_REGION.,&P88_TO.,&P88_WORKFLOW.,&P88_PRODUCT.,&P88_ORGENTITY.,&P88_STUDY.'
+          page: 60 # Dashboard Task Details
+          clear-cache: RP,60
+          values: 
+            p60_process_id: '&P88_PROCESS.'
+            p60_type: '&SERIE.'
+            p60_from: '&P88_FROM.'
+            p60_territory: '&P88_TERRITORY.'
+            p60_region: '&P88_REGION.'
+            p60_to: '&P88_TO.'
+            p60_workflow: '&P88_WORKFLOW.'
+            p60_product: '&P88_PRODUCT.'
+            p60_orgentity: '&P88_ORGENTITY.'
+            p60_study: '&P88_STUDY.'
+
+      label: 
+        show: true
+        position: Automatic
+        display-as: Percentage
+
+- # ====== Region: &P88_CHART1_TITLE. ==========================
+  id: 88971456259366495
+  identification: 
+    name: '&P88_CHART1_TITLE.'
+    type: Static Content
+
+  source: 
+    html-code: '&P88_CHART1_TITLE.'
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Process performance tracking over time ======
+  id: 88972031853366501
+  identification: 
+    name: Process performance tracking over time
+    type: Chart
+
+  source: 
+    location: None
+
+  layout: 
+    sequence: 30
+    parent-region: '&P88_CHART1_TITLE.' # 88971456259366495
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 82364850658055534
+    chart: 
+      type: Line
+
+    appearance: 
+      orientation: Vertical
+      stack: false
+
+    data-cursor: 
+      cursor: Yes
+      behavior: Automatic
+      dim-on-hover: false
+
+    multi-series-chart-data: 
+      fill-gaps-in-chart-data: true
+      sort-order: Label - Ascending
+      render-gap-as-zero: true
+
+    settings: 
+      zoom-and-scroll: No
+
+    animation: 
+      on-display: None
+      on-data-change: None
+
+    tooltip: 
+      show: true
+      show-series-name: true
+      show-group-name: true
+      show-value: true
+
+    legend: 
+      show: true
+      position: Automatic
+      hide-and-show-behavior: None
+
+    advanced: 
+      initialization-javascript-function: |
+        function(options) {
+        	options.dataFilter = function(data) {
+        
+                        var arrayLength = data.series.length;
+                        for (var i = 0; i < arrayLength; i++) {
+         		  if (data.series[i].name == 'Completed late') {data.series[i].color = '#FF3B30'};
+           		  if (data.series[i].name == 'Completed as expected') {data.series[i].color = '#4CD964'};
+         		  if (data.series[i].name == 'Completed after route back') {data.series[i].color = '#385F8E'};
+                        };
+        
+        	return data;
+        	};
+        return options;
+        }
+
+    series: 
+    - # ====== Series: Completion ==================================
+      id: 82366496968055534
+      identification: 
+        name: Completion
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: Function Body returning SQL Query
+        language: PL/SQL
+        pl/sql-function-body-returning-sql-query: |
+          declare
+            sqltext varchar2(20000);
+          begin
+            -- (core process, subprocess)
+            sqltext := GOM_DASHBOARD_SQL_CHART_P88(v('P88_PROCESS'), v('P88_WORKFLOW'));
+            return sqltext;
+          end;
+
+      column-mapping: 
+        series-name: SERIES
+        label: LABELS
+        value: RECORD_COUNT
+
+      appearance: 
+        assigned-to-y2-axis: false
+
+      link: 
+        type: Redirect to Page in this Application
+        target: 
+          url: 'f?p=&APP_ID.:60:&SESSION.::&DEBUG.:RP,60:P60_PROCESS_ID,P60_TYPE,P60_FROM,P60_TERRITORY,P60_REGION,P60_TO,P60_WORKFLOW,P60_PRODUCT,P60_ORGENTITY,P60_STUDY:&P88_PROCESS.,&SERIES.,&P88_FROM.,&P88_TERRITORY.,&P88_REGION.,&P88_TO.,&P88_WORKFLOW.,&P88_PRODUCT.,&P88_ORGENTITY.,&P88_STUDY.'
+          page: 60 # Dashboard Task Details
+          clear-cache: RP,60
+          values: 
+            p60_process_id: '&P88_PROCESS.'
+            p60_type: '&SERIES.'
+            p60_from: '&P88_FROM.'
+            p60_territory: '&P88_TERRITORY.'
+            p60_region: '&P88_REGION.'
+            p60_to: '&P88_TO.'
+            p60_workflow: '&P88_WORKFLOW.'
+            p60_product: '&P88_PRODUCT.'
+            p60_orgentity: '&P88_ORGENTITY.'
+            p60_study: '&P88_STUDY.'
+
+      line: 
+        style: Solid
+        type: Automatic
+
+      marker: 
+        show: Automatic
+        shape: Automatic
+
+      label: 
+        show: false
+
+    axes: 
+    - # ====== Axis: x =============================================
+      id: 78956384416549872
+      identification: 
+        name: x
+        show-axis: true
+
+      value: 
+        format-scaling: None
+        baseline-scaling: Zero
+        scale: Linear
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+        rotation: true
+        position: Outside
+
+    - # ====== Axis: y =============================================
+      id: 78956500884549873
+      identification: 
+        name: y
+        show-axis: true
+
+      value: 
+        format: Decimal
+        decimal-places: 0
+        format-scaling: Thousand
+        baseline-scaling: Zero
+        scale: Linear
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+
+- # ====== Region: Dashboard - Sub process drill down ==========
+  id: 89250263293588574
+  identification: 
+    name: Dashboard - Sub process drill down
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P88_CHECKACCESS
+    value: TRUE
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 91282401062731478
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Dashboard - Sub process drill down # 89250263293588574
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 92144268302155029
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: Dashboard - Sub process drill down # 89250263293588574
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 92144442865155030
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 30
+    parent-region: Dashboard - Sub process drill down # 89250263293588574
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 92144528397155031
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Dashboard - Sub process drill down # 89250263293588574
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--removeHeader
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Breadcrumb ==================================
+  id: 93434442952842312
+  identification: 
+    name: Breadcrumb
+    type: Breadcrumb
+
+  source: 
+    breadcrumb: Solution Breadcrumb # 32652736762588826522
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useBreadcrumbTitle
+    - margin-left-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    appearance: 
+      breadcrumb-template: Halo Breadcrumb
+      template-options: 
+      - '#DEFAULT#'
+
+page-items: 
+- # ====== Page Item: P88_CHECKACCESS ==========================
+  id: 28072211991919415
+  identification: 
+    name: P88_CHECKACCESS
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 40
+    region: Buttons # 91282401062731478
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_PROCESS ==============================
+  id: 82295185443039637
+  identification: 
+    name: P88_PROCESS
+    type: Select List
+
+  label: 
+    label: Core Process
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: None
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Buttons # 92144268302155029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct  process, WF_COREPROCESS  from 
+      VIEW_SUBSCRIBED_WORKFLOWS_CURR_USER
+      order by 1 asc
+      
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_CHART1_TITLE =========================
+  id: 82361538793055531
+  identification: 
+    name: P88_CHART1_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 2
+    region: '&P88_CHART1_TITLE.' # 88971456259366495
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: SELECT NVL(LV_CHARVAL1, 'All') FROM GOM_lv WHERE LV_REFID = 14 and LV_NUMVAL1 = nvl(v('P88_PROCESS'), -1)
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_FROM =================================
+  id: 82368107344055537
+  identification: 
+    name: P88_FROM
+    type: Date Picker
+
+  label: 
+    label: From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 20
+    region: Buttons # 91282401062731478
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: YYYY-MM-DD
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_TO ===================================
+  id: 82368539667055537
+  identification: 
+    name: P88_TO
+    type: Date Picker
+
+  label: 
+    label: To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 30
+    region: Buttons # 91282401062731478
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: YYYY-MM-DD
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_REGION ===============================
+  id: 82368877596055537
+  identification: 
+    name: P88_REGION
+    type: Select List
+
+  label: 
+    label: Region
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Buttons # 92144528397155031
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: REGIONS # 36809547042155635967
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_TERRITORY ============================
+  id: 82369271529055538
+  identification: 
+    name: P88_TERRITORY
+    type: Select List
+
+  label: 
+    label: Country (territory)
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Buttons # 92144528397155031
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LV_CHARVAL1, LV_NUMVAL1 FROM GOM_lv WHERE LV_REFID = 1 
+      AND (LV_NUMVAL2 = v('P88_REGION') or v('P88_REGION') is null)
+      and GOM_GROUP_TERRITORY_ACCESS(281,  LV_NUMVAL1, v('APP_USER')) = 1    
+      order by UPPER(LV_CHARVAL1) ASC
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_WORKFLOW =============================
+  id: 82429110099067812
+  identification: 
+    name: P88_WORKFLOW
+    type: Select List
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Buttons # 92144268302155029
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct wf_name, wf_id from 
+      VIEW_SUBSCRIBED_WORKFLOWS_CURR_USER
+      where WF_COREPROCESS = :P88_PROCESS
+      order by 1 asc
+      
+      
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P88_PROCESS
+    items-to-submit: 
+    - P88_PROCESS
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+  help: 
+    inline-help-text: 'Tip: You can only see workflows if you assign to at least one task assign group for the workflow'
+
+- # ====== Page Item: P88_PRODUCT ==============================
+  id: 92101719464925357
+  identification: 
+    name: P88_PRODUCT
+    type: Select List
+
+  label: 
+    label: Product
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 10
+    region: Buttons # 92144442865155030
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_PRODUCTS # 89829979723560538
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_ORGENTITY ============================
+  id: 92101973629927123
+  identification: 
+    name: P88_ORGENTITY
+    type: Select List
+
+  label: 
+    label: Organizational Entity
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 30
+    region: Buttons # 92144528397155031
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_ORGENTITIES # 81799947829439633
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P88_STUDY ================================
+  id: 92102300783928424
+  identification: 
+    name: P88_STUDY
+    type: Select List
+
+  label: 
+    label: Study
+    alignment: Left
+
+  settings: 
+    page-action-on-selection: Submit Page
+    execute-validations: true
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 20
+    region: Buttons # 92144442865155030
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    height: 1
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: Shared Component
+    list-of-values: SUBSCRIBED_STUDIES # 89871551463102123
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: All
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+dynamic-actions: 
+- # ====== Dynamic Action: CheckAccess =========================
+  id: 28165859583233433
+  identification: 
+    name: CheckAccess
+
+  execution: 
+    sequence: 60
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item != Value
+    item: P88_CHECKACCESS
+    value: TRUE
+
+  actions: 
+  - # ====== Action: Alert =======================================
+    id: 28166279286233433
+    identification: 
+      action: Alert
+
+    settings: 
+      message: Please make sure that you have access to the dashboard (if you have access, the link you have used might need to be configured with an access token - please contact you system admin for more details)
+      style: Default
+
+    execution: 
+      sequence: 10
+      event: CheckAccess # 28165859583233433
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: RegionSelect ========================
+  id: 82375193995055557
+  identification: 
+    name: RegionSelect
+
+  execution: 
+    sequence: 20
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P88_REGION
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 82375680668055557
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P88_TERRITORY
+
+    execution: 
+      sequence: 10
+      event: RegionSelect # 82375193995055557
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: TO_DEFAULT ==========================
+  id: 82376150590055559
+  identification: 
+    name: TO_DEFAULT
+
+  execution: 
+    sequence: 40
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item is null
+    item: P88_TO
+
+  actions: 
+  - # ====== Action: Refresh =====================================
+    id: 82376589350055559
+    identification: 
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P88_TO
+
+    execution: 
+      sequence: 20
+      event: TO_DEFAULT # 82376150590055559
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: Set Value ===================================
+    id: 82377056081055559
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: to_char(current_date, 'yyyy-mm-dd')
+      items-to-submit: 
+      - P88_TO
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P88_TO
+
+    execution: 
+      sequence: 10
+      event: TO_DEFAULT # 82376150590055559
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: FROM_DEFAULT ========================
+  id: 82377494092055559
+  identification: 
+    name: FROM_DEFAULT
+
+  execution: 
+    sequence: 30
+    event-scope: Static
+
+  when: 
+    event: Page Load
+
+  client-side-condition: 
+    type: Item is null
+    item: P88_FROM
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 82377965968055559
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: PL/SQL Expression
+      pl/sql-expression: to_char(current_date-90, 'yyyy-mm-dd')
+      items-to-submit: 
+      - P88_FROM
+      escape-special-characters: true
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P88_FROM
+
+    execution: 
+      sequence: 10
+      event: FROM_DEFAULT # 82377494092055559
+      fire-when-event-result-is: True
+      fire-on-initialization: true
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Submit_Refresh ======================
+  id: 82378446951055559
+  identification: 
+    name: Submit_Refresh
+
+  execution: 
+    sequence: 50
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P88_FROM
+    - P88_TO
+
+  actions: 
+  - # ====== Action: Submit Page =================================
+    id: 82378901148055560
+    identification: 
+      action: Submit Page
+
+    settings: 
+      show-processing: true
+
+    execution: 
+      sequence: 10
+      event: Submit_Refresh # 82378446951055559
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+

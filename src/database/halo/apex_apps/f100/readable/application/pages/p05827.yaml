@@ -1,0 +1,2449 @@
+---
+# ====== Page: aRMM Report Full ==============================
+id: 5827
+identification: 
+  name: aRMM Report Full
+  alias: ARMM-REPORT-FULL
+  title: aRMM Report Full
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #custreport .t-fht-thead{
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles t-fht-thead
+    {
+      overflow: auto !important;
+    }
+    
+    .irCustomStyles th#notes1, th#notes2, th#notes3, th#notes4,        
+    td[headers="notes1"], td[headers="notes2"] , td[headers="notes3"] , td[headers="notes4"]  {  
+      min-width: 20em;  
+    }  
+    
+    .irCustomStyles td
+    {
+     max-width: 25em;
+     text-align:left;
+     vertical-align: top;
+     border: 1px solid lightgrey;
+    }
+    
+    .irCustomStyles th
+    {
+     border: 1px solid lightgrey;
+     overflow: auto !important;
+    }
+    
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: aRMM information ============================
+  id: 287615359931780698
+  identification: 
+    name: aRMM information
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      limp_m.master_id as LIMP_ID,
+      limp_m.master_title LIMP_NAME,
+      limp_m.revision LIMP_REVISION,
+      armm_m.master_id armm_master_id,
+      armm_m.master_title armm_master_title,
+      risk_m.master_id risk_master_id,
+      risk_m.master_title risk_master_title,
+      rtrim(fam_m.master_title,'Family') product_family,--fam_m.master_title product_family,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision)
+      )>0 then '1' else '0' end prod_restriction,
+      (select listagg(m_products.master_title,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp, gom_process_master_linked_records lr_fam_prd, gom_process_master m_products
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0
+      ) products,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision)
+      )>0 then 
+      (select listagg(distinct mp.pharm_form_part,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp, gom_process_master_linked_records lr_fam_prd, gom_process_master m_products, mpd_mp mp
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0
+      and m_products.master_id = mp.master_id
+      and m_products.revision = mp.revision
+      and exists(
+      select 1 from gom_process_master_linked_records lr_prd_lic2, gom_process_master m_lics2, mpd_mp_license lic2
+      where lr_prd_lic2.master_id = m_products.master_id
+      and lr_prd_lic2.revision = m_products.revision
+      and lr_prd_lic2.linked_master_id = m_lics2.master_id
+      and m_lics2.master_wf_id = 801
+      and m_lics2.current_revision = 1
+      and nvl(m_lics2.master_deactivated, 0) = 0
+      and m_lics2.master_id = lic2.master_id
+      and m_lics2.revision = lic2.revision
+      and lic2.auth_country_code in (select t.ISO2CHAR from VIEW_TERRITORIES t,GOM_PROCESS_MASTER_X_TERRITORY gxt 
+      where limp_m.master_id = gxt.GXT_MASTER_ID and limp_m.revision = gxt.GXT_REVISION and t.territory_id = gxt.gxt_territory_id)
+      )
+      )
+      else 
+      (select listagg(distinct mp.pharm_form_part,'; ') 
+      from gom_process_master_linked_records lr_fam_prd, gom_process_master m_products, mpd_mp mp
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = m_products.master_id
+      and m_products.current_revision = 1
+      and m_products.master_wf_id = 721
+      and nvl(m_products.master_deactivated, 0) = 0
+      and m_products.master_id = mp.master_id
+      and m_products.revision = mp.revision
+      and exists(
+      select 1 from gom_process_master_linked_records lr_prd_lic2, gom_process_master m_lics2, mpd_mp_license lic2
+      where lr_prd_lic2.master_id = m_products.master_id
+      and lr_prd_lic2.revision = m_products.revision
+      and lr_prd_lic2.linked_master_id = m_lics2.master_id
+      and m_lics2.master_wf_id = 801
+      and m_lics2.current_revision = 1
+      and nvl(m_lics2.master_deactivated, 0) = 0
+      and m_lics2.master_id = lic2.master_id
+      and m_lics2.revision = lic2.revision
+      and lic2.auth_country_code in (select t.ISO2CHAR from VIEW_TERRITORIES t,GOM_PROCESS_MASTER_X_TERRITORY gxt 
+      where limp_m.master_id = gxt.GXT_MASTER_ID and limp_m.revision = gxt.GXT_REVISION and t.territory_id = gxt.gxt_territory_id)
+      )
+      and upper(mp.pharm_form_part) <> 'UNKNOWN'
+      )
+      end formulation,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision)
+      )>0 then 
+      (select listagg(distinct mp.product_generic_name,'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp, gom_process_master_linked_records lr_fam_prd, gom_process_master m_products, mpd_mp mp
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0
+      and m_products.master_id = mp.master_id
+      and m_products.revision = mp.revision)
+      else 
+      (select listagg(distinct mp.product_generic_name,'; ') 
+      from gom_process_master_linked_records lr_fam_prd, gom_process_master m_products, mpd_mp mp
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = m_products.master_id
+      and m_products.current_revision = 1
+      and m_products.master_wf_id = 721
+      and nvl(m_products.master_deactivated, 0) = 0
+      and m_products.master_id = mp.master_id
+      and m_products.revision = mp.revision)
+      end generic_name,
+      case when (select count(1) from gom_process_master_linked_records lr_fam_prd
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id in (select GXP_PRODUCT_ID from GOM_PROCESS_MASTER_X_PRODUCT gxp 
+      where gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision)
+      )>0 then 
+      (select listagg(distinct (select orgentity from VIEW_ORGENTITIES_ALL where ORGENTITY_ID = lic.mah_org_id),'; ') 
+      from GOM_PROCESS_MASTER_X_PRODUCT gxp, gom_process_master_linked_records lr_fam_prd, gom_process_master m_products, gom_process_master_linked_records lr_prd_lic, gom_process_master m_lics, mpd_mp_license lic
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = gxp.GXP_PRODUCT_ID 
+      and gxp.GXP_MASTER_ID = risk_m.master_id
+      and gxp.GXP_REVISION = risk_m.revision
+      and gxp.GXP_PRODUCT_ID = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0
+      and m_products.master_wf_id = 721
+      and lr_prd_lic.master_id = m_products.master_id
+      and lr_prd_lic.revision = m_products.revision
+      and lr_prd_lic.linked_master_id = m_lics.master_id
+      and m_lics.master_wf_id = 801
+      and m_lics.current_revision = 1
+      and nvl(m_lics.master_deactivated, 0) = 0
+      and m_lics.master_id = lic.master_id
+      and m_lics.revision = lic.revision
+      and lic.auth_country_code in (select t.ISO2CHAR from VIEW_TERRITORIES t,GOM_PROCESS_MASTER_X_TERRITORY gxt 
+      where limp_m.master_id = gxt.GXT_MASTER_ID and limp_m.revision = gxt.GXT_REVISION and t.territory_id = gxt.gxt_territory_id)
+      and nvl(lic.mah_org_id,-1) <> 6423063
+      )
+      else 
+      (select listagg(distinct (select orgentity from VIEW_ORGENTITIES_ALL where ORGENTITY_ID = lic.mah_org_id),'; ') 
+      from gom_process_master_linked_records lr_fam_prd, gom_process_master m_products, gom_process_master_linked_records lr_prd_lic, gom_process_master m_lics
+      , mpd_mp_license lic
+      where lr_fam_prd.master_id = fam_m.master_id
+      and lr_fam_prd.revision = fam_m.revision
+      and lr_fam_prd.linked_master_id = m_products.master_id
+      and m_products.current_revision = 1
+      and nvl(m_products.master_deactivated, 0) = 0
+      and m_products.master_wf_id = 721
+      and lr_prd_lic.master_id = m_products.master_id
+      and lr_prd_lic.revision = m_products.revision
+      and lr_prd_lic.linked_master_id = m_lics.master_id
+      and m_lics.master_wf_id = 801
+      and m_lics.current_revision = 1
+      and nvl(m_lics.master_deactivated, 0) = 0
+      and m_lics.master_id = lic.master_id
+      and m_lics.revision = lic.revision
+      and lic.auth_country_code in (select t.ISO2CHAR from VIEW_TERRITORIES t,GOM_PROCESS_MASTER_X_TERRITORY gxt 
+      where limp_m.master_id = gxt.GXT_MASTER_ID and limp_m.revision = gxt.GXT_REVISION and t.territory_id = gxt.gxt_territory_id)
+      and nvl(lic.mah_org_id,-1) <> 6423063
+      )
+      end mah,
+      rmdoc_m.master_title RMD_NAME,
+      rmdoc_m.master_type RMD_TYPE,
+      rmdoc_m.master_id RMD_ID,
+      to_char(rmdoc_c.CHILD_DATE_1,'DD-MON-YYYY') RMP_SUBMISSION_DATE,
+      to_char(rmdoc_c.CHILD_DATE_3,'DD-MON-YYYY') RMP_APPROVAL_DATE,
+      decode(rmdoc_c.CHILD_CHAR255_2,'Y','Yes','No') EVAL_EFFECT_RMP,
+      case when limp_c5811.child_num_6 = 1 or limp_c5811.child_num_6 = 0 and limp_c5811.child_date_2 is not null 
+      then 'Yes'
+      else 'No'
+      end ARMM_YN,
+      crmp_m.master_id crmp_master_id,
+      crmp_m.master_title crmp_master_title,
+      case when crmp_c.child_char255_21 is not null 
+                or crmp_c.child_char255_22 is not null 
+                or crmp_c.child_char255_23 is not null 
+                or crmp_c.child_char255_24 is not null 
+                or crmp_c.child_char255_25 is not null 
+                or crmp_c.child_char255_26 is not null 
+                or crmp_c.child_char255_27 is not null 
+                or crmp_c.child_char255_28 is not null 
+      then 'Yes'
+      else 'No'
+      end CORE_RMP_YN,
+      (select vt.type from view_master_types vt where limp_m.master_type = vt.type_id and vt.wf_id = limp_m.master_wf_id) as LIMP_Type,
+      (select t.TERRITORIES from VIEW_MASTER_TERRITORIES t where limp_m.master_id = t.MASTER_ID and limp_m.revision = t.revision) as LIMP_TERRITORY,
+      (select t.REGIONS from VIEW_MASTER_TERRITORIES t where limp_m.master_id = t.MASTER_ID and limp_m.revision = t.revision) as LIMP_REGION,
+      (select l.lv_charval1 from gom_lv l where limp_c5811.CHILD_NUM_2 = l.lv_numval1 and l.lv_refid = 102651) as LIMP_TARGET_GROUP,
+      decode(armm_c.child_num_3,1,'Y','N') ARMM_GLOBAL_YN,
+      limp_c5811.child_char255_4 as LIMP_VERSION,
+      UPPER(limp_c5811.child_char255_5) as LIMP_SUBMISSION_DATE,
+      CASE WHEN nvl(limp_c5811.child_num_6,-1) <> 1 and limp_c5811.child_char255_5 is not null THEN 'Pending' ELSE to_char(limp_c5811.child_date_3,'DD-MON-YYYY') END as LIMP_APPROVAL_DATE,
+      case when limp_c5811.CHILD_NUM_4 >=1 then
+      '1. ' || decode(limp_c5811.CHILD_NUM_26,1,'Paper-based',2,'Instructor led training',3,'Electronical',4,'Web-based',5,'Other','no channel selected') || ' - ' 
+      || nvl((select l.lv_charval1 from gom_lv l where limp_c5811.CHILD_NUM_5 = l.lv_numval1 and l.lv_refid = 102690),'no distribution method selected')
+      end 
+      ||
+      case when limp_c5811.CHILD_NUM_4 >=2 then
+      chr(10) ||
+      '2. ' || decode(limp_c5811.CHILD_NUM_27,1,'Paper-based',2,'Instructor led training',3,'Electronical',4,'Web-based',5,'Other','no channel selected') || ' - ' 
+      || nvl((select l.lv_charval1 from gom_lv l where limp_c5811.CHILD_NUM_8 = l.lv_numval1 and l.lv_refid = 102690),'no distribution method selected') 
+      end 
+      ||
+      case when limp_c5811.CHILD_NUM_4 >=3 then
+      chr(10) ||
+      '3. ' || decode(limp_c5811.CHILD_NUM_28,1,'Paper-based',2,'Instructor led training',3,'Electronical',4,'Web-based',5,'Other','no channel selected') || ' - ' 
+      || nvl((select l.lv_charval1 from gom_lv l where limp_c5811.CHILD_NUM_9 = l.lv_numval1 and l.lv_refid = 102690),'no distribution method selected') 
+      end 
+      distr_channel_method,
+      case when limp_c5811.CHILD_NUM_4 >=1 then
+      '1. ' || nvl(limp_c5811.child_char255_3,'N/A') end 
+      ||
+      case when limp_c5811.CHILD_NUM_4 >=2 then
+      chr(10) ||
+      '2. ' || nvl(limp_c5811.child_char255_8,'N/A') end 
+      ||
+      case when limp_c5811.CHILD_NUM_4 >=3 then
+      chr(10) ||
+      '3. ' || nvl(limp_c5811.child_char255_9,'N/A') end 
+      LIMP_LOCAL_DISTRIBUTION_PARTY,
+      case when exists(select 1 from GOM_WF_TASK_INSTANCE ti_3959
+      where ti_3959.WF_TASK_PROCESSRECORDID = limp_m.master_id 
+      and ti_3959.PROCESS_RECORD_REVISION = limp_m.revision
+      and ti_3959.WF_TASK_INSTANCE_TASKID = 3959
+      and exists (select 1 from GOM_WF_TASK_INSTANCE 
+          where WF_TASK_INSTANCE_ID = (select max(WF_TASK_INSTANCE_ID) from GOM_WF_TASK_INSTANCE 
+                                      where WF_TASK_PROCESSRECORDID = ti_3959.WF_TASK_PROCESSRECORDID 
+                                      and PROCESS_RECORD_REVISION = ti_3959.PROCESS_RECORD_REVISION 
+                                      and WF_TASK_INSTANCE_ID < ti_3959.WF_TASK_INSTANCE_ID)
+          and WF_TASK_INSTANCE_TASKID = 4056)
+      ) then 'Y' else 'N' end as IMPLAN_APPROVED_YN,
+      (select to_char(max(WF_TASK_INSTANCE_CREATETIME),'DD-MON-YYYY') from GOM_WF_TASK_INSTANCE ti_3959
+      where ti_3959.WF_TASK_PROCESSRECORDID = limp_m.master_id 
+      and ti_3959.PROCESS_RECORD_REVISION = limp_m.revision
+      and ti_3959.WF_TASK_INSTANCE_TASKID = 3959
+      and exists (select 1 from GOM_WF_TASK_INSTANCE 
+                  where WF_TASK_INSTANCE_ID = (select max(WF_TASK_INSTANCE_ID) from GOM_WF_TASK_INSTANCE 
+                                      where WF_TASK_PROCESSRECORDID = ti_3959.WF_TASK_PROCESSRECORDID 
+                                      and PROCESS_RECORD_REVISION = ti_3959.PROCESS_RECORD_REVISION 
+                                      and WF_TASK_INSTANCE_ID < ti_3959.WF_TASK_INSTANCE_ID)
+                  and WF_TASK_INSTANCE_TASKID = 4056)
+      ) IMPLAN_APPROVED_DATE,
+      (select l.lv_charval1 from gom_lv l where limp_c5811.CHILD_NUM_3 = l.lv_numval1 and l.lv_refid = 102699) || decode(limp_c5811.CHILD_NUM_3,102701,': ' || limp_c5811.CHILD_CHAR255_1)  as LIMP_DURATION,
+      
+      CASE WHEN nvl(limp_c5812.child_num_10,0) = 1 and limp_c5812.CHILD_NUM_3 = 0
+      or nvl(limp_c5812.child_num_10,0) = 2 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0
+      or nvl(limp_c5812.child_num_10,0) = 3 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0 and limp_c5812.CHILD_NUM_9 = 0
+      or nvl(limp_c5812.child_num_10,0) = 4 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0 and limp_c5812.CHILD_NUM_9 = 0 and limp_c5812.CHILD_NUM_12 = 0
+      or nvl(limp_c5812.child_num_10,0) = 5 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0 and limp_c5812.CHILD_NUM_9 = 0 and limp_c5812.CHILD_NUM_12 = 0 and limp_c5812.CHILD_NUM_15 = 0 THEN 'Completed'
+      WHEN limp_c5811.CHILD_DATE_2 is NOT NULL AND limp_c5811.child_date_3 is NULL THEN 'Not yet started'
+      WHEN nvl(limp_c5811.child_num_6,2) = 2 THEN 'Not yet started' 
+      WHEN limp_c5811.child_num_6 < 2 AND limp_m.revision = 1 THEN 'Not yet started' 
+      ELSE 'Ongoing' END as LIMP_DISTRIBUTION_STATUS,
+      
+      TO_CHAR(limp_c5811.child_date_4,'DD-MON-YYYY') as LIMP_PLANNED_START_DATE,
+      TO_CHAR(limp_c5811.child_date_5,'DD-MON-YYYY') as LIMP_ACTUAL_START_DATE,
+      --(select l.lv_charval1 from gom_lv l where limp_c5811.CHILD_NUM_5 = l.lv_numval1 and l.lv_refid = 102690) as LIMP_DISTRIBUTION_METHOD,
+      CASE WHEN (nvl(limp_c5812.child_num_10,0) = 1 and limp_c5812.CHILD_NUM_3 = 0
+      or nvl(limp_c5812.child_num_10,0) = 2 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0
+      or nvl(limp_c5812.child_num_10,0) = 3 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0 and limp_c5812.CHILD_NUM_9 = 0
+      or nvl(limp_c5812.child_num_10,0) = 4 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0 and limp_c5812.CHILD_NUM_9 = 0 and limp_c5812.CHILD_NUM_12 = 0
+      or nvl(limp_c5812.child_num_10,0) = 5 and limp_c5812.CHILD_NUM_3 = 0 and limp_c5812.CHILD_NUM_6 = 0 and limp_c5812.CHILD_NUM_9 = 0 and limp_c5812.CHILD_NUM_12 = 0 and limp_c5812.CHILD_NUM_15 = 0)
+      and limp_m.MASTER_WORKFLOW_COMPLETE = 1 
+      THEN (select trunc(max(wf_task_instance_completedtime))
+            from GOM_WF_TASK_INSTANCE 
+            where WF_TASK_PROCESSRECORDID = limp_m.master_id 
+            and process_record_revision = limp_m.revision  
+            and wf_task_instance_wfcomplete = 1) END as LIMP_STOP_DATE
+      
+      from gom_process_master limp_m
+      ,gom_process_child limp_c5811 
+      ,gom_process_child limp_c5812 
+      ,(select 
+      armm_m.master_id,
+      armm_m.revision,
+      armm_m.master_title,
+      lr_limp_armm.linked_master_id
+      from
+      gom_process_master_linked_records lr_limp_armm
+      ,gom_process_master armm_m 
+      where
+      lr_limp_armm.master_id(+) = armm_m.master_id
+      and lr_limp_armm.revision(+) = armm_m.revision
+      and armm_m.current_revision = 1
+      and nvl(armm_m.master_deactivated, 0) = 0
+      and armm_m.master_wf_id = 182 --armm_wf_id
+      ) armm_m
+      ,(select 
+      lr_armrisk_m.linked_master_id,
+      risk_m.master_id,
+      risk_m.revision,
+      risk_m.master_title
+      from
+      gom_process_master_linked_records lr_armrisk_m
+      ,gom_process_master risk_m
+      where
+      lr_armrisk_m.master_id(+) = risk_m.master_id
+      and lr_armrisk_m.revision(+) = risk_m.revision
+      and risk_m.current_revision = 1
+      and nvl(risk_m.master_deactivated, 0) = 0
+      and risk_m.master_wf_id = 281 --risk_wf_id
+      ) risk_m
+      ,(select 
+      lr_risk_rmdoc.linked_master_id,
+      rmdoc_m.master_id,
+      rmdoc_m.revision,
+      rmdoc_m.master_title,
+      (select type from view_master_types where type_id = rmdoc_m.master_type and wf_id = rmdoc_m.master_wf_id) master_type
+      from
+      gom_process_master_linked_records lr_risk_rmdoc
+      ,gom_process_master rmdoc_m 
+      where
+      lr_risk_rmdoc.master_id(+) = rmdoc_m.master_id
+      and lr_risk_rmdoc.revision(+) = rmdoc_m.revision
+      and rmdoc_m.current_revision = 1
+      and nvl(rmdoc_m.master_deactivated, 0) = 0
+      and rmdoc_m.master_wf_id = 181 --rmdoc_wf_id
+      ) rmdoc_m
+      ,(select 
+      lr_risk_crmp.linked_master_id,
+      crmp_m.master_id,
+      crmp_m.revision,
+      crmp_m.master_title
+      from
+      gom_process_master_linked_records lr_risk_crmp
+      ,gom_process_master crmp_m 
+      where
+      lr_risk_crmp.master_id(+) = crmp_m.master_id
+      and lr_risk_crmp.revision(+) = crmp_m.revision
+      and crmp_m.current_revision = 1
+      and nvl(crmp_m.master_deactivated, 0) = 0
+      and crmp_m.master_wf_id = 221 --crmp_wf_id
+      ) crmp_m
+      ,(select 
+      lr_risk_fam.linked_master_id,
+      m_fam.master_id,
+      m_fam.revision,
+      m_fam.master_title
+      from
+      gom_process_master_linked_records lr_risk_fam
+      ,gom_process_master m_fam 
+      where
+      lr_risk_fam.master_id(+) = m_fam.master_id
+      and lr_risk_fam.revision(+) = m_fam.revision
+      and m_fam.current_revision = 1
+      and nvl(m_fam.master_deactivated, 0) = 0
+      and m_fam.master_wf_id = 841--am_wf_id
+      ) fam_m
+      ,gom_process_child armm_c
+      ,gom_process_child rmdoc_c
+      ,gom_process_child crmp_c
+      where limp_m.master_wf_id = 2528 --limp_wf_id
+      and nvl(limp_m.master_deactivated,0)=0
+      and limp_m.current_revision = 1
+      and limp_m.master_id = limp_c5811.child_id (+)
+      and limp_m.revision = limp_c5811.child_revision (+)
+      and limp_c5811.page_id (+) = 5811
+      and limp_m.master_id = limp_c5812.child_id (+)
+      and limp_m.revision = limp_c5812.child_revision (+)
+      and limp_c5812.page_id (+) = 5812
+      and limp_m.master_id = armm_m.linked_master_id(+)
+      and armm_m.master_id = risk_m.linked_master_id(+)
+      and risk_m.master_id = rmdoc_m.linked_master_id(+)
+      and risk_m.master_id = crmp_m.linked_master_id(+) 
+      and risk_m.master_id = fam_m.linked_master_id(+) 
+      and armm_m.master_id = armm_c.child_id(+)
+      and armm_m.revision = armm_c.child_revision(+)
+      and armm_c.page_id(+) = 5810
+      and rmdoc_m.master_id = rmdoc_c.child_id(+)
+      and rmdoc_m.revision = rmdoc_c.child_revision(+)
+      and rmdoc_c.page_id(+) = 5816
+      and crmp_m.master_id = crmp_c.child_id(+)
+      and crmp_m.revision = crmp_c.child_revision(+)
+      and crmp_c.page_id(+) = 5814
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: custreport
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5827_REPORT
+    value: 1
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 289798431269734549
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 289832115203881752
+      identification: 
+        name: Primary Report
+        alias: 681468
+
+    columns: 
+    - # ====== Column: ARMM_MASTER_ID ==============================
+      id: 79141677431828150
+      identification: 
+        column-name: ARMM_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Armm Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ARMM_MASTER_TITLE ===========================
+      id: 79142010027828151
+      identification: 
+        column-name: ARMM_MASTER_TITLE
+        type: Link
+
+      heading: 
+        heading: aRMM Master Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#ARMM_MASTER_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#ARMM_MASTER_ID#'
+
+        link-text: '#ARMM_MASTER_TITLE#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RISK_MASTER_ID ==============================
+      id: 79142476852828151
+      identification: 
+        column-name: RISK_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Risk Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 290
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RISK_MASTER_TITLE ===========================
+      id: 79142856636828152
+      identification: 
+        column-name: RISK_MASTER_TITLE
+        type: Link
+
+      heading: 
+        heading: Risk Master Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#RISK_MASTER_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#RISK_MASTER_ID#'
+
+        link-text: '#RISK_MASTER_TITLE#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT_FAMILY ==============================
+      id: 79143270975828152
+      identification: 
+        column-name: PRODUCT_FAMILY
+        type: Plain Text
+
+      heading: 
+        heading: Product Family
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PROD_RESTRICTION ============================
+      id: 79143659498828153
+      identification: 
+        column-name: PROD_RESTRICTION
+        type: Plain Text
+
+      heading: 
+        heading: Prod Restriction
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCTS ====================================
+      id: 79144010020828153
+      identification: 
+        column-name: PRODUCTS
+        type: Plain Text
+
+      heading: 
+        heading: Products selected
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: FORMULATION =================================
+      id: 79144452032828154
+      identification: 
+        column-name: FORMULATION
+        type: Plain Text
+
+      heading: 
+        heading: Formulation
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: GENERIC_NAME ================================
+      id: 79144807732828154
+      identification: 
+        column-name: GENERIC_NAME
+        type: Plain Text
+
+      heading: 
+        heading: Generic Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MAH =========================================
+      id: 79145225858828155
+      identification: 
+        column-name: MAH
+        type: Plain Text
+
+      heading: 
+        heading: MAH
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRMP_MASTER_ID ==============================
+      id: 79145663525828155
+      identification: 
+        column-name: CRMP_MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Crmp Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CRMP_MASTER_TITLE ===========================
+      id: 79146024719828155
+      identification: 
+        column-name: CRMP_MASTER_TITLE
+        type: Link
+
+      heading: 
+        heading: CRMP Master Title
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#CRMP_MASTER_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#CRMP_MASTER_ID#'
+
+        link-text: '#CRMP_MASTER_TITLE#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_STOP_DATE ==============================
+      id: 79146425730828156
+      identification: 
+        column-name: LIMP_STOP_DATE
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Stop Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_ID ======================================
+      id: 79146901895828156
+      identification: 
+        column-name: RMD_ID
+        type: Plain Text
+
+      heading: 
+        heading: Rmd Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 400
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_REVISION ===============================
+      id: 79147267810828156
+      identification: 
+        column-name: LIMP_REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Limp Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_NAME ====================================
+      id: 79147662871828157
+      identification: 
+        column-name: RMD_NAME
+        type: Link
+
+      heading: 
+        heading: RMD Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#RMD_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#RMD_ID#'
+
+        link-text: '#RMD_NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMD_TYPE ====================================
+      id: 79148017536828157
+      identification: 
+        column-name: RMD_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: RMD Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMP_SUBMISSION_DATE =========================
+      id: 79148439354828158
+      identification: 
+        column-name: RMP_SUBMISSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: RMP Submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RMP_APPROVAL_DATE ===========================
+      id: 79148804909828158
+      identification: 
+        column-name: RMP_APPROVAL_DATE
+        type: Plain Text
+
+      heading: 
+        heading: RMP Approval Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ARMM_YN =====================================
+      id: 79149277112828158
+      identification: 
+        column-name: ARMM_YN
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Y/N
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: EVAL_EFFECT_RMP =============================
+      id: 79149629911828159
+      identification: 
+        column-name: EVAL_EFFECT_RMP
+        type: Plain Text
+
+      heading: 
+        heading: Evaluation of effectiveness defined in RMP Y/N
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CORE_RMP_YN =================================
+      id: 79150084853828159
+      identification: 
+        column-name: CORE_RMP_YN
+        type: Plain Text
+
+      heading: 
+        heading: Core RMP Y/N
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ARMM_GLOBAL_YN ==============================
+      id: 79150488996828160
+      identification: 
+        column-name: ARMM_GLOBAL_YN
+        type: Plain Text
+
+      heading: 
+        heading: aRMM = core aRMM Y/N
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: IMPLAN_APPROVED_YN ==========================
+      id: 79150822867828160
+      identification: 
+        column-name: IMPLAN_APPROVED_YN
+        type: Plain Text
+
+      heading: 
+        heading: IMPLAN approved Y/N
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: IMPLAN_APPROVED_DATE ========================
+      id: 79151297300828161
+      identification: 
+        column-name: IMPLAN_APPROVED_DATE
+        type: Plain Text
+
+      heading: 
+        heading: IMPLAN Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_NAME ===================================
+      id: 79151611331828161
+      identification: 
+        column-name: LIMP_NAME
+        type: Link
+
+      heading: 
+        heading: aRMM (LIMP) Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.:RP,119:P119_MASTER_ID:#LIMP_ID#'
+          page: 119 # View/edit record
+          clear-cache: RP,119
+          values: 
+            p119_master_id: '#LIMP_ID#'
+
+        link-text: '#LIMP_NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TYPE ===================================
+      id: 79152070776828162
+      identification: 
+        column-name: LIMP_TYPE
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TERRITORY ==============================
+      id: 79152475491828162
+      identification: 
+        column-name: LIMP_TERRITORY
+        type: Plain Text
+
+      heading: 
+        heading: Country
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_REGION =================================
+      id: 79152888419828162
+      identification: 
+        column-name: LIMP_REGION
+        type: Plain Text
+
+      heading: 
+        heading: Region
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_TARGET_GROUP ===========================
+      id: 79153286107828163
+      identification: 
+        column-name: LIMP_TARGET_GROUP
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Target Group
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_ID =====================================
+      id: 79153626951828163
+      identification: 
+        column-name: LIMP_ID
+        type: Plain Text
+
+      heading: 
+        heading: arMM (Limp) ID
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_VERSION ================================
+      id: 79154004516828163
+      identification: 
+        column-name: LIMP_VERSION
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Version No.
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_SUBMISSION_DATE ========================
+      id: 79154424910828164
+      identification: 
+        column-name: LIMP_SUBMISSION_DATE
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Submission Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_APPROVAL_DATE ==========================
+      id: 79154879131828164
+      identification: 
+        column-name: LIMP_APPROVAL_DATE
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Approval Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_DURATION ===============================
+      id: 79155255309828165
+      identification: 
+        column-name: LIMP_DURATION
+        type: Plain Text
+
+      heading: 
+        heading: Planned duration of distribution
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_DISTRIBUTION_STATUS ====================
+      id: 79155631150828165
+      identification: 
+        column-name: LIMP_DISTRIBUTION_STATUS
+        type: Plain Text
+
+      heading: 
+        heading: aRMM Distribution Status
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_PLANNED_START_DATE =====================
+      id: 79156079953828166
+      identification: 
+        column-name: LIMP_PLANNED_START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Planned aRMM Start Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_LOCAL_DISTRIBUTION_PARTY ===============
+      id: 79156405562828166
+      identification: 
+        column-name: LIMP_LOCAL_DISTRIBUTION_PARTY
+        type: Plain Text
+
+      heading: 
+        heading: Local Distribution Party
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:180px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#LIMP_LOCAL_DISTRIBUTION_PARTY#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DISTR_CHANNEL_METHOD ========================
+      id: 79156880247828166
+      identification: 
+        column-name: DISTR_CHANNEL_METHOD
+        type: Plain Text
+
+      heading: 
+        heading: aRMM distribution channel/method
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      column-formatting: 
+        html-expression: |
+          <div style="width:240px">
+          
+          <pre style="font-family:Arial; font-size:12px; white-space:pre-wrap">#DISTR_CHANNEL_METHOD#</pre>
+          
+          </div>
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LIMP_ACTUAL_START_DATE ======================
+      id: 79157278200828167
+      identification: 
+        column-name: LIMP_ACTUAL_START_DATE
+        type: Plain Text
+
+      heading: 
+        heading: Actual aRMM Start Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 11
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: aRMM information
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Main ========================================
+  id: 289798770901734552
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5827_REPORT =============================
+  id: 79159032803828169
+  identification: 
+    name: P5827_REPORT
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: Main # 289798770901734552
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5827_REPORT_TITLE =======================
+  id: 79159410392828169
+  identification: 
+    name: P5827_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 20
+    region: Main # 289798770901734552
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Download ====================================
+  id: 79158665983828169
+  identification: 
+    button-name: Download
+    label: Download Reports
+
+  layout: 
+    sequence: 10
+    region: Main # 289798770901734552
+    slot: TOP
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    horizontal-alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5825:&SESSION.::&DEBUG.::P5825_PAGE:5827'
+      page: 5825 # Download Report
+      values: 
+        p5825_page: 5827
+
+    warn-on-unsaved-changes: Do Not Check
+

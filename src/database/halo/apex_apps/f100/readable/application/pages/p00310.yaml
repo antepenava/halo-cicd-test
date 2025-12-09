@@ -1,0 +1,3678 @@
+---
+# ====== Page: Product Term Collection Content Report ========
+id: 310
+identification: 
+  name: Product Term Collection Content Report
+  alias: PRODUCT-TERM-COLLECTION-CONENT-REPORT
+  title: Product Term Collection Content Report
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  width: 2400
+  height: 1600
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+javascript: 
+  execute-when-page-loads: |
+    var button = parent.$('.ui-dialog-titlebar-close');
+    button.hide();
+
+css: 
+  inline: '#records.t-Region-body {   overflow-x: auto !important;   white-space: nowrap; }'
+
+html-header: 
+  page-html-body-attribute: |
+    #records .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Report Details ==============================
+  id: 249914871214771766
+  identification: 
+    name: Report Details
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filters =====================================
+  id: 249915157167771769
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Product Term Collections Report =============
+  id: 250885752106911058
+  identification: 
+    name: Product Term Collections Report
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+          nvl((
+              SELECT
+                  lk.lv_charval1
+              FROM
+                  gom_lv lk
+              WHERE
+                      lk.lv_refid = 116931
+                  AND lk.lv_numval1 = gpc.child_num_9
+                  AND ROWNUM = 1
+          ), 'Not Entered')        AS "TYPE",
+          gpc.child_char255_1      AS "NAME",
+          gpc.child_char255_2      AS "CONCATENATED NAME",
+          nvl((
+              SELECT
+                  lk.lv_charval1
+              FROM
+                  gom_lv lk
+              WHERE
+                      lk.lv_refid = 115434
+                  AND lk.lv_numval1 = gpc.child_num_20
+                  AND ROWNUM = 1
+          ), 'N/A')                AS "Category",
+      --    gpc.child_num_10
+      --    (Select LV_CHARVAL1 from gom_LV where LV_REFID = 102845 and lv_numval1 = gpc.child_num_10)  
+          f.who_drug_code AS "PRODUCT CODE",
+                   
+          (Select LV_CHARVAL1 from gom_LV where LV_REFID = 102841 and lv_numval1 = gpc.child_num_8) AS "STANDARD LABEL",
+      --    gpc.child_char255_3     
+      (select listagg(user_fullname, ', ') from gom_users where to_char(user_id) in
+          (
+              SELECT     regexp_substr(gpc.child_char255_3, '[^:]+', 1, level)
+              FROM       dual
+              CONNECT BY regexp_substr(gpc.child_char255_3, '[^:]+', 1, level) IS NOT NULL
+          )
+      )    AS "DESIGNEE",
+          gpc.child_num_3          AS "HIERACHICAL LEVEL",
+      --    gpc.child_num_11         
+          (Select LV_CHARVAL1 from gom_LV where LV_REFID = 102874 and lv_numval1 = gpc.child_num_11)     AS "SCOPE ALLOWED",
+          decode(gpc.child_num_17,1,'Yes',0,'No','Unknown')  AS "Protocol Prohibited Medication",
+      --    gpc.child_char255_17     AS atc_name,
+      nvl(
+              CASE f.orig_level
+                  WHEN 'ATC' THEN
+                      (
+                          SELECT
+                              a.atc_text
+                          FROM
+                              whodd_c_atc a
+                          WHERE
+                                  a.atc_code = f.orig_code
+                              AND a.language_code = nvl(gpm.local_language_code, 'EN')
+                              AND ROWNUM = 1
+                      )
+                  WHEN 'COL' THEN
+                      (
+                          SELECT
+                              gpm2.master_title
+                          FROM
+                              gom_process_master gpm2
+                          WHERE
+                                  to_char(gpm2.master_id) = f.orig_code
+                              AND gpm2.current_revision = 1
+                      )
+                  WHEN 'DRG' THEN
+                      (
+                          SELECT
+                              p.drug_name
+                          FROM
+                              whodd_c_med_prod p
+                          WHERE
+                                  p.drug_code_l3 = f.orig_code
+                              AND p.language_code = nvl(gpm.local_language_code, 'EN')
+                              AND ROWNUM = 1
+                      )
+                  ELSE
+                      f.orig_code
+              END,
+              'N/A') as "ATC Name",
+          gpc.child_char4000_1     AS "DESCRIPTION",
+          gpc.child_char4000_4     AS "SOURCE",
+          gpc.child_char4000_3     AS "NOTES",
+          gpm.master_id            AS "Record ID",
+          gpm.revision             AS "Revision no.",
+          (
+              SELECT 
+      --      TO_DATE (TRUNC (
+                  MAX(wf_task_instance_completedtime)
+      --      ), 'DD-MON-YYYY')
+              FROM
+                  gom_wf_task_instance
+              WHERE
+                      wf_task_instance_wfcomplete = 1
+                  AND wf_task_processrecordid = gpm.master_id
+          )                        AS "LAST ACTIVATION DATE",
+          decode(gpc.child_num_18, 1, 'Yes', 0, 'No',
+                 'Unknown')        AS "Contains Free Floating Product References",
+          gpc.child_char255_12     AS "WHO Drug Version",
+          gpc.child_char255_10     AS "Language",
+          gpc.child_date_3         AS "Request Date",
+          gpc.child_char255_11     AS "Requested by",
+      --    gpc.child_num_1  
+          (Select LV_CHARVAL1 from gom_LV where LV_REFID = 103112 and lv_numval1 = gpc.child_num_1)   AS "Request Assessment Outcome",
+          gpc.child_char4000_2     AS "Request notes",
+          gpm.master_title         AS "master title",
+          gpm.master_description   AS "master description",
+          gpm.local_language_code  AS "local language code",
+           -- Type of this Collection
+                      -- Get from GPC2 instead
+          gpm.source_system_ref    AS "source system ref",     -- Source reference for THIS collection
+          -- mp.drug_name             AS "preferred name",
+          f.who_drug_code          AS "preferred name code",   -- Drug code not ATC_CODE
+          nvl(f.orig_level, 'N/A') AS "source level",          -- Whether the term was sourced from an ATC / Collection or Single Drug
+          nvl(f.orig_code, 'N/A')  AS "source code",           -- The code of the source of this record (e.g. ATC Code or Collection MASTER_ID) 
+          nvl(
+              CASE f.orig_level
+                  WHEN 'ATC' THEN
+                      (
+                          SELECT
+                              a.atc_text
+                          FROM
+                              whodd_c_atc a
+                          WHERE
+                                  a.atc_code = f.orig_code
+                              AND a.language_code = nvl(gpm.local_language_code, 'EN')
+                              AND ROWNUM = 1
+                      )
+                  WHEN 'COL' THEN
+                      (
+                          SELECT
+                              gpm2.master_title
+                          FROM
+                              gom_process_master gpm2
+                          WHERE
+                                  to_char(gpm2.master_id) = f.orig_code
+                              AND gpm2.current_revision = 1
+                      )
+                  WHEN 'DRG' THEN
+                      (
+                          SELECT
+                              p.drug_name
+                          FROM
+                              whodd_c_med_prod p
+                          WHERE
+                                  p.drug_code_l3 = f.orig_code
+                              AND p.language_code = nvl(gpm.local_language_code, 'EN')
+                              AND ROWNUM = 1
+                      )
+                  ELSE
+                      f.orig_code
+              END,
+              'N/A')               AS "source term",           -- The Name of the source ATC Code or Collection the term was sourced from
+          nvl(
+              CASE f.orig_level
+                  WHEN 'COL' THEN
+                      (
+                          SELECT
+                              lk.lv_charval1 AS col_type
+                          FROM
+                                   gom_process_master gpm2
+                              JOIN gom_process_child gpc2 ON gpm2.master_id = gpc2.child_id
+                                                             AND gpm2.revision = gpc2.child_revision
+                              JOIN gom_lv            lk ON lk.lv_refid = 116931
+                                                AND lk.lv_numval1 = gpc2.child_num_9
+                          WHERE
+                                  to_char(gpm2.master_id) = f.orig_code
+                              AND gpm2.current_revision = 1
+                              AND ROWNUM = 1
+                      )
+                  ELSE
+                      'N/A'
+              END,
+              '')                  AS "source col type",       -- The Type of the Collection the term was sourced from
+          nvl(
+              CASE f.orig_level
+                  WHEN 'COL' THEN
+                      (
+                          SELECT
+                              lk.lv_charval1 AS col_type
+                          FROM
+                                   gom_process_master gpm2
+                              JOIN gom_process_child gpc2 ON gpm2.master_id = gpc2.child_id
+                                                             AND gpm2.revision = gpc2.child_revision
+                              JOIN gom_lv            lk ON lk.lv_refid = 115434
+                                                AND lk.lv_numval1 = gpc2.child_num_9
+                          WHERE
+                                  to_char(gpm2.master_id) = f.orig_code
+                              AND gpm2.current_revision = 1
+                              AND ROWNUM = 1
+                      )
+                  ELSE
+                      'N/A'
+              END,
+              '')                  AS "source col category",       -- The Type of the Collection the term was sourced from
+          nvl(
+              CASE f.orig_level
+                  WHEN 'COL' THEN
+                      (
+                          SELECT
+                              gpm2.source_system_ref
+                          FROM
+                              gom_process_master gpm2
+                          WHERE
+                                  to_char(gpm2.master_id) = f.orig_code
+                              AND gpm2.current_revision = 1
+                              AND ROWNUM = 1
+                      )
+                  ELSE
+                      'N/A'
+              END,
+              '')                  AS "source col reference",       -- The Type of the Collection the term was sourced from
+              (Select LV_CHARVAL1 from gom_LV where LV_REFID = 102877 and lv_numval1 = gpc.child_num_12)                                    AS "ALGORITHMIC",
+              gpc.child_char255_15                                                                                                          AS "ALGORITHM DESCRIPTION",
+              systimestamp AS "Timestamp"
+         -- SQL to locate the date the query was last activated
+      --   (
+      --      SELECT TO_DATE (TRUNC (MAX (WF_TASK_INSTANCE_COMPLETEDTIME)), 'DD-MON-YYYY')
+      --      FROM   GOM_WF_TASK_INSTANCE
+      --      WHERE  WF_TASK_INSTANCE_WFCOMPLETE = 1
+      --      AND    WF_TASK_PROCESSRECORDID = GPM.MASTER_ID
+      --   ) AS LAST_QUERY_ACTIVATION_DATE
+      FROM
+               gom_process_master gpm
+          JOIN gom_process_child         gpc ON gpm.master_id = gpc.child_id
+                                        AND gpm.revision = gpc.child_revision
+                                        AND gpc.page_id = 299
+          JOIN gom_collection_x_prd_flat f ON gpm.master_id = f.master_id
+                                              AND gpm.revision = f.revision
+          -- JOIN whodd_c_full              mp ON f.who_drug_code = mp.drug_code_l3
+          --                         AND mp.language_code = 'EN'
+      WHERE
+          ( gpm.master_wf_id IN ( 3716 ) )                                                                                                                  -- Include MQs in both active and retired WFs
+          AND gpm.master_deactivated = 0
+          AND gpm.master_approved_revision = 1
+      --    AND nvl(gpm.local_language_code, 'EN') = :p310_lang_code
+      -- APEX page filters:
+      -- P310_QUERY_TYPE
+          AND (gpc.child_num_9
+                   IN (
+              SELECT
+                  regexp_substr(:P310_QUERY_TYPE, '[^:]+', 1, level)
+              FROM
+                  dual
+              CONNECT BY
+                  regexp_substr(:P310_QUERY_TYPE, '[^:]+', 1, level) IS NOT NULL
+          )
+                OR :P310_QUERY_TYPE IS NULL )
+                      
+      -- P310_STANDARD_LABEL_NUM_3                
+      --    AND ( gpc.child_num_8 = :p310_standard_label_num_3_Category
+      --          OR :p310_standard_label_num_3_category IS NULL )
+      --AND (gpc.child_num_8
+      --             IN (
+      --        SELECT
+      --            regexp_substr(:p310_STANDARD_LABEL_NMQ, '[^:]+', 1, level)
+      --        FROM
+      --            dual
+      --        CONNECT BY
+      --            regexp_substr(:p310_STANDARD_LABEL_NMQ, '[^:]+', 1, level) IS NOT NULL
+      --    )
+      --          OR :p310_STANDARD_LABEL_NMQ IS NULL )
+      ----
+      --AND (gpc.child_num_20
+      --             IN (
+      --        SELECT
+      --            regexp_substr(:p310_standard_label_num_3_category, '[^:]+', 1, level)
+      --        FROM
+      --            dual
+      --        CONNECT BY
+      --            regexp_substr(:p310_standard_label_num_3_category, '[^:]+', 1, level) IS NOT NULL
+      --    )
+      --          OR :p310_standard_label_num_3_category IS NULL )
+      AND 
+             ( (gpc.child_num_8 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P310_STANDARD_LABEL_NMQ, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P310_STANDARD_LABEL_NMQ, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P310_STANDARD_LABEL_NMQ IS NULL AND gpc.child_num_9 = 117583)
+                      OR
+                      (gpc.child_num_20 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P310_STANDARD_LABEL_NUM_3_CATEGORY, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P310_STANDARD_LABEL_NUM_3_CATEGORY, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P310_STANDARD_LABEL_NUM_3_CATEGORY IS NULL and gpc.child_num_9 <> 117583))
+      --P310_PRODUCT_CODE_NUM_4 
+      --    AND ( gpc.child_num_10 = :p310_product_code_num_4
+      --          OR :p310_product_code_num_4 IS NULL )
+      AND (gpc.child_num_10
+                   IN (
+              SELECT
+                  regexp_substr(:p310_product_code_num_4, '[^:]+', 1, level)
+              FROM
+                  dual
+              CONNECT BY
+                  regexp_substr(:p310_product_code_num_4, '[^:]+', 1, level) IS NOT NULL
+          )
+                OR :p310_product_code_num_4 IS NULL )
+      --P310_TERM_COLLECTION_NAME_NUM_5
+      --    AND ( gpm.master_id = :p310_term_collection_name_num_5
+      --          OR :p310_term_collection_name_num_5 IS NULL )
+      AND (gpm.master_id
+                   IN (
+              SELECT
+                  regexp_substr(:p310_term_collection_name_num_5, '[^:]+', 1, level)
+              FROM
+                  dual
+              CONNECT BY
+                  regexp_substr(:p310_term_collection_name_num_5, '[^:]+', 1, level) IS NOT NULL
+          )
+                OR :p310_term_collection_name_num_5 IS NULL )
+      --P310_RETIRED_YN
+          AND ( gpm.master_wf_id = :p310_retired_yn
+                OR :p310_retired_yn IS NULL )
+      
+      --P310_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+          AND (
+              SELECT
+                  CASE
+                      WHEN :p310_last_activation_date_from_child_date_1 IS NULL THEN
+                          1
+                      WHEN (
+                          SELECT
+                              MAX(wf_task_instance_completedtime)
+                          FROM
+                              gom_wf_task_instance
+                          WHERE
+                                  wf_task_instance_wfcomplete = 1
+                              AND wf_task_processrecordid = gpm.master_id
+                      ) >= TO_TIMESTAMP(:p310_last_activation_date_from_child_date_1) THEN
+                          1
+                      ELSE
+                          0
+                  END tmp
+              FROM
+                  dual
+          ) = 1
+      --P310_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+          AND (
+              SELECT
+                  CASE
+                      WHEN :p310_last_activation_date_to_child_date_2 IS NULL THEN
+                          1
+                      WHEN (
+                          SELECT
+                              MAX(wf_task_instance_completedtime)
+                          FROM
+                              gom_wf_task_instance
+                          WHERE
+                                  wf_task_instance_wfcomplete = 1
+                              AND wf_task_processrecordid = gpm.master_id
+                      ) < TO_TIMESTAMP(to_date(:p310_last_activation_date_to_child_date_2)+1) THEN
+                          1
+                      ELSE
+                          0
+                  END tmp
+              FROM
+                  dual
+          ) = 1
+          and :P310_SHOW_DATA = 1
+    page-items-to-submit: 
+    - P310_QUERY_TYPE
+    - P310_STANDARD_LABEL_NUM_3_CATEGORY
+    - P310_PRODUCT_CODE_NUM_4
+    - P310_TERM_COLLECTION_NAME_NUM_5
+    - P310_RETIRED_YN
+    - P310_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+    - P310_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+    - P310_LANG_CODE
+    - P310_SHOW_DATA
+    - P310_STANDARD_LABEL_NMQ
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    static-id: records
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 47420917681185410
+    link: 
+      link-column: Exclude Link Column
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Top - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: false
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &P310_DATE.'
+
+    heading: 
+      fixed-to: Page
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 47527014129239572
+      identification: 
+        name: Primary Report
+        alias: 460942
+
+    columns: 
+    - # ====== Column: TYPE ========================================
+      id: 47421083232185411
+      identification: 
+        column-name: TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Type
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NAME ========================================
+      id: 47421197189185412
+      identification: 
+        column-name: NAME
+        type: Link
+
+      heading: 
+        heading: Name
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:#Record ID#,#Revision no.#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#Record ID#'
+            p119_revision: '#Revision no.#'
+
+        link-text: '#NAME#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CONCATENATED NAME ===========================
+      id: 47421266200185413
+      identification: 
+        column-name: CONCATENATED NAME
+        type: Plain Text
+
+      heading: 
+        heading: Concatenated Name
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Category ====================================
+      id: 47421393695185414
+      identification: 
+        column-name: Category
+        type: Plain Text
+
+      heading: 
+        heading: Category
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PRODUCT CODE ================================
+      id: 47421473239185415
+      identification: 
+        column-name: PRODUCT CODE
+        type: Plain Text
+
+      heading: 
+        heading: Product Code
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: STANDARD LABEL ==============================
+      id: 47421558750185416
+      identification: 
+        column-name: STANDARD LABEL
+        type: Plain Text
+
+      heading: 
+        heading: Standard Label
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DESIGNEE ====================================
+      id: 47421655098185417
+      identification: 
+        column-name: DESIGNEE
+        type: Plain Text
+
+      heading: 
+        heading: Designee
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: HIERACHICAL LEVEL ===========================
+      id: 47421706194185418
+      identification: 
+        column-name: HIERACHICAL LEVEL
+        type: Plain Text
+
+      heading: 
+        heading: Hierachical Level
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SCOPE ALLOWED ===============================
+      id: 47421827047185419
+      identification: 
+        column-name: SCOPE ALLOWED
+        type: Plain Text
+
+      heading: 
+        heading: Scope Allowed
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Protocol Prohibited Medication ==============
+      id: 47421954821185420
+      identification: 
+        column-name: Protocol Prohibited Medication
+        type: Plain Text
+
+      heading: 
+        heading: Protocol Prohibited Medication
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ATC Name ====================================
+      id: 47422058171185421
+      identification: 
+        column-name: ATC Name
+        type: Plain Text
+
+      heading: 
+        heading: Atc Name
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: DESCRIPTION =================================
+      id: 47422130577185422
+      identification: 
+        column-name: DESCRIPTION
+        type: Plain Text
+
+      heading: 
+        heading: Description
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 120
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SOURCE ======================================
+      id: 47422267348185423
+      identification: 
+        column-name: SOURCE
+        type: Plain Text
+
+      heading: 
+        heading: Source
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 130
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: NOTES =======================================
+      id: 47422320563185424
+      identification: 
+        column-name: NOTES
+        type: Plain Text
+
+      heading: 
+        heading: Notes
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record ID ===================================
+      id: 47422420861185425
+      identification: 
+        column-name: Record ID
+        type: Link
+
+      heading: 
+        heading: Record Id
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      link: 
+        target: 
+          url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:#Record ID#,#Revision no.#'
+          page: 119 # View/edit record
+          values: 
+            p119_master_id: '#Record ID#'
+            p119_revision: '#Revision no.#'
+
+        link-text: '#Record ID#'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Revision no. ================================
+      id: 47422543129185426
+      identification: 
+        column-name: Revision no.
+        type: Plain Text
+
+      heading: 
+        heading: Revision No.
+        alignment: end
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: LAST ACTIVATION DATE ========================
+      id: 47422675698185427
+      identification: 
+        column-name: LAST ACTIVATION DATE
+        type: Plain Text
+
+      heading: 
+        heading: Last Activation Date
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 170
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Contains Free Floating Product References ===
+      id: 47422727440185428
+      identification: 
+        column-name: Contains Free Floating Product References
+        type: Plain Text
+
+      heading: 
+        heading: Contains Free Floating Product References
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 180
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: WHO Drug Version ============================
+      id: 47422813427185429
+      identification: 
+        column-name: WHO Drug Version
+        type: Plain Text
+
+      heading: 
+        heading: Who Drug Version
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 190
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Language ====================================
+      id: 47422967471185430
+      identification: 
+        column-name: Language
+        type: Plain Text
+
+      heading: 
+        heading: Language
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Request Date ================================
+      id: 47423007168185431
+      identification: 
+        column-name: Request Date
+        type: Plain Text
+
+      heading: 
+        heading: Request Date
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Requested by ================================
+      id: 47423138636185432
+      identification: 
+        column-name: Requested by
+        type: Plain Text
+
+      heading: 
+        heading: Requested By
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Request Assessment Outcome ==================
+      id: 47423234404185433
+      identification: 
+        column-name: Request Assessment Outcome
+        type: Plain Text
+
+      heading: 
+        heading: Request Assessment Outcome
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Request notes ===============================
+      id: 47423375903185434
+      identification: 
+        column-name: Request notes
+        type: Plain Text
+
+      heading: 
+        heading: Request Notes
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 240
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: master title ================================
+      id: 47423488231185435
+      identification: 
+        column-name: master title
+        type: Plain Text
+
+      heading: 
+        heading: Master Title
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 250
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: master description ==========================
+      id: 47423509655185436
+      identification: 
+        column-name: master description
+        type: Plain Text
+
+      heading: 
+        heading: Master Description
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 260
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: local language code =========================
+      id: 47423689410185437
+      identification: 
+        column-name: local language code
+        type: Plain Text
+
+      heading: 
+        heading: Local Language Code
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 270
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source system ref ===========================
+      id: 47477663628211888
+      identification: 
+        column-name: source system ref
+        type: Plain Text
+
+      heading: 
+        heading: Source System Ref
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 280
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: preferred name code =========================
+      id: 47477880393211890
+      identification: 
+        column-name: preferred name code
+        type: Plain Text
+
+      heading: 
+        heading: Preferred Name Code
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 300
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source level ================================
+      id: 47477950173211891
+      identification: 
+        column-name: source level
+        type: Plain Text
+
+      heading: 
+        heading: Source Level
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 310
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source code =================================
+      id: 47478042661211892
+      identification: 
+        column-name: source code
+        type: Plain Text
+
+      heading: 
+        heading: Source Code
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 320
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source term =================================
+      id: 47478202115211893
+      identification: 
+        column-name: source term
+        type: Plain Text
+
+      heading: 
+        heading: Source Term
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 330
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source col type =============================
+      id: 47478268951211894
+      identification: 
+        column-name: source col type
+        type: Plain Text
+
+      heading: 
+        heading: Source Col Type
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 340
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source col category =========================
+      id: 47478352381211895
+      identification: 
+        column-name: source col category
+        type: Plain Text
+
+      heading: 
+        heading: Source Col Category
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 350
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: source col reference ========================
+      id: 47478448050211896
+      identification: 
+        column-name: source col reference
+        type: Plain Text
+
+      heading: 
+        heading: Source Col Reference
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 360
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ALGORITHMIC =================================
+      id: 47478504308211897
+      identification: 
+        column-name: ALGORITHMIC
+        type: Plain Text
+
+      heading: 
+        heading: Algorithmic
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 370
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ALGORITHM DESCRIPTION =======================
+      id: 47478631225211898
+      identification: 
+        column-name: ALGORITHM DESCRIPTION
+        type: Plain Text
+
+      heading: 
+        heading: Algorithm Description
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 380
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Timestamp ===================================
+      id: 47480243265211914
+      identification: 
+        column-name: Timestamp
+        type: Plain Text
+
+      heading: 
+        heading: Timestamp
+        alignment: start
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 390
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 10
+        height: 8.5
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+        page-header-text: Product Term Collection Content Report
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Bold
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#EEEEEE'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#FFFFFF'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: &P310_PAGE_TITLE. ===========================
+  id: 349714174722642273
+  identification: 
+    name: '&P310_PAGE_TITLE.'
+    type: Static Content
+
+  layout: 
+    sequence: 60
+    parent-region: No Parent
+    slot: REGION_POSITION_01
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Title Bar
+    template-options: 
+    - '#DEFAULT#'
+    - t-BreadcrumbRegion--useRegionTitle
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Never
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P310_WORKFLOW ============================
+  id: 27189803699390527
+  identification: 
+    name: P310_WORKFLOW
+    type: Popup LOV
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 150
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 2
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |2
+       select 
+          GOM_WF.WF_ID
+       from GOM_USERGROUPS GOM_USERGROUPS,
+          GOM_WF GOM_WF 
+       where GOM_WF.WF_OWNER_ID=GOM_USERGROUPS.USERGROUP_ID(+)
+       AND GOM_WF.WF_RECORDPREFIX  like 'DG%'
+       -- SELECT wf_name as a, wf_id as b FROM GOM_WF 
+      -- WHERE wf_id = 3716
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_LANG_CODE ===========================
+  id: 33923840452826231
+  identification: 
+    name: P310_LANG_CODE
+    type: Select2
+
+  label: 
+    label: Language
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+    lazy-loading: ' '
+
+  layout: 
+    sequence: 90
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT LK.LV_CHARVAL2 AS A, LK.LV_CHARVAL1 AS B
+      FROM   GOM_LV LK
+      WHERE  LK.LV_REFID = 521
+      AND    LK.LV_CHARVAL1 IS NOT NULL
+      AND    LK.LV_LANGUAGE_CODE = 'EN'
+      AND    LK.NULLIFIED_DATE IS NULL
+      AND EXISTS
+      (
+         SELECT 1
+         FROM   GOM_PROCESS_MASTER GPM
+         WHERE  GPM.MASTER_WF_ID IN (3667, 3716)
+         AND    GPM.MASTER_DEACTIVATED = 0
+         AND    GPM.LOCAL_LANGUAGE_CODE = LK.LV_CHARVAL1
+      )
+      ORDER BY LK.LV_CHARVAL1;
+    display-extra-values: false
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Always, replacing any existing value in session state
+
+  default: 
+    type: Static
+    static-value: EN
+
+  session-state: 
+    storage: Per User (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_SHOW_DATA ===========================
+  id: 47479554149211907
+  identification: 
+    name: P310_SHOW_DATA
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 50
+    region: Report Details # 249914871214771766
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_STANDARD_LABEL_NMQ ==================
+  id: 47696951943174869
+  identification: 
+    name: P310_STANDARD_LABEL_NMQ
+    type: Select2
+
+  label: 
+    label: Standard Label
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    search-logic: Contains & Ignore Case
+
+  layout: 
+    sequence: 60
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    css-classes: 
+    - custom-btn
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102841  order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_STANDARD_LABEL_NMQ', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_PAGE_TITLE ==========================
+  id: 83794603837848838
+  identification: 
+    name: P310_PAGE_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 10
+    region: '&P310_PAGE_TITLE.' # 349714174722642273
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: SQL Query (return single value)
+    sql-query: |
+      select master_title ||
+      CASE WHEN nvl(:BLINDING, 0) = 0 THEN null ELSE ' - BLINDED' END title from gom_process_master where master_id = nvl(:MASTER_ID, :P119_MASTER_ID) and current_revision = 1
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_QUERY_TYPE ==========================
+  id: 109068062204339134
+  identification: 
+    name: P310_QUERY_TYPE
+    type: Select2
+
+  label: 
+    label: Query Type
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+
+  layout: 
+    sequence: 20
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 116931 and nvl(LV_NUMVAL6,0) != 0  order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Database Column
+    database-column: child_num_9
+    used: Always, replacing any existing value in session state
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_QUERY_TYPE', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_TITLE ===============================
+  id: 109068373172339140
+  identification: 
+    name: P310_TITLE
+    type: Display Only
+
+  label: 
+    label: Title
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 10
+    region: Report Details # 249914871214771766
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Product Term Collection Content Report
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_TERM_COLLECTION_NAME_NUM_5 ==========
+  id: 109068480766339135
+  identification: 
+    name: P310_TERM_COLLECTION_NAME_NUM_5
+    type: Select2
+
+  label: 
+    label: Term Collection Name
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+
+  layout: 
+    sequence: 40
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+            nvl(gm.master_title, '{Not Entered}') || ' (' || gm.master_id || ')' || case when gm.master_wf_id IN (3716) then ' [ACTIVE]' else ' {' || gw.WF_RECORDPREFIX || '}' end a, gm.master_id b 
+      from  halo.gom_process_master gm
+      JOIN halo.gom_process_child c ON gm.master_id = c.child_id AND gm.revision = c.child_revision
+      AND c.page_id = 299
+      JOIN  GOM_WF gw ON GM.master_wf_id = gw.WF_ID
+      JOIN gom_collection_x_prd_flat f ON gm.master_id = f.master_id
+                                              AND gm.revision = f.revision
+      --    JOIN whodd_c_full              mp ON f.who_drug_code = mp.drug_code_l3
+      --                            AND mp.language_code = 'EN'
+      WHERE GM.master_wf_id IN ( 3716)
+      AND   gm.master_approved_revision = 1
+      and   nvl(gm.master_deactivated, 0) = 0
+      AND   NVL(GM.LOCAL_LANGUAGE_CODE, 'EN') = 'EN' --:P310_LANG_CODE
+      and  
+              (c.child_num_9 IN (
+      
+                                  SELECT
+      
+                                      REGEXP_SUBSTR(
+              :P310_QUERY_TYPE, '[^:]+', 1, LEVEL
+      
+                                      )
+      
+                                  FROM
+      
+                                      DUAL
+      
+                                  CONNECT BY
+      
+                                      REGEXP_SUBSTR(
+              :P310_QUERY_TYPE, '[^:]+', 1, LEVEL
+      
+                                      ) IS NOT NULL
+      
+                      ) OR :P310_QUERY_TYPE IS NULL)
+      ORDER BY a
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  cascading-list-of-values: 
+    parent-item(s): 
+    - P310_QUERY_TYPE
+    items-to-submit: 
+    - P310_QUERY_TYPE
+    parent-required: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_TERM_COLLECTION_NAME_NUM_5', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_VERSION =============================
+  id: 109068725519339143
+  identification: 
+    name: P310_VERSION
+    type: Display Only
+
+  label: 
+    label: Version
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 30
+    region: Report Details # 249914871214771766
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: 1.0
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_STANDARD_LABEL_NUM_3_CATEGORY =======
+  id: 109068864900339136
+  identification: 
+    name: P310_STANDARD_LABEL_NUM_3_CATEGORY
+    type: Select2
+
+  label: 
+    label: Category
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+    lazy-loading: ' '
+
+  layout: 
+    sequence: 50
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 115434 order by lv_sortorder asc
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_STANDARD_LABEL_NUM_3_CATEGORY', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_MODULE ==============================
+  id: 109069160869339144
+  identification: 
+    name: P310_MODULE
+    type: Display Only
+
+  label: 
+    label: Module
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 40
+    region: Report Details # 249914871214771766
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Static
+    static-value: Term Collections
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  server-side-condition: 
+    type: Never
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_PRODUCT_CODE_NUM_4 ==================
+  id: 109069297354339137
+  identification: 
+    name: P310_PRODUCT_CODE_NUM_4
+    type: Select2
+
+  label: 
+    label: Product Code
+    alignment: Left
+
+  settings: 
+    select-list-type: Multi-value Select List
+    rapid-selection: ' '
+    search-logic: Contains & Ignore Case
+
+  layout: 
+    sequence: 70
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: Select LV_CHARVAL1 as a, LV_NUMVAL1 as b from gom_LV where LV_REFID = 102845 order by LV_CHARVAL1
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_PRODUCT_CODE_NUM_4', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    escape-special-characters: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_DATE ================================
+  id: 109069521760339144
+  identification: 
+    name: P310_DATE
+    type: Display Only
+
+  label: 
+    label: Date
+    alignment: Left
+
+  settings: 
+    format: Plain Text
+    based-on: Item Value
+    show-line-breaks: true
+    send-on-page-submit: true
+
+  layout: 
+    sequence: 70
+    region: Report Details # 249914871214771766
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: sysdate();
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_
+  id: 109069640799339137
+  identification: 
+    name: P310_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+    type: Date Picker
+
+  label: 
+    label: Last Query Activation Date From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 100
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+      
+      
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2 
+  id: 109070049759339138
+  identification: 
+    name: P310_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+    type: Date Picker
+
+  label: 
+    label: Last Query Activation Date To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 110
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): SELECT TO_DATE(SYSDATE, 'DD-MON-YYYY') FROM DUAL
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: |
+      GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+      
+      
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P310_RETIRED_YN ==========================
+  id: 109070519959339138
+  identification: 
+    name: P310_RETIRED_YN
+    type: Popup LOV
+
+  label: 
+    label: Retired Y/N
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Filters # 249915157167771769
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: SELECT (CASE WHEN wf_id = 3716 THEN 'No' WHEN wf_id = 3738 THEN 'Yes' END) AS a,  wf_id AS b from gom_wf where (wf_id = 3716 OR wf_id = 3738)
+    display-extra-values: true
+    display-null-value: true
+    null-display-value: Not Selected
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  server-side-condition: 
+    type: Expression
+    language: PL/SQL
+    pl/sql-expression: GOM_FIELD_DISPLAY_FILTER(P_ITEMNAME => 'P310_RETIRED_YN', P_PRIVACY => V('USER_VIEW_PRIVACY_ROLE'), P_MASTER_ID => V('MASTER_ID') ) = 0
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: true
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: Refresh =====================================
+  id: 30534065179147784
+  identification: 
+    button-name: Refresh
+    label: Refresh
+
+  layout: 
+    sequence: 130
+    region: Filters # 249915157167771769
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 10
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--stretch
+    - t-Button--padTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: ClearAll ====================================
+  id: 30534428301147785
+  identification: 
+    button-name: ClearAll
+    label: Clear
+
+  layout: 
+    sequence: 140
+    region: Filters # 249915157167771769
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: 1
+    alignment: Left center
+
+  appearance: 
+    button-template: Text
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--stretch
+    - t-Button--padTop
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+- # ====== Button: RETURN ======================================
+  id: 30538809223147807
+  identification: 
+    button-name: RETURN
+    label: Return
+
+  layout: 
+    sequence: 20
+    region: '&P310_PAGE_TITLE.' # 349714174722642273
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--simple
+    - t-Button--iconLeft
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:119:&SESSION.::&DEBUG.::P119_MASTER_ID,P119_REVISION:&MASTER_ID.,&REVISION.'
+      page: 119 # View/edit record
+      values: 
+        p119_master_id: '&MASTER_ID.'
+        p119_revision: '&REVISION.'
+
+    warn-on-unsaved-changes: Do Not Check
+
+  server-side-condition: 
+    type: Item is NOT NULL
+    item: P119_MASTER_ID
+
+- # ====== Button: Return ======================================
+  id: 44988504953182911
+  identification: 
+    button-name: Return
+    label: Return
+
+  layout: 
+    sequence: 10
+    region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    column-css-classes: 
+    - text-right
+    alignment: Left center
+
+  appearance: 
+    button-template: Text with Icon
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapBottom
+    icon: fa-box-arrow-in-west
+
+  behavior: 
+    action: Defined by Dynamic Action
+    execute-validations: true
+
+dynamic-actions: 
+- # ====== Dynamic Action: Refresh =============================
+  id: 30547042761147831
+  identification: 
+    name: Refresh
+
+  execution: 
+    sequence: 80
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Refresh # 30534065179147784
+
+  actions: 
+  - # ====== Action: Refresh2 ====================================
+    id: 30547569543147832
+    identification: 
+      name: Refresh2
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Region
+      region: Product Term Collections Report # 250885752106911058
+
+    execution: 
+      sequence: 10
+      event: Refresh # 30547042761147831
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: Clear_Fields ========================
+  id: 30547970516147833
+  identification: 
+    name: Clear_Fields
+
+  execution: 
+    sequence: 90
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: ClearAll # 30534428301147785
+
+  actions: 
+  - # ====== Action: Clear =======================================
+    id: 30548491564147834
+    identification: 
+      action: Clear
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P310_QUERY_TYPE
+      - P310_TERM_COLLECTION_NAME_NUM_5
+      - P310_STANDARD_LABEL_NUM_3_CATEGORY
+      - P310_PRODUCT_CODE_NUM_4
+      - P310_LAST_ACTIVATION_DATE_FROM_CHILD_DATE_1
+      - P310_LAST_ACTIVATION_DATE_TO_CHILD_DATE_2
+      - P310_RETIRED_YN
+      - P310_STANDARD_LABEL_NMQ
+
+    execution: 
+      sequence: 10
+      event: Clear_Fields # 30547970516147833
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: P310_LANG_CODE_CHANGE ===============
+  id: 33923947500826232
+  identification: 
+    name: P310_LANG_CODE_CHANGE
+
+  execution: 
+    sequence: 100
+    event-scope: Static
+    type: Debounce
+    time: 200
+    immediate: true
+
+  when: 
+    event: Change
+    selection-type: Item(s)
+    item(s): 
+    - P310_LANG_CODE
+
+  actions: 
+  - # ====== Action: P310_LANG_CODE_CHANGE_REFRESH ===============
+    id: 33924066900826233
+    identification: 
+      name: P310_LANG_CODE_CHANGE_REFRESH
+      action: Refresh
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P310_TERM_COLLECTION_NAME_NUM_5
+
+    execution: 
+      sequence: 20
+      event: P310_LANG_CODE_CHANGE # 33923947500826232
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+  - # ====== Action: P310_LANG_CODE_CHANGE_FIX1 ==================
+    id: 33924163982826234
+    identification: 
+      name: P310_LANG_CODE_CHANGE_FIX1
+      action: Execute Server-side Code
+
+    settings: 
+      language: PE.PROPERTY.SOURCE_SNIPPET_LANG.LOV.PLSQL.D
+      pl/sql-code: |
+        BEGIN
+            APEX_UTIL.SET_SESSION_STATE('P297_LANGUAGE', :P297_LANGUAGE);
+        END;
+      items-to-submit: 
+      - P310_LANG_CODE
+      items-to-return: 
+      - P310_LANG_CODE
+      suppress-change-event: false
+
+    execution: 
+      sequence: 10
+      event: P310_LANG_CODE_CHANGE # 33923947500826232
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+- # ====== Dynamic Action: Close ===============================
+  id: 44988648015182912
+  identification: 
+    name: Close
+
+  execution: 
+    sequence: 110
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Return # 44988504953182911
+
+  actions: 
+  - # ====== Action: Close Dialog ================================
+    id: 44988772770182913
+    identification: 
+      action: Close Dialog
+
+    execution: 
+      sequence: 10
+      event: Close # 44988648015182912
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+
+- # ====== Dynamic Action: SHOW_DATA ===========================
+  id: 47479633478211908
+  identification: 
+    name: SHOW_DATA
+
+  execution: 
+    sequence: 70
+    event-scope: Static
+    type: Immediate
+
+  when: 
+    event: Click
+    selection-type: Button
+    button: Refresh # 30534065179147784
+
+  actions: 
+  - # ====== Action: Set Value ===================================
+    id: 47479773389211909
+    identification: 
+      action: Set Value
+
+    settings: 
+      set-type: Static Assignment
+      value: 1
+      suppress-change-event: false
+
+    affected-elements: 
+      selection-type: Item(s)
+      item(s): 
+      - P310_SHOW_DATA
+
+    execution: 
+      sequence: 10
+      event: SHOW_DATA # 47479633478211908
+      fire-when-event-result-is: True
+      fire-on-initialization: false
+      stop-execution-on-error: true
+      wait-for-result: true
+
+processes: 
+- # ====== Process: SetDefaults ================================
+  id: 64937289130839443
+  identification: 
+    name: SetDefaults
+    type: Execute Code
+    execution-chain: None
+
+  source: 
+    location: Local Database
+    language: PL/SQL
+    pl/sql-code: |
+      BEGIN 
+      :P310_DATE := TO_CHAR(SYSDATE, 'DD-MON-YYYY HH24:MI') || ' (GMT +01:00)'; 
+      END;
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+

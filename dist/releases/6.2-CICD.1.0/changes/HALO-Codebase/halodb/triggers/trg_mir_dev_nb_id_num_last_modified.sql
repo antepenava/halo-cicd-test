@@ -1,0 +1,14 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329836904 stripComments:false  logicalFilePath:HALO-Codebase\halodb\triggers\trg_mir_dev_nb_id_num_last_modified.sql
+-- sqlcl_snapshot src/database/halodb/triggers/trg_mir_dev_nb_id_num_last_modified.sql:null:6774d0fecbbfad1511eeaddf2554a861e2df6f70:create
+
+create or replace editionable trigger halodb.trg_mir_dev_nb_id_num_last_modified before
+    insert or update on halodb.mir_dev_nb_id_num
+    for each row
+begin
+    :new.last_modified_date := current_timestamp;
+end;
+/
+
+alter trigger halodb.trg_mir_dev_nb_id_num_last_modified enable;
+

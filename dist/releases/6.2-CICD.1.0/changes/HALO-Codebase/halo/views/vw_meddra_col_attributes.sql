@@ -1,0 +1,86 @@
+-- liquibase formatted sql
+-- changeset HALO:1764329083742 stripComments:false  logicalFilePath:HALO-Codebase\halo\views\vw_meddra_col_attributes.sql
+-- sqlcl_snapshot src/database/halo/views/vw_meddra_col_attributes.sql:null:509aee6a01576f27b23e9c6bbf68f25e56204f5a:create
+
+create or replace force editionable view halo.vw_meddra_col_attributes (
+    master_id,
+    revision,
+    master_title,
+    master_description,
+    source_system_ref,
+    col_type,
+    name_partial,
+    name_concatenated,
+    designee,
+    language,
+    requestor,
+    dictionary_version,
+    alg_description,
+    soc_alignment,
+    request_assessment_outcome,
+    query_status,
+    hierachical_level,
+    record_id,
+    rec_revision,
+    standard_label,
+    product_code,
+    scope_allowed,
+    algorithmic,
+    critical_event,
+    floating_pt,
+    rec_category,
+    rec_description,
+    request_notes,
+    notes,
+    rec_source,
+    version_date,
+    request_date,
+    last_activation_date,
+    last_modified_date,
+    entity_id,
+    rid
+) as
+    select
+        gpm.master_id,
+        gpm.revision,
+        gpm.master_title,
+        gpm.master_description,
+        gpm.source_system_ref,
+        gpc.child_num_9        as col_type,
+        gpc.child_char255_1    as name_partial,
+        gpc.child_char255_2    as name_concatenated,
+        gpc.child_char255_3    as designee,
+        gpc.child_char255_10   as language,
+        gpc.child_char255_11   as requestor,
+        gpc.child_char255_12   as dictionary_version,
+        gpc.child_char255_15   as alg_description,
+        gpc.child_char255_17   as soc_alignment,
+        gpc.child_num_1        as request_assessment_outcome,
+        gpc.child_num_2        as query_status,
+        gpc.child_num_3        as hierachical_level,
+        gpc.child_num_5        as record_id,
+        gpc.child_num_7        as rec_revision,
+        gpc.child_num_8        as standard_label,
+        gpc.child_num_10       as product_code,
+        gpc.child_num_11       as scope_allowed,
+        gpc.child_num_12       as algorithmic,
+        gpc.child_num_17       as critical_event,
+        gpc.child_num_18       as floating_pt,
+        gpc.child_num_20       as rec_category,
+        gpc.child_char4000_1   as rec_description,
+        gpc.child_char4000_2   as request_notes,
+        gpc.child_char4000_3   as notes,
+        gpc.child_char4000_4   as rec_source,
+        gpc.child_date_2       as version_date,
+        gpc.child_date_3       as request_date,
+        gpm.master_lastchanged as last_activation_date,
+        gpc.last_modified_date,
+        gpc.entity_id,
+        gpc.rowid              as rid
+    from
+             halodb.vw_gom_process_master gpm
+        join halodb.vw_gom_process_child gpc on gpm.master_id = gpc.child_id
+                                                and gpm.revision = gpc.child_revision
+                                                and gpm.entity_id = gpc.entity_id
+                                                and gpc.page_id = '291';
+

@@ -1,0 +1,2784 @@
+---
+# ====== Page: MHRA Workflow KPIs ============================
+id: 5015
+identification: 
+  name: MHRA Workflow KPIs
+  alias: MHRA-WORKFLOW-KPIS
+  title: MHRA Workflow KPIs
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: KPI 1.1 - 1 day - Intake WF =================
+  id: 516948743268010060
+  identification: 
+    name: KPI 1.1 - 1 day - Intake WF
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      decode(LAST_STEP.WF_ID,1882,'Medicine Intake',921,'Device Intake') PROCESS,
+      count(distinct gm.master_id||gm.REVISION) total_completed,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=1 then gm.master_id||gm.REVISION end) completed_in_time,
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=1 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) pct_completed_in_time
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) wf_completedtime, 
+            wf_id,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_ID in (1882,921)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION, WF_ID
+            ) LAST_STEP ON LAST_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND LAST_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (8,1)
+      and gm.MASTER_WF_ID in (1501,901)
+      group by LAST_STEP.WF_ID
+
+  layout: 
+    sequence: 380
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 516948917256010061
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 517012717826329337
+      identification: 
+        name: Primary Report
+        alias: 1004758
+
+    columns: 
+    - # ====== Column: PROCESS =====================================
+      id: 101907131348442362
+      identification: 
+        column-name: PROCESS
+        type: Plain Text
+
+      heading: 
+        heading: Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COMPLETED =============================
+      id: 101907562806442362
+      identification: 
+        column-name: TOTAL_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_IN_TIME ===========================
+      id: 101907993806442362
+      identification: 
+        column-name: COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: Completed In Time
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_IN_TIME =======================
+      id: 101908315288442362
+      identification: 
+        column-name: PCT_COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed In Time'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: '#PCT_COMPLETED_IN_TIME# %'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: KPI 1.1 - Intake - Fatal UK =================
+  id: 516949345843010066
+  identification: 
+    name: KPI 1.1 - Intake - Fatal UK
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      decode(LAST_STEP.WF_ID,1882,'Medicine Intake',921,'Device Intake') PROCESS,
+      count(distinct gm.master_id||gm.REVISION) total_completed,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=1 then gm.master_id||gm.REVISION end) completed_24h,
+      case when count(distinct gm.master_id||gm.REVISION)>0 then
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=1 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      else 0
+      end pct_completed_24h,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=1 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <90 then 'red'
+      else 'black'
+      end pct_24h_col,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=3 then gm.master_id||gm.REVISION end) completed_72h,
+      case when count(distinct gm.master_id||gm.REVISION)>0 then
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=3 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      else 0
+      end pct_completed_72h,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=3 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <100 then 'red'
+      else 'black'
+      end pct_72h_col
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) wf_completedtime, 
+            wf_id,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_ID in (1882,921)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION, WF_ID
+            ) LAST_STEP ON LAST_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND LAST_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (8,1)
+      and gm.MASTER_WF_ID in (1501,901)
+      and exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in ('Fatal','Device (Death)'))
+      and exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in ('UK','UK Device'))
+      group by LAST_STEP.WF_ID
+
+  layout: 
+    sequence: 390
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 516949517516010067
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 517023829222379612
+      identification: 
+        name: Primary Report
+        alias: 1004797
+
+    columns: 
+    - # ====== Column: PCT_24H_COL =================================
+      id: 101909477674442363
+      identification: 
+        column-name: PCT_24H_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct 24h Col
+
+      layout: 
+        sequence: 70
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PCT_72H_COL =================================
+      id: 101909826095442363
+      identification: 
+        column-name: PCT_72H_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct 72h Col
+
+      layout: 
+        sequence: 80
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PROCESS =====================================
+      id: 101910257889442364
+      identification: 
+        column-name: PROCESS
+        type: Plain Text
+
+      heading: 
+        heading: Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COMPLETED =============================
+      id: 101910681344442364
+      identification: 
+        column-name: TOTAL_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_24H ===============================
+      id: 101911088494442364
+      identification: 
+        column-name: COMPLETED_24H
+        type: Plain Text
+
+      heading: 
+        heading: Completed 24h
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_24H ===========================
+      id: 101911476761442364
+      identification: 
+        column-name: PCT_COMPLETED_24H
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed 24h'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_24H_COL#\";font-weight:bold'\">#PCT_COMPLETED_24H# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_72H ===============================
+      id: 101911803174442365
+      identification: 
+        column-name: COMPLETED_72H
+        type: Plain Text
+
+      heading: 
+        heading: Completed 72h
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_72H ===========================
+      id: 101912265011442365
+      identification: 
+        column-name: PCT_COMPLETED_72H
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed 72h'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_72H_COL#\";font-weight:bold'\">#PCT_COMPLETED_72H# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: KPI 1.1 - Intake - Serious UK (non-fatal) ===
+  id: 516950334274010076
+  identification: 
+    name: KPI 1.1 - Intake - Serious UK (non-fatal)
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      decode(LAST_STEP.WF_ID,1882,'Medicine Intake',921,'Device Intake') PROCESS,
+      count(distinct gm.master_id||gm.REVISION) total_completed,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=3 then gm.master_id||gm.REVISION end) completed_72h,
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=3 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) pct_completed_72h,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=3 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <95 then 'red'
+      else 'black'
+      end pct_72h_col,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end) completed_5d,
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) pct_completed_5d,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <100 then 'red'
+      else 'black'
+      end pct_5d_col
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) wf_completedtime, 
+            wf_id,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_ID in (1882,921)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION, WF_ID
+            ) LAST_STEP ON LAST_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND LAST_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (8,1)
+      and gm.MASTER_WF_ID in (1501,901)
+      and not exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in ('Fatal','Device (Death)'))
+      and exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in ('Serious ICSR','Device (Serious)'))
+      and exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in ('UK','UK Device'))
+      group by LAST_STEP.WF_ID
+
+  layout: 
+    sequence: 400
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 516950437952010077
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 517024367932379691
+      identification: 
+        name: Primary Report
+        alias: 1004836
+
+    columns: 
+    - # ====== Column: PCT_72H_COL =================================
+      id: 101913357116442366
+      identification: 
+        column-name: PCT_72H_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct 72h Col
+
+      layout: 
+        sequence: 90
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PCT_5D_COL ==================================
+      id: 101913707268442366
+      identification: 
+        column-name: PCT_5D_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct 5d Col
+
+      layout: 
+        sequence: 100
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PROCESS =====================================
+      id: 101914128162442366
+      identification: 
+        column-name: PROCESS
+        type: Plain Text
+
+      heading: 
+        heading: Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COMPLETED =============================
+      id: 101914527085442366
+      identification: 
+        column-name: TOTAL_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_72H ===============================
+      id: 101914987158442367
+      identification: 
+        column-name: COMPLETED_72H
+        type: Plain Text
+
+      heading: 
+        heading: Completed 72h
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_72H ===========================
+      id: 101915316650442367
+      identification: 
+        column-name: PCT_COMPLETED_72H
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed 72h'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_72H_COL#\";font-weight:bold'\">#PCT_COMPLETED_72H# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_5D ================================
+      id: 101915744702442367
+      identification: 
+        column-name: COMPLETED_5D
+        type: Plain Text
+
+      heading: 
+        heading: Completed 5d
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_5D ============================
+      id: 101916177551442368
+      identification: 
+        column-name: PCT_COMPLETED_5D
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed 5d'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_5D_COL#\";font-weight:bold'\">#PCT_COMPLETED_5D# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: KPI 1.1 - Intake - Remaining ================
+  id: 516951228222010084
+  identification: 
+    name: KPI 1.1 - Intake - Remaining
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      decode(LAST_STEP.WF_ID,1882,'Medicine Intake',921,'Device Intake') PROCESS,
+      count(distinct gm.master_id||gm.REVISION) total_completed,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end) completed_5d,
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) pct_completed_5d,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <95 then 'red'
+      else 'black'
+      end pct_5d_col,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=7 then gm.master_id||gm.REVISION end) completed_7d,
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=7 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) pct_completed_7d,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=7 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <100 then 'red'
+      else 'black'
+      end pct_7d_col
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) wf_completedtime, 
+            wf_id,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_ID in (1882,921)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION, WF_ID
+            ) LAST_STEP ON LAST_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND LAST_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (8,1)
+      and gm.MASTER_WF_ID in (1501,901)
+      and (exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in ('Non-UK','Non-UK Device'))
+      or  (
+      not exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in('Fatal','Device (Death)'))
+      and not exists(select 1 from gom_process_master_x_keywords x where x.master_id = gm.master_id and context = 'TAG' and keyword in('Serious ICSR','Device (Serious)'))
+      ))
+      group by LAST_STEP.WF_ID
+
+  layout: 
+    sequence: 410
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 516951245114010085
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 517025070206379770
+      identification: 
+        name: Primary Report
+        alias: 1004875
+
+    columns: 
+    - # ====== Column: PCT_5D_COL ==================================
+      id: 101917265624442369
+      identification: 
+        column-name: PCT_5D_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct 5d Col
+
+      layout: 
+        sequence: 70
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PCT_7D_COL ==================================
+      id: 101917625250442369
+      identification: 
+        column-name: PCT_7D_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct 7d Col
+
+      layout: 
+        sequence: 80
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PROCESS =====================================
+      id: 101918043084442369
+      identification: 
+        column-name: PROCESS
+        type: Plain Text
+
+      heading: 
+        heading: Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COMPLETED =============================
+      id: 101918443653442369
+      identification: 
+        column-name: TOTAL_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_5D ================================
+      id: 101918857003442370
+      identification: 
+        column-name: COMPLETED_5D
+        type: Plain Text
+
+      heading: 
+        heading: Completed 5d
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_5D ============================
+      id: 101919252656442370
+      identification: 
+        column-name: PCT_COMPLETED_5D
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed 5d'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_5D_COL#\";font-weight:bold'\">#PCT_COMPLETED_5D# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_7D ================================
+      id: 101919697142442370
+      identification: 
+        column-name: COMPLETED_7D
+        type: Plain Text
+
+      heading: 
+        heading: Completed 7d
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_7D ============================
+      id: 101920069044442370
+      identification: 
+        column-name: PCT_COMPLETED_7D
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed 7d'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_7D_COL#\";font-weight:bold'\">#PCT_COMPLETED_7D# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: KPI 2 - Device - Extensive Review ===========
+  id: 516952611606010098
+  identification: 
+    name: KPI 2 - Device - Extensive Review
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      count(distinct gm.master_id||gm.REVISION) total_er_completed,
+      count(distinct case when (trunc(ER_STEP.task_starttime)-trunc(gm.MASTER_CREATETIME))<=2 then gm.master_id||gm.REVISION end) er_entered_in_time,
+      case when count(distinct gm.master_id||gm.REVISION)>0 then
+      round(count(distinct case when (trunc(ER_STEP.task_starttime)-trunc(gm.MASTER_CREATETIME))<=2 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2)
+      else 0
+      end pct_er_entered_in_time,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(ER_STEP.task_starttime)-trunc(gm.MASTER_CREATETIME))<=2 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2)
+      <90 then 'red'
+      else 'black'
+      end pct_er_entered_col,
+      count(distinct case when (trunc(ER_STEP.task_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end) er_completed_in_time,
+      case when count(distinct gm.master_id||gm.REVISION)>0 then
+      round(count(distinct case when (trunc(ER_STEP.task_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      else 0
+      end pct_er_completed_in_time,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and
+      round(count(distinct case when (trunc(ER_STEP.task_completedtime)-trunc(gm.MASTER_CREATETIME))<=5 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <90 then 'red'
+      else 'black'
+      end pct_er_completed_col
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) task_completedtime, 
+            max(WF_TASK_INSTANCE_CREATETIME) task_starttime,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_ID in (1501)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            and WF_TASK_INSTANCE_TASKID=2284
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION
+            ) ER_STEP ON ER_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND ER_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (8)
+
+  layout: 
+    sequence: 420
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 516952660943010099
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 517052319713099694
+      identification: 
+        name: Primary Report
+        alias: 1004910
+
+    columns: 
+    - # ====== Column: PCT_ER_ENTERED_COL ==========================
+      id: 101921158168442371
+      identification: 
+        column-name: PCT_ER_ENTERED_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct Er Entered Col
+
+      layout: 
+        sequence: 60
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: PCT_ER_COMPLETED_COL ========================
+      id: 101921590546442372
+      identification: 
+        column-name: PCT_ER_COMPLETED_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct Er Completed Col
+
+      layout: 
+        sequence: 70
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: TOTAL_ER_COMPLETED ==========================
+      id: 101921986592442372
+      identification: 
+        column-name: TOTAL_ER_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Extensive Review Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ER_ENTERED_IN_TIME ==========================
+      id: 101922391325442372
+      identification: 
+        column-name: ER_ENTERED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: ' Extensive Review Entered In Time (2 days)'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_ER_ENTERED_IN_TIME ======================
+      id: 101922791718442372
+      identification: 
+        column-name: PCT_ER_ENTERED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: '% Extensive Review Entered In Time'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_ER_ENTERED_COL#\";font-weight:bold'\">#PCT_ER_ENTERED_IN_TIME# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ER_COMPLETED_IN_TIME ========================
+      id: 101923139052442373
+      identification: 
+        column-name: ER_COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: ' Extensive Review Completed In Time (5 days)'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_ER_COMPLETED_IN_TIME ====================
+      id: 101923544737442373
+      identification: 
+        column-name: PCT_ER_COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: '% Extensive Review Completed In Time'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_ER_COMPLETED_COL#\";font-weight:bold'\">#PCT_ER_COMPLETED_IN_TIME# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: KPI 2 - FSCA - Extensive Review =============
+  id: 517045999312068262
+  identification: 
+    name: KPI 2 - FSCA - Extensive Review
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      count(distinct gm.master_id||gm.REVISION) total_er_completed,
+      count(distinct case when (trunc(ER_STEP.task_completedtime)-trunc(gm.MASTER_CREATETIME))<=2 then gm.master_id||gm.REVISION end) er_completed_in_time,
+      case when count(distinct gm.master_id||gm.REVISION)>0 then
+      round(count(distinct case when (trunc(ER_STEP.task_completedtime)-trunc(gm.MASTER_CREATETIME))<=2 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      else 0
+      end pct_er_completed_in_time,
+      case when count(distinct gm.master_id||gm.REVISION)>0 and 
+      round(count(distinct case when (trunc(ER_STEP.task_completedtime)-trunc(gm.MASTER_CREATETIME))<=2 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) 
+      <90 then 'red'
+      else 'black'
+      end pct_er_completed_col
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) task_completedtime, 
+            max(WF_TASK_INSTANCE_CREATETIME) task_starttime,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_ID in (2268)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            and WF_TASK_INSTANCE_TASKID=3972
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION
+            ) ER_STEP ON ER_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND ER_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (100549)
+
+  layout: 
+    sequence: 430
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 517046087345068263
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 520365366592411361
+      identification: 
+        name: Primary Report
+        alias: 1004680
+
+    columns: 
+    - # ====== Column: PCT_ER_COMPLETED_COL ========================
+      id: 101899350652442350
+      identification: 
+        column-name: PCT_ER_COMPLETED_COL
+        type: Hidden
+
+      heading: 
+        heading: Pct Er Completed Col
+
+      layout: 
+        sequence: 60
+
+      source: 
+        primary-key: false
+
+      security: 
+        escape-special-characters: false
+
+    - # ====== Column: TOTAL_ER_COMPLETED ==========================
+      id: 101899779429442351
+      identification: 
+        column-name: TOTAL_ER_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Extensive Review Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: ER_COMPLETED_IN_TIME ========================
+      id: 101900103619442351
+      identification: 
+        column-name: ER_COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: ' Extensive Review Completed In Time (2 days)'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_ER_COMPLETED_IN_TIME ====================
+      id: 101900531003442351
+      identification: 
+        column-name: PCT_ER_COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: '% Extensive Review Completed In Time'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: "<span style=\"color:#PCT_ER_COMPLETED_COL#\";font-weight:bold'\">#PCT_ER_COMPLETED_IN_TIME# %</span>"
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: Main ========================================
+  id: 735308077070426356
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Record filters ==============================
+  id: 753286612433564674
+  identification: 
+    name: Record filters
+    type: Static Content
+
+  layout: 
+    sequence: 350
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: KPI 1 - 11 days - Complete Processing =======
+  id: 776514366235169261
+  identification: 
+    name: KPI 1 - 11 days - Complete Processing
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select 
+      decode(LAST_STEP.WF_ID,901,'Medicine Incidents',1501,'Device Incidents') PROCESS,
+      count(distinct gm.master_id||gm.REVISION) total_completed,
+      count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=11 then gm.master_id||gm.REVISION end) completed_in_time,
+      round(count(distinct case when (trunc(LAST_STEP.wf_completedtime)-trunc(gm.MASTER_CREATETIME))<=11 then gm.master_id||gm.REVISION end)/count(distinct gm.master_id||gm.REVISION)*100,2) pct_completed_in_time
+      from gom_process_master gm
+      join (select max(wf_task_instance_completedtime) wf_completedtime, 
+            wf_id,
+            WF_TASK_PROCESSRECORDID,
+            PROCESS_RECORD_REVISION 
+            from gom_wf_task_instance 
+            where WF_TASK_INSTANCE_COMPLETED = 1 
+            and WF_TASK_INSTANCE_WFCOMPLETE = 1
+            and WF_ID in (1501,901)
+            and trunc(wf_task_instance_completedtime) >= v('P5015_KPI_FROM')
+            and trunc(wf_task_instance_completedtime) <= v('P5015_KPI_TO')
+            group by WF_TASK_PROCESSRECORDID, PROCESS_RECORD_REVISION, WF_ID
+            ) LAST_STEP ON LAST_STEP.WF_TASK_PROCESSRECORDID = gm.MASTER_ID AND LAST_STEP.PROCESS_RECORD_REVISION = gm.REVISION            
+      where
+      gm.MASTER_COREPROCESS in (8,1)
+      group by LAST_STEP.WF_ID
+
+  layout: 
+    sequence: 370
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Halo Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 776514483148169262
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: None
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: false
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 777133268477597883
+      identification: 
+        name: Primary Report
+        alias: 1004735
+
+    columns: 
+    - # ====== Column: PROCESS =====================================
+      id: 101904867665442360
+      identification: 
+        column-name: PROCESS
+        type: Plain Text
+
+      heading: 
+        heading: Process
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: TOTAL_COMPLETED =============================
+      id: 101905267228442361
+      identification: 
+        column-name: TOTAL_COMPLETED
+        type: Plain Text
+
+      heading: 
+        heading: Total Completed
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: COMPLETED_IN_TIME ===========================
+      id: 101905687301442361
+      identification: 
+        column-name: COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: Completed In Time
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: PCT_COMPLETED_IN_TIME =======================
+      id: 101906076790442361
+      identification: 
+        column-name: PCT_COMPLETED_IN_TIME
+        type: Plain Text
+
+      heading: 
+        heading: '% Completed In Time'
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      appearance: 
+        format-mask: 999G999G999G999G990D00
+
+      column-formatting: 
+        html-expression: '#PCT_COMPLETED_IN_TIME# %'
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+- # ====== Region: Criteria ====================================
+  id: 777119107236589668
+  identification: 
+    name: Criteria
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Record filters # 753286612433564674
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes (No Grid)
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Buttons =====================================
+  id: 777372034562090855
+  identification: 
+    name: Buttons
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Criteria # 777119107236589668
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  header-and-footer: 
+    header-text: Date range
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+page-items: 
+- # ====== Page Item: P5015_REPORT_TITLE =======================
+  id: 101901691450442358
+  identification: 
+    name: P5015_REPORT_TITLE
+    type: Hidden
+
+  settings: 
+    value-protected: false
+
+  layout: 
+    sequence: 30
+    region: Main # 735308077070426356
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5015_ACCESS_TOKEN =======================
+  id: 101902098654442358
+  identification: 
+    name: P5015_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Main # 735308077070426356
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5015_KPI_FROM ===========================
+  id: 101903762369442360
+  identification: 
+    name: P5015_KPI_FROM
+    type: Date Picker
+
+  label: 
+    label: From
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 10
+    region: Buttons # 777372034562090855
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): select trunc(sysdate,'month') from dual
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5015_KPI_TO =============================
+  id: 101904110863442360
+  identification: 
+    name: P5015_KPI_TO
+    type: Date Picker
+
+  label: 
+    label: To
+    alignment: Left
+
+  settings: 
+    show-time: false
+    display-as: Popup
+    minimum-date: None
+    maximum-date: None
+    multiple-months: No
+    use-defaults: true
+
+  layout: 
+    sequence: 20
+    region: Buttons # 777372034562090855
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  default: 
+    type: SQL Query (return single value)
+    sql-query-(return-single-value): select trunc(sysdate) from dual
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: FilterSubmissions ===========================
+  id: 101903399437442359
+  identification: 
+    button-name: FilterSubmissions
+    label: Apply filters
+
+  layout: 
+    sequence: 40
+    region: Buttons # 777372034562090855
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    - t-Button--gapTop
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+processes: 
+- # ====== Process: ClearSessionState ==========================
+  id: 101924330035442375
+  identification: 
+    name: ClearSessionState
+    type: Clear Session State
+    execution-chain: None
+
+  settings: 
+    type: Clear all Items on Page(s)
+    page(s): 
+    - 119
+
+  execution: 
+    sequence: 10
+    point: Before Header
+    run-process: Once Per Page Visit (default)
+

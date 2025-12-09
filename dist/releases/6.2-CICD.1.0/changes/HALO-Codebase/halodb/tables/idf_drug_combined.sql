@@ -1,0 +1,52 @@
+-- liquibase formatted sql
+-- changeset HALODB:1764329682833 stripComments:false  logicalFilePath:HALO-Codebase\halodb\tables\idf_drug_combined.sql
+-- sqlcl_snapshot src/database/halodb/tables/idf_drug_combined.sql:null:63977e5c4f34602b4031990fa87ebd1866a8c5da:create
+
+create table halodb.idf_drug_combined (
+    release_version        number not null disable,
+    release_file_type      varchar2(1 char) not null disable,
+    maintenance_seq        number not null disable,
+    maintenance_flag       varchar2(1 char),
+    jan_flag               number(1, 0),
+    inn_flag               number(1, 0),
+    drug_code              varchar2(50 char) not null disable,
+    drug_name_english      varchar2(2000 char),
+    drug_classification    number(1, 0),
+    usage_classification_1 number(1, 0),
+    usage_classification_2 varchar2(1 char),
+    standard_name_code     number,
+    drug_name_kanji        varchar2(2000 char) not null disable,
+    drug_name_kana         varchar2(2000 char),
+    generic_name_kanji     varchar2(2000 char),
+    generic_name_kana      varchar2(2000 char),
+    manufacturer_code      number,
+    manufacturer_abbrev    varchar2(50 char),
+    drug_code_category_1   varchar2(1 char) not null disable,
+    drug_code_category_2   number not null disable,
+    dddrcode               varchar2(50 char),
+    who_dde_hd             varchar2(10 char),
+    all_names              varchar2(1500 char),
+    loaded_timestamp       timestamp(6),
+    processed_timestamp    timestamp(6),
+    nullified_timestamp    timestamp(6),
+    last_modified_date     timestamp(6) default current_timestamp not null disable,
+    entity_id              number default 0 not null disable,
+    dosage_form_code       varchar2(20 char),
+    dosage_form_codes      varchar2(2000 char),
+    dosage_forms_en        varchar2(2000 char),
+    dosage_forms_kanji     varchar2(2000 char),
+    idf_drug_combined_id   number default ( halo.seq_idf_drug_combined_pk.nextval ) not null disable,
+    dosage_form_code_01    varchar2(2 char) generated always as ( substr(dosage_form_code, 1, 2) ) virtual,
+    dosage_form_code_02    varchar2(2 char) generated always as ( substr(dosage_form_code, 3, 2) ) virtual,
+    dosage_form_code_03    varchar2(2 char) generated always as ( substr(dosage_form_code, 5, 2) ) virtual,
+    dosage_form_code_04    varchar2(2 char) generated always as ( substr(dosage_form_code, 7, 2) ) virtual,
+    dosage_form_code_05    varchar2(2 char) generated always as ( substr(dosage_form_code, 9, 2) ) virtual,
+    dosage_form_code_06    varchar2(2 char) generated always as ( substr(dosage_form_code, 11, 2) ) virtual,
+    dosage_form_code_07    varchar2(2 char) generated always as ( substr(dosage_form_code, 13, 2) ) virtual,
+    dosage_form_code_08    varchar2(2 char) generated always as ( substr(dosage_form_code, 15, 2) ) virtual,
+    dosage_form_code_09    varchar2(2 char) generated always as ( substr(dosage_form_code, 17, 2) ) virtual,
+    dosage_form_code_10    varchar2(2 char) generated always as ( substr(dosage_form_code, 19, 2) ) virtual,
+    maintenance_time       varchar2(4 char)
+)
+no inmemory;
+

@@ -1,0 +1,1324 @@
+---
+# ====== Page: Line listing of ICSRs - inbound submission ====
+id: 5021
+identification: 
+  name: Line listing of ICSRs - inbound submission
+  alias: LINE-LISTING-OF-ICSRS-INBOUND-SUBMISSION1
+  title: Line listing of ICSRs - inbound submission
+
+appearance: 
+  page-mode: Modal Dialog
+  dialog-template: Modal Dialog
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: List inbound - Drug level format ============
+  id: 116505794844054019
+  identification: 
+    name: List inbound - Drug level format
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT 
+          C.MASTER_ID, C.REVISION, 
+          C.C_1_1 "Case Id (MCN)", 
+      
+          (SELECT LV_CHARVAL1
+              FROM HALO.GOM_LV L
+              WHERE L.LV_REFID = 500
+              AND L.LV_NUMVAL1 = C.C_1_3) "CASE TYPE",
+      
+          S.CASE_SER_CALCULATED SERIOUSNESS,
+      
+          P.C_2_R_3 "Country of Reporter",
+      
+          (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, ADR.C_1_5 || ', ' ) ORDER BY ADR.C_1_5).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) "Date_sent"
+      
+          FROM (SELECT DISTINCT ADR.MASTER_ID, ADR.C_1_5 FROM HALO.GOM_E2BR3_C ADR WHERE C.MASTER_ID = ADR.MASTER_ID) ADR) "Date(s) Received by Company", 
+      
+          (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, ADR.C_1_5 || ', ' ) ORDER BY ADR.C_1_5).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) "Date_PV"
+      
+          FROM (SELECT DISTINCT ADR.MASTER_ID, ADR.C_1_5 FROM HALO.GOM_E2BR3_C ADR WHERE C.MASTER_ID = ADR.MASTER_ID) ADR) "Date(s) Received by PV",
+      
+          PROD.G_K_2_2 AS "Drugs",
+      
+          (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, EVENT.E_I_1_1A || ', ') ORDER BY EVENT.E_I_1_1A).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) AS "Events" 
+      
+          FROM (SELECT DISTINCT EVENT.MASTER_ID, EVENT.E_I_1_1A FROM HALO.GOM_E2BR3_E EVENT WHERE C.MASTER_ID = EVENT.MASTER_ID AND C.REVISION = EVENT.REVISION) EVENT) "Events (Serious & non-serious; MedDRA PT)"
+      
+      FROM HALO.GOM_PROCESS_MASTER PROC
+      JOIN HALO.GOM_E2BR3_H S ON (S.MASTER_ID = PROC.MASTER_ID AND S.REVISION = PROC.REVISION)
+      JOIN HALO.GOM_E2BR3_C C ON (C.MASTER_ID = PROC.MASTER_ID AND C.REVISION = PROC.REVISION)
+      JOIN HALO.GOM_E2BR3_G_K PROD ON (PROD.MASTER_ID = PROC.MASTER_ID AND PROD.REVISION = PROC.REVISION)
+      JOIN HALO.GOM_E2BR3_C_2_R P ON P.MASTER_ID = PROC.MASTER_ID AND P.REVISION = PROC.REVISION
+      WHERE PROC.CURRENT_REVISION = 1
+      AND ROWNUM <100
+
+  layout: 
+    sequence: 400
+    parent-region: Reports # 919367815403904873
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5021_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 116505829601054020
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    columns: 
+    - # ====== Column: MASTER_ID ===================================
+      id: 116505934923054021
+      identification: 
+        column-name: MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION ====================================
+      id: 116506067165054022
+      identification: 
+        column-name: REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Id (MCN) ===============================
+      id: 116506126531054023
+      identification: 
+        column-name: Case Id (MCN)
+        type: Plain Text
+
+      heading: 
+        heading: Case Id (mcn)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE TYPE ===================================
+      id: 116506279908054024
+      identification: 
+        column-name: CASE TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Case Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SERIOUSNESS =================================
+      id: 116506347023054025
+      identification: 
+        column-name: SERIOUSNESS
+        type: Plain Text
+
+      heading: 
+        heading: Seriousness
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Country of Reporter =========================
+      id: 116506483839054026
+      identification: 
+        column-name: Country of Reporter
+        type: Plain Text
+
+      heading: 
+        heading: Country Of Reporter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date(s) Received by Company =================
+      id: 116506507215054027
+      identification: 
+        column-name: Date(s) Received by Company
+        type: Plain Text
+
+      heading: 
+        heading: Date(s) Received By Company
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date(s) Received by PV ======================
+      id: 116506669170054028
+      identification: 
+        column-name: Date(s) Received by PV
+        type: Plain Text
+
+      heading: 
+        heading: Date(s) Received By Pv
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Events (Serious & non-serious; MedDRA PT) ===
+      id: 116506872325054030
+      identification: 
+        column-name: Events (Serious & non-serious; MedDRA PT)
+        type: Plain Text
+
+      heading: 
+        heading: Events (serious &amp; Non-serious; Meddra Pt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Drugs =======================================
+      id: 116506984458054031
+      identification: 
+        column-name: Drugs
+        type: Plain Text
+
+      heading: 
+        heading: Drugs
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+- # ====== Region: Reports =====================================
+  id: 919367815403904873
+  identification: 
+    name: Reports
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: List inbound - Case level format ============
+  id: 961174831037068145
+  identification: 
+    name: List inbound - Case level format
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT
+      
+      C.MASTER_ID, C.REVISION, 
+      C.C_1_1 "Case Id (MCN)", 
+      
+      (SELECT LV_CHARVAL1
+          FROM HALO.GOM_LV L
+          WHERE L.LV_REFID = 500
+          AND L.LV_NUMVAL1 = C.C_1_3) "CASE TYPE",
+      
+      S.CASE_SER_CALCULATED SERIOUSNESS,
+      
+      P.C_2_R_3 "Country of Reporter",
+      
+      
+      (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, ADR.C_1_5 || ', ' ) ORDER BY ADR.C_1_5).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) "Date_sent"
+      
+          FROM (SELECT DISTINCT ADR.MASTER_ID, ADR.C_1_5 FROM HALO.GOM_E2BR3_C ADR WHERE C.MASTER_ID = ADR.MASTER_ID) ADR) "Date(s) Received by Company",
+      
+      
+      
+      (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, ADR.C_1_5 || ', ' ) ORDER BY ADR.C_1_5).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) "Date_PV"
+      
+          FROM (SELECT DISTINCT ADR.MASTER_ID, ADR.C_1_5 FROM HALO.GOM_E2BR3_C ADR WHERE C.MASTER_ID = ADR.MASTER_ID) ADR) "Date(s) Received by PV",
+      
+      
+      
+      (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, PROD.G_K_2_2 || ', ') ORDER BY PROD.G_K_2_2).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) AS "Drugs" 
+      
+          FROM (SELECT DISTINCT PROD.MASTER_ID,  PROD.G_K_2_2 FROM HALO.GOM_E2BR3_G_K PROD WHERE C.MASTER_ID = PROD.MASTER_ID AND C.REVISION = PROD.REVISION) PROD) "All Suspect Drugs (generic name)",
+      
+      
+      
+      (SELECT CAST(RTRIM(XMLAGG(XMLELEMENT(x, EVENT.E_I_1_1A || ', ') ORDER BY EVENT.E_I_1_1A).EXTRACT ('//text()').getclobval(),',') AS VARCHAR2(1000)) AS "Events" 
+      
+          FROM (SELECT DISTINCT EVENT.MASTER_ID, EVENT.E_I_1_1A FROM HALO.GOM_E2BR3_E EVENT WHERE C.MASTER_ID = EVENT.MASTER_ID AND C.REVISION = EVENT.REVISION) EVENT) "Events (Serious & non-serious; MedDRA PT)"
+      
+      
+      FROM HALO.GOM_E2BR3_C C
+      JOIN HALO.GOM_PROCESS_MASTER PROC ON C.MASTER_ID = PROC.MASTER_ID AND C.REVISION = PROC.REVISION
+      JOIN HALO.GOM_E2BR3_H S ON C.MASTER_ID = S.MASTER_ID AND C.REVISION = S.REVISION
+      JOIN HALO.GOM_E2BR3_C_2_R P ON C.MASTER_ID = P.MASTER_ID AND C.REVISION = P.REVISION
+      
+      WHERE PROC.CURRENT_REVISION = 1
+      AND ROWNUM <100
+
+  layout: 
+    sequence: 390
+    parent-region: Reports # 919367815403904873
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5021_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 961174941386068146
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+      maximum-rows-to-process: 1000000
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: false
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+      supplemental-text: 'Report generated at: &CURRENT_TIME.'
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 961193617923076404
+      identification: 
+        name: Primary Report
+        alias: 1254523
+
+    columns: 
+    - # ====== Column: MASTER_ID ===================================
+      id: 116504785806054009
+      identification: 
+        column-name: MASTER_ID
+        type: Plain Text
+
+      heading: 
+        heading: Master Id
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: REVISION ====================================
+      id: 116504864962054010
+      identification: 
+        column-name: REVISION
+        type: Plain Text
+
+      heading: 
+        heading: Revision
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Id (MCN) ===============================
+      id: 116504955805054011
+      identification: 
+        column-name: Case Id (MCN)
+        type: Plain Text
+
+      heading: 
+        heading: Case Id (mcn)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: CASE TYPE ===================================
+      id: 116505079425054012
+      identification: 
+        column-name: CASE TYPE
+        type: Plain Text
+
+      heading: 
+        heading: Case Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: SERIOUSNESS =================================
+      id: 116505109699054013
+      identification: 
+        column-name: SERIOUSNESS
+        type: Plain Text
+
+      heading: 
+        heading: Seriousness
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Country of Reporter =========================
+      id: 116505243787054014
+      identification: 
+        column-name: Country of Reporter
+        type: Plain Text
+
+      heading: 
+        heading: Country Of Reporter
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date(s) Received by Company =================
+      id: 116505324326054015
+      identification: 
+        column-name: Date(s) Received by Company
+        type: Plain Text
+
+      heading: 
+        heading: Date(s) Received By Company
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Date(s) Received by PV ======================
+      id: 116505434245054016
+      identification: 
+        column-name: Date(s) Received by PV
+        type: Plain Text
+
+      heading: 
+        heading: Date(s) Received By Pv
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: All Suspect Drugs (generic name) ============
+      id: 116505580975054017
+      identification: 
+        column-name: All Suspect Drugs (generic name)
+        type: Plain Text
+
+      heading: 
+        heading: All Suspect Drugs (generic Name)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 90
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Events (Serious & non-serious; MedDRA PT) ===
+      id: 116505692856054018
+      identification: 
+        column-name: Events (Serious & non-serious; MedDRA PT)
+        type: Plain Text
+
+      heading: 
+        heading: Events (serious &amp; Non-serious; Meddra Pt)
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 100
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5021_ACCESS_TOKEN =======================
+  id: 126880555733938555
+  identification: 
+    name: P5021_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 90
+    region: Reports # 919367815403904873
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+

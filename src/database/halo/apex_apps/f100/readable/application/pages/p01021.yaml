@@ -1,0 +1,1371 @@
+---
+# ====== Page: Product faceted search ========================
+id: 1021
+identification: 
+  name: Product faceted search
+  alias: PRODUCT-FACETED-SEARCH
+  title: Product faceted search
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+
+dialog: 
+  width: 1400
+  height: 1000
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Arguments Must Have Checksum
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Dasboard ====================================
+  id: 267738150136135399
+  identification: 
+    name: Dasboard
+    type: Static Content
+
+  source: 
+    html-code: '<span style="color: #008000; font-weight: bold"><div></span> <span style="color: #BB4444">id="Dashboard"</span><span style="color: #008000; font-weight: bold">></div></span>'
+
+  layout: 
+    sequence: 30
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: false
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - t-Region--noPadding
+    - t-Region--removeHeader
+    - t-Region--noUI
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    static-id: Dashboard
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Search Results ==============================
+  id: 356033135384324647
+  identification: 
+    name: Search Results
+    type: Classic Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      select
+          MPD_MP.MASTER_ID as MASTER_ID,
+          MPD_MP_ATC.ATC_CODE as ATC_CODE,
+          MPD_MP_PP.SCIENTIFIC_NAME as SCIENTIFIC_NAME,
+          MPD_MP_PP.UNIT_OF_PRESENTATION as UNIT_OF_PRESENTATION,
+          MPD_SUBSTANCE.CAS_NUMBER as CAS_NUMBER,
+          MPD_SUBSTANCE.MOLECULAR_FORMULA as MOLECULAR_FORMULA,
+          MPD_SUBSTANCE.SUBSTANCE_PREFERRED_NAME as SUBSTANCE_PREFERRED_NAME,
+          MPD_MP.PRODUCT_TYPE_ID as PRODUCT_TYPE_ID,
+          MPD_MP.ADDITIONAL_MONITORING as ADDITIONAL_MONITORING,
+          MPD_MP.SPECIAL_MEASURES as SPECIAL_MEASURES,
+          MPD_MP.PAEDIATRIC_USE_FLAG as PAEDIATRIC_USE_FLAG,
+          MPD_MP.PRODUCT_GENERIC_NAME as PRODUCT_GENERIC_NAME,
+          MPD_MP.PRODUCT_SHORT_NAME as PRODUCT_SHORT_NAME,
+          MPD_MP_LICENSE.APPLICATION_NUM as APPLICATION_NUM,
+          MPD_MP_LICENSE.MAH_ORG_ID as MAH_ORG_ID,
+          MPD_MP_LICENSE.AUTH_COUNTRY_CODE as AUTH_COUNTRY_CODE,
+          MPD_MP_LICENSE.AUTH_DATE as AUTH_DATE 
+       from MPD_MP_LICENSE MPD_MP_LICENSE,
+          MPD_SUBSTANCE MPD_SUBSTANCE,
+          MPD_MP_PP_ING MPD_MP_PP_ING,
+          MPD_MP_PP MPD_MP_PP,
+          MPD_MP_ATC MPD_MP_ATC,
+          GOM_PROCESS_MASTER_LINKED_RECORDS GOM_PROCESS_MASTER_LINKED_RECORDS,
+          MPD_MP MPD_MP 
+       where MPD_MP.MASTER_ID=GOM_PROCESS_MASTER_LINKED_RECORDS.MASTER_ID(+)
+          and MPD_MP.MPD_MP_ID=MPD_MP_ATC.MPD_MP_ID(+)
+          and MPD_MP.MPD_MP_ID=MPD_MP_PP.MPD_MP_ID(+)
+          and (MPD_MP_PP.MPD_MP_PP_ID=MPD_MP_PP_ING.MPD_MP_PP_ID(+)
+          and MPD_MP_PP_ING.INGREDIENT_ROLE_ID = 1)
+          and MPD_MP_PP_ING.MPD_SUBSTANCE_ID=MPD_SUBSTANCE.MPD_SUBSTANCE_ID(+)
+          and GOM_PROCESS_MASTER_LINKED_RECORDS.LINKED_MASTER_ID=MPD_MP_LICENSE.MASTER_ID(+)
+
+  layout: 
+    sequence: 50
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Interactive Report
+    template-options: 
+    - '#DEFAULT#'
+    - js-showMaximizeButton
+    - margin-bottom-none
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-cache: 
+    caching: Enabled
+    cache-timeout: 1 day
+    depends-on-item(s): 
+    - APP_REQUEST_DATA_HASH
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    layout: 
+      number-of-rows-type: Static Value
+      number-of-rows: 15
+
+    appearance: 
+      template-type: Theme
+      template: Standard
+      template-options: 
+      - '#DEFAULT#'
+      - t-Report--altRowsDefault
+      - t-Report--rowHighlight
+
+    pagination: 
+      type: Row Ranges X to Y (with next and previous links)
+      display-position: Bottom - Right
+      partial-page-refresh: true
+
+    performance: 
+      lazy-loading: false
+
+    break-formatting: 
+      break-columns: No Break
+
+    advanced: 
+      strip-html: false
+      sort-nulls: Last
+
+    heading: 
+      type: Custom Headings
+
+    download: 
+      csv-export-enabled: true
+      csv-separator: ;
+      link-text: Download
+      filename: product_search
+
+    printing: 
+      enabled: false
+
+  columns: 
+  - # ====== Column: MASTER_ID ===================================
+    id: 90515165314490293
+    identification: 
+      column-name: MASTER_ID
+      type: Plain Text
+
+    heading: 
+      heading: Master Id
+      alignment: center
+
+    layout: 
+      sequence: 10
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: ATC_CODE ====================================
+    id: 90515554461490293
+    identification: 
+      column-name: ATC_CODE
+      type: Plain Text
+
+    heading: 
+      heading: Atc Code
+      alignment: center
+
+    layout: 
+      sequence: 70
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: SCIENTIFIC_NAME =============================
+    id: 90515940887490293
+    identification: 
+      column-name: SCIENTIFIC_NAME
+      type: Plain Text
+
+    heading: 
+      heading: Scientific Name
+      alignment: center
+
+    layout: 
+      sequence: 40
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: UNIT_OF_PRESENTATION ========================
+    id: 90516319534490293
+    identification: 
+      column-name: UNIT_OF_PRESENTATION
+      type: Plain Text
+
+    heading: 
+      heading: Unit Of Presentation
+      alignment: center
+
+    layout: 
+      sequence: 80
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: CAS_NUMBER ==================================
+    id: 90516788844490294
+    identification: 
+      column-name: CAS_NUMBER
+      type: Plain Text
+
+    heading: 
+      heading: Cas Number
+      alignment: center
+
+    layout: 
+      sequence: 100
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: MOLECULAR_FORMULA ===========================
+    id: 90517144196490294
+    identification: 
+      column-name: MOLECULAR_FORMULA
+      type: Hidden
+
+    layout: 
+      sequence: 110
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: SUBSTANCE_PREFERRED_NAME ====================
+    id: 90517562520490294
+    identification: 
+      column-name: SUBSTANCE_PREFERRED_NAME
+      type: Plain Text
+
+    heading: 
+      heading: Substance Preferred Name
+      alignment: center
+
+    layout: 
+      sequence: 90
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: PRODUCT_TYPE_ID =============================
+    id: 90517955456490294
+    identification: 
+      column-name: PRODUCT_TYPE_ID
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Product Type Id
+      alignment: center
+
+    layout: 
+      sequence: 60
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: MPD_PRODUCT_TYPE # 66230709879354839
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: ADDITIONAL_MONITORING =======================
+    id: 90518381655490294
+    identification: 
+      column-name: ADDITIONAL_MONITORING
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: Additional Monitoring
+      alignment: center
+
+    layout: 
+      sequence: 120
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: YESNONA_DYNAMIC # 10686245999849402
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: SPECIAL_MEASURES ============================
+    id: 90518796659490294
+    identification: 
+      column-name: SPECIAL_MEASURES
+      type: Plain Text
+
+    heading: 
+      heading: Special Measures
+      alignment: center
+
+    layout: 
+      sequence: 130
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: PAEDIATRIC_USE_FLAG =========================
+    id: 90519168393490294
+    identification: 
+      column-name: PAEDIATRIC_USE_FLAG
+      type: Plain Text
+
+    heading: 
+      heading: Paediatric Use
+      alignment: center
+
+    layout: 
+      sequence: 140
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: PRODUCT_GENERIC_NAME ========================
+    id: 90519581159490295
+    identification: 
+      column-name: PRODUCT_GENERIC_NAME
+      type: Plain Text
+
+    heading: 
+      heading: Product Generic Name
+      alignment: center
+
+    layout: 
+      sequence: 30
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: PRODUCT_SHORT_NAME ==========================
+    id: 90519950112490295
+    identification: 
+      column-name: PRODUCT_SHORT_NAME
+      type: Hidden
+
+    layout: 
+      sequence: 50
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: APPLICATION_NUM =============================
+    id: 90520327884490295
+    identification: 
+      column-name: APPLICATION_NUM
+      type: Plain Text
+
+    heading: 
+      heading: Application Num
+      alignment: center
+
+    layout: 
+      sequence: 160
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: MAH_ORG_ID ==================================
+    id: 90520725163490295
+    identification: 
+      column-name: MAH_ORG_ID
+      type: Plain Text (based on List of Values)
+
+    heading: 
+      heading: MAH
+      alignment: center
+
+    layout: 
+      sequence: 180
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: ORGENTITIES # 36897160416066728948
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: AUTH_COUNTRY_CODE ===========================
+    id: 90521170213490295
+    identification: 
+      column-name: AUTH_COUNTRY_CODE
+      type: Plain Text
+
+    heading: 
+      heading: Auth Country Code
+      alignment: center
+
+    layout: 
+      sequence: 150
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+  - # ====== Column: AUTH_DATE ===================================
+    id: 90521506499490295
+    identification: 
+      column-name: AUTH_DATE
+      type: Plain Text
+
+    heading: 
+      heading: Auth Date
+      alignment: center
+
+    layout: 
+      sequence: 170
+      column-alignment: start
+
+    accessibility: 
+      value-identifies-row: false
+
+    sorting: 
+      sortable: true
+
+    export-/-printing: 
+      include-in-export-/-print: true
+
+    advanced: 
+      compute-sum: false
+
+    ui-defaults-reference: 
+      table-owner: Parsing Schema
+
+    security: 
+      escape-special-characters: true
+
+- # ====== Region: Search ======================================
+  id: 356033225819324647
+  identification: 
+    name: Search
+    type: Faceted Search
+
+  source: 
+    filtered-region: Search Results # 356033135384324647
+
+  layout: 
+    sequence: 40
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: 2
+
+  appearance: 
+    template: Standard
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      batch-facet-changes: true
+      compact-numbers-threshold: 10000
+      show-current-facets: Selector
+      current-facets-selector: '#active_facets'
+      show-total-row-count: Yes
+      total-row-count-label: Total count
+      show-charts: Selector
+      charts-selector: '#Dashboard'
+      display-chart-for-top-n-values: 10
+
+  facets: 
+  - # ====== Facet: P1021_SEARCH =================================
+    id: 90523016256490296
+    identification: 
+      name: P1021_SEARCH
+      type: Search
+
+    label: 
+      label: Search
+
+    settings: 
+      search-type: Row Search
+      input-field: Top of Faceted Search Region
+
+    layout: 
+      sequence: 10
+
+    source: 
+      database-column(s): ATC_CODE,CAS_NUMBER,SUBSTANCE_PREFERRED_NAME,SCIENTIFIC_NAME,UNIT_OF_PRESENTATION,FULL_NAME,TRADE_NAME,APPLICATION_NUM
+
+    security: 
+      store-value-encrypted-in-session-state: false
+
+  - # ====== Facet: P1021_ATC ====================================
+    id: 90523832873490297
+    identification: 
+      name: P1021_ATC
+      type: Input Field
+
+    label: 
+      label: ATC
+      show-label-for-current-facet: true
+
+    settings: 
+      comparison-operator: starts with
+      user-can-choose-operator: false
+      case-sensitive: false
+      current-label: ATC
+
+    layout: 
+      sequence: 30
+
+    advanced: 
+      display-toggling: false
+      collapsible: false
+
+    source: 
+      database-column: ATC_CODE
+      data-type: VARCHAR2
+
+    security: 
+      store-value-encrypted-in-session-state: false
+
+  - # ====== Facet: P1021_SUBSTANCE_NAME =========================
+    id: 90524669917490297
+    identification: 
+      name: P1021_SUBSTANCE_NAME
+      type: Input Field
+
+    label: 
+      label: Substance name
+      show-label-for-current-facet: true
+
+    settings: 
+      comparison-operator: starts with
+      user-can-choose-operator: false
+      case-sensitive: false
+      current-label: Substance name
+
+    layout: 
+      sequence: 40
+
+    advanced: 
+      display-toggling: false
+      collapsible: false
+
+    source: 
+      database-column: SUBSTANCE_PREFERRED_NAME
+      data-type: VARCHAR2
+
+    security: 
+      store-value-encrypted-in-session-state: false
+
+  - # ====== Facet: P1021_LICENSE_COUNTRY ========================
+    id: 90525072677490297
+    identification: 
+      name: P1021_LICENSE_COUNTRY
+      type: Checkbox Group
+
+    label: 
+      label: License Country
+      show-label-for-current-facet: true
+
+    layout: 
+      sequence: 50
+
+    list-of-values: 
+      type: Distinct Values
+      sort-direction: Ascending
+      include-null-option: true
+      null-display-value: Blank
+
+    list-entries: 
+      compute-counts: true
+      show-counts: true
+      zero-count-entries: Hide
+      sort-by-top-counts: true
+      show-selected-first: false
+      maximum-displayed-entries: 10
+      display-filter-initially: false
+
+    actions-menu: 
+      filter: false
+      chart: true
+
+    advanced: 
+      show-chart-initially: false
+      display-toggling: false
+      collapsible: true
+      initially-collapsed: false
+
+    source: 
+      database-column: AUTH_COUNTRY_CODE
+      data-type: VARCHAR2
+
+    multiple-values: 
+      type: No
+
+    security: 
+      store-value-encrypted-in-session-state: false
+      escape-special-characters: true
+
+  - # ====== Facet: P1021_PRODUCT_TYPE ===========================
+    id: 90525433941490297
+    identification: 
+      name: P1021_PRODUCT_TYPE
+      type: Checkbox Group
+
+    label: 
+      label: Product Type
+      show-label-for-current-facet: true
+
+    layout: 
+      sequence: 60
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: MPD_PRODUCT_TYPE # 66230709879354839
+      include-null-option: true
+      null-display-value: Blank
+
+    list-entries: 
+      compute-counts: true
+      show-counts: true
+      zero-count-entries: Hide
+      sort-by-top-counts: true
+      show-selected-first: false
+      maximum-displayed-entries: 5
+      display-filter-initially: false
+
+    actions-menu: 
+      filter: false
+      chart: true
+
+    advanced: 
+      show-chart-initially: false
+      display-toggling: false
+      collapsible: true
+      initially-collapsed: false
+
+    source: 
+      database-column: PRODUCT_TYPE_ID
+      data-type: NUMBER
+
+    multiple-values: 
+      type: No
+
+    security: 
+      store-value-encrypted-in-session-state: false
+      escape-special-characters: true
+
+  facet-groups: 
+  - # ====== Facet Group: Flags ==================================
+    id: 90522298647490296
+    label: 
+      label: Flags
+
+    layout: 
+      sequence: 20
+
+    list-entries: 
+      compute-counts: true
+      show-counts: true
+      zero-count-entries: Hide
+      sort-by-top-counts: true
+      show-selected-first: false
+      maximum-displayed-entries: 5
+
+    actions-menu: 
+      chart: true
+
+    advanced: 
+      show-chart-initially: false
+      display-toggling: false
+      collapsible: false
+      combine-filters: OR (Union)
+
+    checkboxes: 
+    - # ====== Checkbox: P1021_ADDITIONAL_MONITORING ===============
+      id: 90522680073490296
+      identification: 
+        name: P1021_ADDITIONAL_MONITORING
+        type: Checkbox
+
+      label: 
+        label: Additional Monitoring
+        show-label-for-current-facet: true
+
+      settings: 
+        use-defaults: false
+        checked-value: 1
+
+      layout: 
+        sequence: 10
+        facet-group: Flags # 90522298647490296
+
+      source: 
+        database-column: ADDITIONAL_MONITORING
+        data-type: VARCHAR2
+
+      security: 
+        store-value-encrypted-in-session-state: false
+
+    - # ====== Checkbox: P1021_SPECIAL_MEASURES ====================
+      id: 90523442093490297
+      identification: 
+        name: P1021_SPECIAL_MEASURES
+        type: Checkbox
+
+      label: 
+        label: Special measures
+        show-label-for-current-facet: true
+
+      settings: 
+        use-defaults: false
+        checked-value: 1
+
+      layout: 
+        sequence: 20
+        facet-group: Flags # 90522298647490296
+
+      source: 
+        database-column: SPECIAL_MEASURES
+        data-type: VARCHAR2
+
+      security: 
+        store-value-encrypted-in-session-state: false
+
+    - # ====== Checkbox: P1021_PAEDIATRIC_USE_FLAG =================
+      id: 90524283161490297
+      identification: 
+        name: P1021_PAEDIATRIC_USE_FLAG
+        type: Checkbox
+
+      label: 
+        label: Paediatric use
+        show-label-for-current-facet: true
+
+      settings: 
+        use-defaults: false
+        checked-value: 1
+
+      layout: 
+        sequence: 30
+        facet-group: Flags # 90522298647490296
+
+      source: 
+        database-column: PAEDIATRIC_USE_FLAG
+        data-type: VARCHAR2
+
+      security: 
+        store-value-encrypted-in-session-state: false
+
+  filters: 
+  - # ====== Filter: P1021_SEARCH ================================
+    id: 90523016256490296
+    identification: 
+      name: P1021_SEARCH
+      type: Search
+
+    label: 
+      label: Search
+
+    settings: 
+      search-type: Row Search
+      collapsed-search-field: false
+
+    layout: 
+      sequence: 10
+
+    source: 
+      database-column(s): ATC_CODE,CAS_NUMBER,SUBSTANCE_PREFERRED_NAME,SCIENTIFIC_NAME,UNIT_OF_PRESENTATION,FULL_NAME,TRADE_NAME,APPLICATION_NUM
+
+    security: 
+      store-value-encrypted-in-session-state: false
+
+  - # ====== Filter: P1021_ATC ===================================
+    id: 90523832873490297
+    identification: 
+      name: P1021_ATC
+      type: Input Field
+
+    label: 
+      label: ATC
+
+    settings: 
+      comparison-operator: starts with
+      user-can-choose-operator: false
+      case-sensitive: false
+      current-label: ATC
+
+    layout: 
+      sequence: 30
+
+    suggestions: 
+      type: None
+
+    source: 
+      database-column: ATC_CODE
+      data-type: VARCHAR2
+
+    security: 
+      store-value-encrypted-in-session-state: false
+
+  - # ====== Filter: P1021_SUBSTANCE_NAME ========================
+    id: 90524669917490297
+    identification: 
+      name: P1021_SUBSTANCE_NAME
+      type: Input Field
+
+    label: 
+      label: Substance name
+
+    settings: 
+      comparison-operator: starts with
+      user-can-choose-operator: false
+      case-sensitive: false
+      current-label: Substance name
+
+    layout: 
+      sequence: 40
+
+    suggestions: 
+      type: None
+
+    source: 
+      database-column: SUBSTANCE_PREFERRED_NAME
+      data-type: VARCHAR2
+
+    security: 
+      store-value-encrypted-in-session-state: false
+
+  - # ====== Filter: P1021_LICENSE_COUNTRY =======================
+    id: 90525072677490297
+    identification: 
+      name: P1021_LICENSE_COUNTRY
+      type: Checkbox Group
+
+    label: 
+      label: License Country
+
+    layout: 
+      sequence: 50
+
+    list-of-values: 
+      type: Distinct Values
+      sort-direction: Ascending
+      include-null-option: true
+      null-display-value: Blank
+
+    list-entries: 
+      compute-counts: true
+      show-counts: true
+      zero-count-entries: Hide
+      sort-by-top-counts: true
+      show-selected-first: false
+      client-side-filtering: false
+
+    suggestions: 
+      type: None
+
+    source: 
+      database-column: AUTH_COUNTRY_CODE
+      data-type: VARCHAR2
+
+    multiple-values: 
+      type: No
+
+    security: 
+      store-value-encrypted-in-session-state: false
+      escape-special-characters: true
+
+  - # ====== Filter: P1021_PRODUCT_TYPE ==========================
+    id: 90525433941490297
+    identification: 
+      name: P1021_PRODUCT_TYPE
+      type: Checkbox Group
+
+    label: 
+      label: Product Type
+
+    layout: 
+      sequence: 60
+
+    list-of-values: 
+      type: Shared Component
+      list-of-values: MPD_PRODUCT_TYPE # 66230709879354839
+      include-null-option: true
+      null-display-value: Blank
+
+    list-entries: 
+      compute-counts: true
+      show-counts: true
+      zero-count-entries: Hide
+      sort-by-top-counts: true
+      show-selected-first: false
+      client-side-filtering: false
+
+    suggestions: 
+      type: None
+
+    source: 
+      database-column: PRODUCT_TYPE_ID
+      data-type: NUMBER
+
+    multiple-values: 
+      type: No
+
+    security: 
+      store-value-encrypted-in-session-state: false
+      escape-special-characters: true
+
+  filter-groups: 
+  - # ====== Filter Group: Flags =================================
+    id: 90522298647490296
+    label: 
+      label: Flags
+
+    layout: 
+      sequence: 20
+
+    list-entries: 
+      compute-counts: true
+      show-counts: true
+      zero-count-entries: Hide
+      sort-by-top-counts: true
+      show-selected-first: false
+
+    suggestions: 
+      type: None
+
+    advanced: 
+      combine-filters: OR (Union)
+
+    checkboxes: 
+    - # ====== Checkbox: P1021_ADDITIONAL_MONITORING ===============
+      id: 90522680073490296
+      identification: 
+        name: P1021_ADDITIONAL_MONITORING
+        type: Checkbox
+
+      label: 
+        label: Additional Monitoring
+
+      settings: 
+        use-defaults: false
+        checked-value: 1
+
+      layout: 
+        sequence: 10
+        filter-group: Flags # 90522298647490296
+
+      source: 
+        database-column: ADDITIONAL_MONITORING
+        data-type: VARCHAR2
+
+      security: 
+        store-value-encrypted-in-session-state: false
+
+    - # ====== Checkbox: P1021_SPECIAL_MEASURES ====================
+      id: 90523442093490297
+      identification: 
+        name: P1021_SPECIAL_MEASURES
+        type: Checkbox
+
+      label: 
+        label: Special measures
+
+      settings: 
+        use-defaults: false
+        checked-value: 1
+
+      layout: 
+        sequence: 20
+        filter-group: Flags # 90522298647490296
+
+      source: 
+        database-column: SPECIAL_MEASURES
+        data-type: VARCHAR2
+
+      security: 
+        store-value-encrypted-in-session-state: false
+
+    - # ====== Checkbox: P1021_PAEDIATRIC_USE_FLAG =================
+      id: 90524283161490297
+      identification: 
+        name: P1021_PAEDIATRIC_USE_FLAG
+        type: Checkbox
+
+      label: 
+        label: Paediatric use
+
+      settings: 
+        use-defaults: false
+        checked-value: 1
+
+      layout: 
+        sequence: 30
+        filter-group: Flags # 90522298647490296
+
+      source: 
+        database-column: PAEDIATRIC_USE_FLAG
+        data-type: VARCHAR2
+
+      security: 
+        store-value-encrypted-in-session-state: false
+
+- # ====== Region: Button Bar ==================================
+  id: 356034086305324652
+  identification: 
+    name: Button Bar
+    type: Static Content
+
+  source: 
+    html-code: <div id="active_facets"></div>
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+buttons: 
+- # ====== Button: RESET =======================================
+  id: 90526118899490298
+  identification: 
+    button-name: RESET
+    label: Reset
+
+  layout: 
+    sequence: 10
+    region: Button Bar # 356034086305324652
+    slot: NEXT
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - t-Button--padTop
+    - t-Button--padBottom
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:1021:&SESSION.::&DEBUG.:RR,5020::'
+      page: 1021 # Product faceted search
+      clear-cache: RR,5020
+
+    warn-on-unsaved-changes: Do Not Check
+

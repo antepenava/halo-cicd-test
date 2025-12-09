@@ -1,0 +1,2339 @@
+---
+# ====== Page: Work done with charts 2014 ====================
+id: 5008
+identification: 
+  name: Work done with charts 2014
+  alias: WORK-DONE-WITH-CHARTS-2014
+  title: Work done with charts 2014
+
+appearance: 
+  page-mode: Non-Modal Dialog
+  dialog-template: Theme Default
+  template-options: 
+  - '#DEFAULT#'
+  - ui-dialog--stretch
+
+dialog: 
+  chained: true
+
+navigation-menu: 
+  override-user-interface-level: false
+
+navigation: 
+  cursor-focus: Do not focus cursor
+  warn-on-unsaved-changes: true
+
+css: 
+  inline: |
+    #sublist .t-fht-thead{
+      overflow: auto !important;
+    }
+
+security: 
+  authentication: Page Requires Authentication
+  deep-linking: Application Default
+  page-access-protection: Unrestricted
+  form-auto-complete: Off
+  browser-cache: Application Default
+
+session-management: 
+  rejoin-sessions: Application Default
+
+advanced: 
+  enable-duplicate-page-submissions: Yes - Enable page to be re-posted
+  reload-on-submit: Only for Success
+
+server-cache: 
+  caching: Disabled
+
+regions: 
+- # ====== Region: Record Filters ==============================
+  id: 605676616554370824
+  identification: 
+    name: Record Filters
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Select date range and/or any other choices fr
+  id: 605676874764370826
+  identification: 
+    name: Select date range and/or any other choices from the drop down lists and  click on "filter"
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: Record Filters # 605676616554370824
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Filters =====================================
+  id: 605676911900370827
+  identification: 
+    name: Filters
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Select date range and/or any other choices from the drop down lists and  click on "filter" # 605676874764370826
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Tasks per date ==============================
+  id: 606304808229737800
+  identification: 
+    name: Tasks per date
+    type: Chart
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT COUNT(T1.MASTER_ID) AS "Number of records", T1.TASK_CREATED
+      
+      /*FROM 
+      (
+      
+              SELECT VWF.MASTER_ID, VWF.REVISION, VWF."USER" AS HALO_USER, VWF.WORKFLOW, VWF.TASK, TO_DATE(TO_CHAR(VWF."TASK CREATED", 'DD-MM-YYYY'), 'DD-MM-YYYY') AS TASK_CREATED, VWF."TASK COMPLETED" AS TASK_COMPLETED, VWF.LATE, 
+                  (SELECT GPM.MASTER_DUEDATE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS DUE_DATE, --- TAKE DUE_DATE FROM THE LATEST VERSION OF THE RECORD 
+                  (SELECT DISTINCT IR."Report type" FROM HALO.VIEW_INTAKE_RECORDS IR WHERE IR."Unique ID" = VWF.MASTER_ID) AS REPORT_TYPE
+              FROM VIEW_WORKLOG VWF  
+              WHERE "USER" LIKE ('%MHRA%')
+              ORDER BY TASK_CREATED ASC
+      ) T1
+      */
+      
+      FROM 
+      (
+      
+              SELECT VWF.MASTER_ID, VWF.REVISION, VWF."USER" AS HALO_USER, VWF.WORKFLOW, VWF.TASK, TO_DATE(TO_CHAR(VWF."TASK CREATED", 'DD-MM-YYYY'), 'DD-MM-YYYY') AS TASK_CREATED, VWF."TASK COMPLETED" AS "TASK COMPLETE", VWF.LATE, 
+                  (SELECT GPM.MASTER_DUEDATE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS DUE_DATE, --- TAKE DUE_DATE FROM THE LATEST VERSION OF THE RECORD 
+                  (SELECT UPPER(VMT."TYPE") FROM VIEW_MASTER_TYPES VMT JOIN GOM_PROCESS_MASTER GPM ON VMT.TYPE_ID = GPM.MASTER_TYPE WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS "Record Source", 
+                  --(SELECT DISTINCT IR."Report type" FROM HALO.VIEW_INTAKE_RECORDS IR WHERE IR."Unique ID" = VWF.MASTER_ID) AS REPORT_TYPE,
+                  NVL(
+                      (SELECT UPPER(DECODE(c.c_1_3, 1, 'Spontaneous Report', 2, 'Report from study', 3, 'Other', 4, 'Not available to sender (unknown)', 5, 'Study/Other Studies', 6, 'Study/Clinical Trials', 7, 'Spontaneous Report', 8,'Not Available', 9, 'Solicited', 10, 'Study/Individual Patient Use','')) 
+                      FROM gom_e2br3_c C WHERE C.MASTER_ID = VWF.MASTER_ID AND C.REVISION = VWF.REVISION),
+                      (SELECT UPPER(MIR.REPORT_TYPE) FROM MIR_ADMIN_INFO MIR WHERE MIR.master_id = VWF.master_id AND MIR.REVISION = VWF.REVISION)
+                  ) AS REPORT_TYPE,
+                  (SELECT GPM.MASTER_WORKFLOW_COMPLETE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.REVISION = VWF.REVISION AND GPM.CURRENT_REVISION =1) AS MASTER_WORKFLOW_COMPLETE,
+                  RECORD_CREATED
+              FROM VIEW_WORKLOG VWF  
+              WHERE "USER" LIKE ('%MHRA%')
+              ORDER BY TASK_CREATED ASC
+      ) 
+      T1
+      
+      JOIN
+      
+                  (SELECT GPM.MASTER_ID, GPM.REVISION, 
+                          CASE WHEN  WF.WF_COREPROCESS = 1 THEN 'Medicine'
+                          WHEN  WF.WF_COREPROCESS = 101 THEN 'Negative ACK'
+                          WHEN  WF.WF_COREPROCESS = 100550 THEN 'Bloods'
+                          WHEN  WF.WF_COREPROCESS = 8 THEN 'Devices'
+                          WHEN  WF.WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                          WHEN  WF.WF_COREPROCESS = 100551 THEN 'Defectives'
+                          ELSE NULL END AS  "Process Module"
+                      FROM GOM_PROCESS_MASTER GPM 
+                      JOIN gom_wf WF
+                      ON GPM.MASTER_WF_ID = WF.WF_ID
+                      WHERE GPM.CURRENT_REVISION = 1
+                  ) T2
+      
+      ON T2.MASTER_ID = T1.MASTER_ID AND T2.REVISION = T1.REVISION
+      
+      
+      WHERE T1.MASTER_WORKFLOW_COMPLETE = 1
+      /* DEPRECATED. NOW SHOWING ONLY LAST 2 MONTHS OF DATA
+      AND
+               (
+                  (:P5008_DATE_COMPLETED_FROM is null or :P5008_DATE_COMPLETED_FROM <= TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY'))
+                  and (:P5008_DATE_COMPLETED_TO  is null or :P5008_DATE_COMPLETED_TO >= TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY'))
+              )
+      */
+      AND TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY') >= NVL(:P5008_DATE_COMPLETED_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+      AND TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY') <= NVL(:P5008_DATE_COMPLETED_TO, CURRENT_DATE)
+      
+      
+      
+      --WHERE TASK_CREATED BETWEEN TO_DATE(:P5008_DATE_CREATED_FROM, 'DD-MON-YYYY') AND TO_DATE(:P5008_DATE_CREATED_TO, 'DD-MON-YYYY')
+      
+      
+      --AND :P5008_REPORT_TYPE IS NULL OR REPORT_TYPE = :P5008_REPORT_TYPE -- THIS TIPE TAKES THE NULL IN THE LIST AS NONE FILTER IN THE FIELD NOT AS A NULL VALUE
+      --AND :P5008_USER IS NULL OR HALO_USER = :P5008_USER
+      --AND :P5008_TASK IS NULL OR TASK = :P5008_TASK
+      AND
+      (
+                  :P5008_REPORT_TYPE is null or REPORT_TYPE in ( 
+                      select regexp_substr(:P5008_REPORT_TYPE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_REPORT_TYPE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_USER is null or HALO_USER in ( 
+                      select regexp_substr(:P5008_USER,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_USER, '[^:]+', 1, level) is not null 
+                  )
+              )
+      AND
+      (
+                  :P5008_TASK is null or TASK in ( 
+                      select regexp_substr(:P5008_TASK,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_TASK, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_REPORT_SOURCE is null or "Record Source" in ( 
+                      select regexp_substr(:P5008_REPORT_SOURCE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_REPORT_SOURCE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_PROCESS_MODULE is null or "Process Module" in ( 
+                      select regexp_substr(:P5008_PROCESS_MODULE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_PROCESS_MODULE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      
+      AND
+      (
+                  :P5008_WORKFLOW is null or WORKFLOW in ( 
+                      select regexp_substr(:P5008_WORKFLOW,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_WORKFLOW, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      GROUP BY TASK_CREATED 
+      ORDER BY TASK_CREATED ASC
+
+  layout: 
+    sequence: 400
+    parent-region: Main # 1474979488786247594
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  security: 
+    escape-special-characters: true
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 83332642000058601
+    chart: 
+      type: Bar
+
+    appearance: 
+      orientation: Vertical
+      stack: false
+
+    layout: 
+      height: 450
+
+    data-cursor: 
+      cursor: Automatic
+      behavior: Automatic
+      dim-on-hover: true
+
+    multi-series-chart-data: 
+      fill-gaps-in-chart-data: true
+      sort-order: Label - Ascending
+      render-gap-as-zero: true
+
+    settings: 
+      time-axis-type: Automatic
+      zoom-and-scroll: No
+
+    animation: 
+      on-display: Zoom
+      on-data-change: Automatic
+
+    tooltip: 
+      show: true
+      show-series-name: false
+      show-group-name: true
+      show-value: true
+
+    legend: 
+      show: false
+
+    series: 
+    - # ====== Series: TASK PER DATE ===============================
+      id: 83334307581058603
+      identification: 
+        name: TASK PER DATE
+
+      execution: 
+        sequence: 10
+
+      source: 
+        location: Local Database
+        type: SQL Query
+        sql-query: |
+          SELECT COUNT(T1.MASTER_ID) AS "Number of records", T1.TASK_CREATED
+          
+          /*FROM 
+          (
+          
+                  SELECT VWF.MASTER_ID, VWF.REVISION, VWF."USER" AS HALO_USER, VWF.WORKFLOW, VWF.TASK, TO_DATE(TO_CHAR(VWF."TASK CREATED", 'DD-MM-YYYY'), 'DD-MM-YYYY') AS TASK_CREATED, VWF."TASK COMPLETED" AS TASK_COMPLETED, VWF.LATE, 
+                      (SELECT GPM.MASTER_DUEDATE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS DUE_DATE, --- TAKE DUE_DATE FROM THE LATEST VERSION OF THE RECORD 
+                      (SELECT DISTINCT IR."Report type" FROM HALO.VIEW_INTAKE_RECORDS IR WHERE IR."Unique ID" = VWF.MASTER_ID) AS REPORT_TYPE
+                  FROM VIEW_WORKLOG VWF  
+                  WHERE "USER" LIKE ('%MHRA%')
+                  ORDER BY TASK_CREATED ASC
+          ) T1
+          */
+          
+          FROM 
+          (
+          
+                  SELECT VWF.MASTER_ID, VWF.REVISION, VWF."USER" AS HALO_USER, VWF.WORKFLOW, VWF.TASK, TO_DATE(TO_CHAR(VWF."TASK CREATED", 'DD-MM-YYYY'), 'DD-MM-YYYY') AS TASK_CREATED, VWF."TASK COMPLETED" AS "TASK COMPLETE", VWF.LATE, 
+                      (SELECT GPM.MASTER_DUEDATE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS DUE_DATE, --- TAKE DUE_DATE FROM THE LATEST VERSION OF THE RECORD 
+                      (SELECT UPPER(VMT."TYPE") FROM VIEW_MASTER_TYPES VMT JOIN GOM_PROCESS_MASTER GPM ON VMT.TYPE_ID = GPM.MASTER_TYPE WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS "Record Source", 
+                      --(SELECT DISTINCT IR."Report type" FROM HALO.VIEW_INTAKE_RECORDS IR WHERE IR."Unique ID" = VWF.MASTER_ID) AS REPORT_TYPE,
+                      NVL(
+                          (SELECT UPPER(DECODE(c.c_1_3, 1, 'Spontaneous Report', 2, 'Report from study', 3, 'Other', 4, 'Not available to sender (unknown)', 5, 'Study/Other Studies', 6, 'Study/Clinical Trials', 7, 'Spontaneous', 8,'Not Available', 9, 'Solicited', 10, 'Study/Individual Patient Use','')) 
+                          FROM gom_e2br3_c C WHERE C.MASTER_ID = VWF.MASTER_ID AND C.REVISION = VWF.REVISION),
+                          (SELECT UPPER(MIR.REPORT_TYPE) FROM MIR_ADMIN_INFO MIR WHERE MIR.master_id = VWF.master_id AND MIR.REVISION = VWF.REVISION)
+                      ) AS REPORT_TYPE,
+                      RECORD_CREATED
+                  FROM VIEW_WORKLOG VWF  
+                  WHERE "USER" LIKE ('%MHRA%')
+                  ORDER BY TASK_CREATED ASC
+          ) 
+          T1
+          
+          JOIN
+          
+                      (SELECT GPM.MASTER_ID, GPM.REVISION, 
+                              CASE WHEN LOWER(WF.WF_RECORDPREFIX) LIKE 'dev%' then 'Devices'
+                              WHEN (LOWER(WF.WF_RECORDPREFIX) LIKE 'icsr%' OR LOWER(WF.WF_RECORDPREFIX) LIKE 'icsr%') THEN 'Medicines'
+                              WHEN (LOWER(WF.WF_RECORDPREFIX) LIKE 'icsr%' OR LOWER(WF.WF_RECORDPREFIX) LIKE 'blood%') THEN 'Blood'  
+                              ELSE WF_RECORDPREFIX END AS "Process Module"
+                          FROM GOM_PROCESS_MASTER GPM 
+                          JOIN gom_wf WF
+                          ON GPM.MASTER_WF_ID = WF.WF_ID
+                          WHERE GPM.CURRENT_REVISION = 1
+                      ) T2
+          
+          ON T2.MASTER_ID = T1.MASTER_ID AND T2.REVISION = T1.REVISION
+          
+          /* DEPRECATED. NOW SHOWING ONLY LAST 2 MONTHS OF DATA
+          WHERE
+                   (
+                      (:P5008_DATE_COMPLETED_FROM is null or :P5008_DATE_COMPLETED_FROM <= TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY'))
+                      and (:P5008_DATE_COMPLETED_TO  is null or :P5008_DATE_COMPLETED_TO >= TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY'))
+                  )
+          */
+          
+          WHERE TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY') >= NVL(:P5008_DATE_COMPLETED_FROM, (ADD_MONTHS(TRUNC(current_date) + 1, -2)))
+          AND TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY') <= NVL(:P5008_DATE_COMPLETED_TO, CURRENT_DATE)
+          
+          
+          --WHERE TASK_CREATED BETWEEN TO_DATE(:P5008_DATE_CREATED_FROM, 'DD-MON-YYYY') AND TO_DATE(:P5008_DATE_CREATED_TO, 'DD-MON-YYYY')
+          
+          
+          --AND :P5008_REPORT_TYPE IS NULL OR REPORT_TYPE = :P5008_REPORT_TYPE -- THIS TIPE TAKES THE NULL IN THE LIST AS NONE FILTER IN THE FIELD NOT AS A NULL VALUE
+          --AND :P5008_USER IS NULL OR HALO_USER = :P5008_USER
+          --AND :P5008_TASK IS NULL OR TASK = :P5008_TASK
+          AND
+          (
+                      :P5008_REPORT_TYPE is null or REPORT_TYPE in ( 
+                          select regexp_substr(:P5008_REPORT_TYPE,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5008_REPORT_TYPE, '[^:]+', 1, level) is not null 
+                      )
+                  )
+          
+          AND
+          (
+                      :P5008_USER is null or HALO_USER in ( 
+                          select regexp_substr(:P5008_USER,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5008_USER, '[^:]+', 1, level) is not null 
+                      )
+                  )
+          AND
+          (
+                      :P5008_TASK is null or TASK in ( 
+                          select regexp_substr(:P5008_TASK,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5008_TASK, '[^:]+', 1, level) is not null 
+                      )
+                  )
+          
+          AND
+          (
+                      :P5008_REPORT_SOURCE is null or "Record Source" in ( 
+                          select regexp_substr(:P5008_REPORT_SOURCE,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5008_REPORT_SOURCE, '[^:]+', 1, level) is not null 
+                      )
+                  )
+          
+          AND
+          (
+                      :P5008_PROCESS_MODULE is null or "Process Module" in ( 
+                          select regexp_substr(:P5008_PROCESS_MODULE,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5008_PROCESS_MODULE, '[^:]+', 1, level) is not null 
+                      )
+                  )
+          
+          
+          AND
+          (
+                      :P5008_WORKFLOW is null or WORKFLOW in ( 
+                          select regexp_substr(:P5008_WORKFLOW,'[^:]+', 1, level) from dual 
+                          connect by regexp_substr(:P5008_WORKFLOW, '[^:]+', 1, level) is not null 
+                      )
+                  )
+          
+          GROUP BY TASK_CREATED 
+          ORDER BY TASK_CREATED ASC
+
+      column-mapping: 
+        series-name: TASK_CREATED
+        label: TASK_CREATED
+        value: Number of records
+        z: Number of records
+        custom-column: Number of records
+
+      appearance: 
+        color: '#1D4D0B'
+        assigned-to-y2-axis: false
+
+      label: 
+        show: true
+        position: Outside Bar Edge
+        font-family: Arial Black
+        font-size: 10
+        font-color: '#000000'
+
+    axes: 
+    - # ====== Axis: y =============================================
+      id: 83333115222058602
+      identification: 
+        name: y
+        show-axis: true
+        title: TOTAL TASKS
+
+      title: 
+        font-family: Arial Black
+
+      value: 
+        format: Decimal
+        decimal-places: 0
+        format-scaling: None
+        baseline-scaling: Zero
+        scale: Linear
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: true
+
+      tick-label: 
+        show: false
+
+    - # ====== Axis: x =============================================
+      id: 83333716844058602
+      identification: 
+        name: x
+        show-axis: true
+        title: DATE THE TASK WAS CREATED
+
+      title: 
+        font-family: Arial Black
+        font-size: 10
+        font-color: '#000000'
+
+      value: 
+        format: Date - Short
+        format-scaling: Automatic
+        baseline-scaling: Minimum
+        scale: Linear
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: true
+
+      tick-label: 
+        show: true
+        rotation: true
+        position: Outside
+
+    - # ====== Axis: y2 ============================================
+      id: 201158781206030889
+      identification: 
+        name: y2
+        show-axis: true
+
+      value: 
+        format-scaling: Automatic
+        baseline-scaling: Zero
+        scale: Linear
+
+      appearance: 
+        position: Automatic
+
+      major-ticks: 
+        show: Yes
+
+      minor-ticks: 
+        show: false
+
+      tick-label: 
+        show: true
+
+      dual-y-axes: 
+        show: Automatic
+
+- # ====== Region: WORK DONE ===================================
+  id: 606306287861737815
+  identification: 
+    name: WORK DONE
+    type: Static Content
+
+  layout: 
+    sequence: 10
+    parent-region: Record Filters # 605676616554370824
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Main ========================================
+  id: 1474979488786247594
+  identification: 
+    name: Main
+    type: Static Content
+
+  layout: 
+    sequence: 20
+    parent-region: No Parent
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Blank with Attributes
+    template-options: 
+    - '#DEFAULT#'
+    render-components: Above Content
+
+  advanced: 
+    region-display-selector: true
+    exclude-title-from-translation: false
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    settings: 
+      output-as: HTML
+      expand-shortcuts: false
+
+- # ====== Region: Cases per workflow stage and date ===========
+  id: 1516786504419410866
+  identification: 
+    name: Cases per workflow stage and date
+    type: Interactive Report
+
+  source: 
+    location: Local Database
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT SUM("Number of tasks complete") AS "Number of tasks complete", "User Name", "Workflow", "Task", "Record Source", "Task Completed Date", "Due Date", "Record Type", "Task Created Date", "Case Create Date",
+               "Process Module", "KPI Target met?", FATAL, FATAL2, MASTER_WORKFLOW_COMPLETE, RECORD_COMPLETION
+      
+      
+      
+      FROM
+      (
+      SELECT COUNT(T1.MASTER_ID) AS "Number of tasks complete", T1.MASTER_ID, T1.HALO_USER AS "User Name", T1.WORKFLOW as "Workflow", UPPER(T1.TASK) as "Task", "Record Source", T1.TASK_CREATED as "Task Created Date", 
+             TO_DATE(TO_CHAR(T1."TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY')  as "Task Completed Date", T1.DUE_DATE as "Due Date", T1.REPORT_TYPE as "Record Type", TO_DATE(TO_CHAR(T1.TASK_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY') AS TASK_CREATED_DT,
+              TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY') AS "Case Create Date", T2."Process Module", FD.FATAL, FM.FATAL2, T2.MASTER_WORKFLOW_COMPLETE, TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') AS RECORD_COMPLETION,
+      
+      
+              CASE WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=3 THEN 'Yes: ' || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >3 THEN 'No: '  || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >3 THEN 'No: '  || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=3 THEN NULL
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=15 THEN 'Yes: ' || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >15 THEN 'No: '  || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=15 THEN NULL
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >15 THEN 'No: '  || LISTAGG(DISTINCT(T1.MASTER_ID))        
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=90 THEN 'Yes: '  || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >90 THEN 'No: '  || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=90 THEN NULL
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >90 THEN 'No: '  || LISTAGG(DISTINCT(T1.MASTER_ID))
+                   ELSE NULL END AS "KPI Target met?",
+      
+      
+              CASE WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=3 THEN '#4CD964'
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >3 THEN '#FF3B30'
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >3 THEN '#FF3B30'
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=3 THEN '#ffffff'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=15 THEN '#4CD964'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >15 THEN '#FF3B30'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=15 THEN '#ffffff'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >15 THEN '#FF3B30'       
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=90 THEN '#4CD964'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >90 THEN '#FF3B30'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=90 THEN '#ffffff'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >90 THEN '#FF3B30'
+                   ELSE '#ffffff' END AS BG_COLOR2,
+      
+              CASE WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=3 THEN 'black'
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >3 THEN 'white'
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >3 THEN 'white'
+                   WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=3 THEN 'black'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=15 THEN 'black'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >15 THEN 'white'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=15 THEN 'black'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >15 THEN 'white'       
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=90 THEN 'black'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 1 AND (TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY') - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >90 THEN 'white'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) <=90 THEN 'black'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' AND T2.MASTER_WORKFLOW_COMPLETE = 0 AND (CURRENT_DATE - TO_DATE(TO_CHAR(T1.RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY')) >90 THEN 'white'
+                   ELSE 'black' END AS TEST_COLOR2,
+      
+              
+              CASE WHEN (FD.FATAL LIKE 'FATAL' OR FM.FATAL2 LIKE 'FATAL') THEN 'Fatal'
+                   WHEN (T1.MASTER_PRIORITY LIKE '%1%' OR  T1.MASTER_PRIORITY LIKE '%2%' OR T1.MASTER_PRIORITY LIKE '%3%') THEN 'Priority 1,2,3'
+                   WHEN T1.MASTER_PRIORITY LIKE '%4%' THEN 'Priority 4'
+                   ELSE NULL END AS KPI_CHECKING
+      
+      
+      FROM 
+      (
+      
+              SELECT VWF.MASTER_ID, VWF.REVISION, VWF."USER" AS HALO_USER, VWF.WORKFLOW, VWF.TASK, TO_DATE(TO_CHAR(VWF."TASK CREATED", 'DD-MM-YYYY'), 'DD-MM-YYYY') AS TASK_CREATED, VWF."TASK COMPLETED" AS "TASK COMPLETE", VWF.LATE, 
+                  (SELECT GPM.MASTER_DUEDATE FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS DUE_DATE, --- TAKE DUE_DATE FROM THE LATEST VERSION OF THE RECORD 
+                  (SELECT VMT."TYPE" FROM VIEW_MASTER_TYPES VMT JOIN GOM_PROCESS_MASTER GPM ON VMT.TYPE_ID = GPM.MASTER_TYPE WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS "Record Source", 
+                  --(SELECT DISTINCT GPM.MASTER_PRIORITY FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.REVISION = VWF.REVISION AND GPM.CURRENT_REVISION =1) AS MASTER_PRIORITY ,
+                  --(SELECT DISTINCT K.KEYWORD FROM GOM_PROCESS_MASTER_X_KEYWORDS K JOIN GOM_PROCESS_MASTER GPM ON K.MASTER_ID = GPM.MASTER_ID WHERE K.CONTEXT = 'Report type' AND GPM.CURRENT_REVISION = 1 AND K.MASTER_ID = VWF.MASTER_ID) AS REPORT_TYPE,
+                  NVL(
+                      (SELECT DECODE(c.c_1_3, 1, 'Spontaneous Report', 2, 'Report from study', 3, 'Other', 4, 'Not available to sender (unknown)', 5, 'Study/Other Studies', 6, 'Study/Clinical Trials', 7, 'Spontaneous Report', 8,'Not Available', 9, 'Solicited', 10, 'Study/Individual Patient Use','') 
+                      FROM gom_e2br3_c C WHERE C.MASTER_ID = VWF.MASTER_ID AND C.REVISION = VWF.REVISION),
+                      (SELECT MIR.REPORT_TYPE FROM MIR_ADMIN_INFO MIR WHERE MIR.master_id = VWF.master_id AND MIR.REVISION = VWF.REVISION)
+                  ) AS REPORT_TYPE,
+                  (SELECT VMT."TYPE" FROM VIEW_MASTER_TYPES VMT JOIN GOM_PROCESS_MASTER GPM ON VMT.TYPE_ID = GPM.MASTER_TYPE WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.CURRENT_REVISION = 1) AS MASTER_PRIORITY, 
+                  --(SELECT DISTINCT GPM.MASTER_PRIORITY FROM GOM_PROCESS_MASTER GPM WHERE GPM.MASTER_ID = VWF.MASTER_ID AND GPM.REVISION = VWF.REVISION AND GPM.CURRENT_REVISION =1) AS REPORT_TYPE,
+                  RECORD_CREATED
+              FROM VIEW_WORKLOG VWF  
+              WHERE "USER" LIKE ('%MHRA%')
+              AND VWF."TASK COMPLETED" IS NOT NULL
+              ORDER BY TASK_CREATED ASC
+      ) 
+      T1
+      
+      JOIN
+      
+                  (SELECT DISTINCT GPM.MASTER_ID, GPM.REVISION, GPM.MASTER_WORKFLOW_COMPLETE,
+                          CASE WHEN LOWER(WF.WF_RECORDPREFIX) LIKE 'dev%' then 'Devices'
+                          WHEN (LOWER(WF.WF_RECORDPREFIX) LIKE 'icsr%' OR LOWER(WF.WF_RECORDPREFIX) LIKE 'icsr%') THEN 'Medicines'
+                          WHEN (LOWER(WF.WF_RECORDPREFIX) LIKE 'icsr%' OR LOWER(WF.WF_RECORDPREFIX) LIKE 'blood%') THEN 'Blood'  
+                          ELSE WF_RECORDPREFIX END AS "Process Module"
+                      FROM GOM_PROCESS_MASTER GPM 
+                      JOIN gom_wf WF
+                      ON GPM.MASTER_WF_ID = WF.WF_ID
+                      WHERE GPM.CURRENT_REVISION = 1
+                  ) T2
+      ON T2.MASTER_ID = T1.MASTER_ID AND T2.REVISION = T1.REVISION
+      
+      
+      
+      JOIN 
+      
+                  (SELECT DISTINCT GPM.MASTER_ID, GPM.REVISION, CASE WHEN (
+                          (SELECT DISTINCT CASE WHEN LOWER(MIR.EVENT_CLASSIFICATION) LIKE ('%death%') THEN 'FATAL' ELSE NULL END AS FATAL FROM MIR_ADMIN_INFO MIR WHERE MIR.MASTER_ID = GPM.MASTER_ID AND MIR.REVISION = GPM.MASTER_ID AND GPM.CURRENT_REVISION =1) 
+                          LIKE 'FATAL' OR
+                          (SELECT DISTINCT CASE WHEN LOWER(EV.INJURY_STATUS) LIKE ('%death%') THEN 'FATAL' ELSE NULL END AS FATAL from MIR_CLINICAL_EVENT_INFO EV WHERE EV.MASTER_ID = GPM.MASTER_ID AND EV.REVISION = GPM.MASTER_ID AND GPM.CURRENT_REVISION =1) 
+                          LIKE 'FATAL' OR
+                          (SELECT DISTINCT CASE WHEN INSTR(LISTAGG(LOWER(MIR_PATIENT_INFO_CHOICE_VALUE), ', '), 'f02')>0 or INSTR(LISTAGG(LOWER(MIR_PATIENT_INFO_CHOICE_VALUE), ', '), 'f0201')>0 THEN 'FATAL' ELSE NULL END AS FATAL FROM MIR_PATIENT_INFO_CODE_CHOICE WHERE MIR_PATIENT_INFO_ID = (SELECT DISTINCT INF.MIR_PATIENT_INFO_ID FROM MIR_INCIDENT INF WHERE INF.MASTER_ID = GPM.MASTER_ID AND INF.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION =1))
+                          LIKE 'FATAL'
+                          
+                  ) THEN 'FATAL' ELSE NULL END AS FATAL
+                  FROM GOM_PROCESS_MASTER GPM
+                  where gpm.CURRENT_REVISION=1
+                  ) FD
+      ON FD.MASTER_ID = T1.MASTER_ID AND FD.REVISION = T1.REVISION
+      
+      
+      JOIN
+      
+      (SELECT DISTINCT GPM.MASTER_ID, GPM.REVISION, 
+              CASE WHEN 
+                  (SELECT DISTINCT CASE WHEN D.D_9_1 IS NOT NULL THEN 'FATAL' ELSE NULL END AS FATAL FROM GOM_E2BR3_D D WHERE D.MASTER_ID = GPM.MASTER_ID AND D.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION =1) LIKE ('FATAL')
+                  OR
+                  (SELECT DISTINCT CASE WHEN LOWER(LISTAGG(E.E_I_3_2A, ',')) LIKE ('%true%') OR LOWER(LISTAGG(E.E_I_3_2A, ',')) LIKE ('%yes%') THEN 'FATAL' ELSE NULL END AS FATAL FROM GOM_E2BR3_E E WHERE E.MASTER_ID = GPM.MASTER_ID AND E.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION=1) LIKE ('FATAL')
+                  THEN 'FATAL' ELSE NULL END AS FATAL2          
+      FROM GOM_PROCESS_MASTER GPM
+      WHERE GPM.CURRENT_REVISION =1
+      )FM  
+      ON FM.MASTER_ID = T1.MASTER_ID AND FM.REVISION = T1.REVISION
+      
+      JOIN
+              
+          (   
+              SELECT DISTINCT WF.MASTER_ID, WF.REVISION, MAX(WF."TASK COMPLETED") OVER (PARTITION BY WF.MASTER_ID) AS RECORD_COMPLETION
+              FROM VIEW_WORKLOG WF
+              JOIN GOM_PROCESS_MASTER GPM 
+              ON WF.MASTER_ID = GPM.MASTER_ID AND WF.REVISION = GPM.REVISION AND GPM.CURRENT_REVISION =1 
+      
+          ) T3
+      
+      ON T3.MASTER_ID = T1.MASTER_ID AND T3.REVISION = T1.REVISION
+      
+      
+      WHERE
+               (
+                  (:P5008_DATE_COMPLETED_FROM is null or :P5008_DATE_COMPLETED_FROM <= TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY'))
+                  and (:P5008_DATE_COMPLETED_TO  is null or :P5008_DATE_COMPLETED_TO >= TO_DATE(TO_CHAR("TASK COMPLETE", 'DD-MM-YYYY'),'DD-MM-YYYY'))
+              )
+      
+      
+      
+      --WHERE TASK_CREATED BETWEEN TO_DATE(:P5008_DATE_CREATED_FROM, 'DD-MON-YYYY') AND TO_DATE(:P5008_DATE_CREATED_TO, 'DD-MON-YYYY')
+      
+      
+      --AND :P5008_REPORT_TYPE IS NULL OR REPORT_TYPE = :P5008_REPORT_TYPE -- THIS TIPE TAKES THE NULL IN THE LIST AS NONE FILTER IN THE FIELD NOT AS A NULL VALUE
+      --AND :P5008_USER IS NULL OR HALO_USER = :P5008_USER
+      --AND :P5008_TASK IS NULL OR TASK = :P5008_TASK
+      AND
+      (
+                  :P5008_REPORT_TYPE is null or REPORT_TYPE in ( 
+                      select regexp_substr(:P5008_REPORT_TYPE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_REPORT_TYPE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_USER is null or HALO_USER in ( 
+                      select regexp_substr(:P5008_USER,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_USER, '[^:]+', 1, level) is not null 
+                  )
+              )
+      AND
+      (
+                  :P5008_TASK is null or TASK in ( 
+                      select regexp_substr(:P5008_TASK,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_TASK, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_REPORT_SOURCE is null or "Record Source" in ( 
+                      select regexp_substr(:P5008_REPORT_SOURCE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_REPORT_SOURCE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_PROCESS_MODULE is null or "Process Module" in ( 
+                      select regexp_substr(:P5008_PROCESS_MODULE,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_PROCESS_MODULE, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      AND
+      (
+                  :P5008_WORKFLOW is null or WORKFLOW in ( 
+                      select regexp_substr(:P5008_WORKFLOW,'[^:]+', 1, level) from dual 
+                      connect by regexp_substr(:P5008_WORKFLOW, '[^:]+', 1, level) is not null 
+                  )
+              )
+      
+      
+      
+      GROUP BY T1.MASTER_ID, HALO_USER, WORKFLOW, TASK, "Record Source", TASK_CREATED, "TASK COMPLETE", DUE_DATE, REPORT_TYPE, TO_DATE(TO_CHAR(TASK_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY'), TO_DATE(TO_CHAR(RECORD_CREATED, 'DD-MM-YYYY'), 'DD-MM-YYYY'),
+               "Process Module", FD.FATAL, FM.FATAL2, T2.MASTER_WORKFLOW_COMPLETE, TO_DATE(TO_CHAR(T3.RECORD_COMPLETION, 'DD-MM-YYYY'), 'DD-MM-YYYY')
+      
+      )
+      
+      GROUP BY "User Name", "Workflow", "Task", "Record Source", "Task Completed Date", "Due Date", "Record Type", "Task Created Date", "Case Create Date",
+               "Process Module", "KPI Target met?", FATAL, FATAL2, MASTER_WORKFLOW_COMPLETE, RECORD_COMPLETION
+      
+
+  layout: 
+    sequence: 390
+    parent-region: Main # 1474979488786247594
+    slot: SUB_REGIONS
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+
+  appearance: 
+    template: Standard
+    template-options: 
+    - '#DEFAULT#'
+    - t-Region--scrollBody
+    css-classes: 
+    - irCustomStyles
+    render-components: Above Content
+
+  advanced: 
+    static-id: sublist
+    region-display-selector: false
+    exclude-title-from-translation: false
+
+  server-side-condition: 
+    type: Item = Value
+    item: P5008_ACCESS_TOKEN
+    value: ACCESS
+
+  server-cache: 
+    caching: Disabled
+
+  customization: 
+    customizable: Not Customizable By End Users
+
+  attributes: 
+    id: 1516786614768410867
+    link: 
+      link-column: Exclude Link Column
+
+    appearance: 
+      show-null-values-as: '-'
+
+    pagination: 
+      type: Row Ranges X to Y of Z
+      display-position: Bottom - Right
+
+    performance: 
+      lazy-loading: false
+
+    search-bar: 
+      include-search-bar: true
+      search-field: true
+      finder-drop-down: true
+      reports-select-list: true
+      rows-per-page-selector: true
+
+    actions-menu: 
+      include-actions-menu: true
+      filter: true
+      select-columns: true
+      rows-per-page: true
+      sort: true
+      control-break: true
+      highlight: true
+      compute: true
+      aggregate: true
+      chart: true
+      group-by: true
+      pivot: true
+      flashback: true
+      save-report: true
+      save-public-report: true
+      reset: true
+      help: true
+      download: true
+      subscription: true
+
+    download: 
+      formats: 
+      - CSV
+      - HTML
+      - Excel
+      - PDF
+      send-as-email: true
+
+    heading: 
+      fixed-to: Region
+      maximum-report-height: 400
+
+    icon-view: 
+      show: false
+
+    detail-view: 
+      show: false
+
+    saved-reports: 
+    - # ====== Saved Report: Primary Report ========================
+      id: 1516805291305419125
+      identification: 
+        name: Primary Report
+        alias: 819103
+
+    columns: 
+    - # ====== Column: Number of tasks complete ====================
+      id: 83335246830058607
+      identification: 
+        column-name: Number of tasks complete
+        type: Plain Text
+
+      heading: 
+        heading: Number Of Tasks Complete
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 10
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: User Name ===================================
+      id: 83335687780058608
+      identification: 
+        column-name: User Name
+        type: Plain Text
+
+      heading: 
+        heading: User Name
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 20
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Workflow ====================================
+      id: 83336063875058608
+      identification: 
+        column-name: Workflow
+        type: Plain Text
+
+      heading: 
+        heading: Workflow
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 30
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Task ========================================
+      id: 83336428290058608
+      identification: 
+        column-name: Task
+        type: Plain Text
+
+      heading: 
+        heading: Task
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 40
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Source ===============================
+      id: 83336838172058608
+      identification: 
+        column-name: Record Source
+        type: Plain Text
+
+      heading: 
+        heading: Record Source
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 50
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Task Created Date ===========================
+      id: 83337300351058609
+      identification: 
+        column-name: Task Created Date
+        type: Plain Text
+
+      heading: 
+        heading: Task Created Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 60
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Task Completed Date =========================
+      id: 83337645883058609
+      identification: 
+        column-name: Task Completed Date
+        type: Plain Text
+
+      heading: 
+        heading: Task Completed Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 70
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Due Date ====================================
+      id: 83338027225058609
+      identification: 
+        column-name: Due Date
+        type: Plain Text
+
+      heading: 
+        heading: Due Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 80
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Case Create Date ============================
+      id: 83338879375058610
+      identification: 
+        column-name: Case Create Date
+        type: Plain Text
+
+      heading: 
+        heading: Case Create Date
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 110
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Process Module ==============================
+      id: 83339690863058610
+      identification: 
+        column-name: Process Module
+        type: Plain Text
+
+      heading: 
+        heading: Process Module
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 140
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: FATAL =======================================
+      id: 83340008040058610
+      identification: 
+        column-name: FATAL
+        type: Plain Text
+
+      heading: 
+        heading: Fatal
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 150
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: FATAL2 ======================================
+      id: 83340431405058611
+      identification: 
+        column-name: FATAL2
+        type: Plain Text
+
+      heading: 
+        heading: Fatal2
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 160
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: Record Type =================================
+      id: 83342020252058612
+      identification: 
+        column-name: Record Type
+        type: Plain Text
+
+      heading: 
+        heading: Record Type
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 200
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: MASTER_WORKFLOW_COMPLETE ====================
+      id: 83342480012058612
+      identification: 
+        column-name: MASTER_WORKFLOW_COMPLETE
+        type: Plain Text
+
+      heading: 
+        heading: Master Workflow Complete
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 210
+        column-alignment: end
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: RECORD_COMPLETION ===========================
+      id: 83342893432058612
+      identification: 
+        column-name: RECORD_COMPLETION
+        type: Plain Text
+
+      heading: 
+        heading: Record Completion
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 220
+        column-alignment: center
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+        date-ranges: All
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    - # ====== Column: KPI Target met? =============================
+      id: 101926187470823125
+      identification: 
+        column-name: KPI Target met?
+        type: Plain Text
+
+      heading: 
+        heading: Kpi Target Met?
+        alignment: center
+
+      single-row-view: 
+        use-column-heading: true
+
+      layout: 
+        sequence: 230
+        column-alignment: start
+
+      accessibility: 
+        value-identifies-row: false
+
+      source: 
+        primary-key: false
+
+      column-filter: 
+        type: Default Based on Column Type
+
+      enable-users-to: 
+        hide: true
+        sort: true
+        filter: true
+        highlight: true
+        control-break: true
+        aggregate: true
+        compute: true
+        chart: true
+        group-by: true
+        pivot: true
+
+      security: 
+        escape-special-characters: true
+
+    printing: 
+      output: 
+        layout: Default Report Layout
+        view-file-as: Attachment
+
+      page: 
+        size: Letter
+        orientation: Landscape
+        units: Inches
+        width: 8.5
+        height: 11
+        border-width: 0.5
+        border-color: '#666666'
+
+      page-header: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+      column-headings: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#9bafde'
+
+      columns: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 10
+        font-color: '#000000'
+        background-color: '#efefef'
+
+      page-footer: 
+        font: Helvetica
+        font-weight: Normal
+        font-size: 12
+        font-color: '#000000'
+        alignment: center
+
+page-items: 
+- # ====== Page Item: P5008_DATE_COMPLETED_FROM ================
+  id: 83328172121058598
+  identification: 
+    name: P5008_DATE_COMPLETED_FROM
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Date Completed From
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 20
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+    column-attributes: 
+    - 'style="color:red"'
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_DATE_COMPLETED_TO ==================
+  id: 83328542764058599
+  identification: 
+    name: P5008_DATE_COMPLETED_TO
+    type: Date Picker (jQuery) [Deprecated]
+
+  label: 
+    label: Date Completed To
+    alignment: Left
+
+  settings: 
+    show: On icon click
+    show-other-months: false
+    navigation-list-for: None
+
+  layout: 
+    sequence: 30
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    format-mask: DD-MON-YYYY
+    width: 30
+
+  validation: 
+    value-required: false
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_USER ===============================
+  id: 83328917944058599
+  identification: 
+    name: P5008_USER
+    type: Popup LOV
+
+  label: 
+    label: User
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 40
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT "USER" d, "USER" r
+      FROM HALO.VIEW_WORKLOG
+      WHERE "USER" like ('%MHRA%')
+      ORDER BY 1
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_TASK ===============================
+  id: 83329381522058599
+  identification: 
+    name: P5008_TASK
+    type: Popup LOV
+
+  label: 
+    label: Task
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 50
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct UPPER(task)  d, UPPER(task) r 
+      from VIEW_WORKLOG VWF
+      order by 1
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_REPORT_TYPE ========================
+  id: 83329707168058599
+  identification: 
+    name: P5008_REPORT_TYPE
+    type: Popup LOV
+
+  label: 
+    label: Report Type
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 60
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 7
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      select distinct UPPER(lv_charval1) a, UPPER(lv_charval1) b
+      from gom_lv where lv_refid in (160, 500) 
+      order by a
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_REPORT_SOURCE ======================
+  id: 83330177484058599
+  identification: 
+    name: P5008_REPORT_SOURCE
+    type: Popup LOV
+
+  label: 
+    label: Record Source
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 70
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 4
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT UPPER(TYPE) a
+      FROM VIEW_MASTER_TYPES 
+      WHERE WF_ID IN (1882, 921)
+      ORDER BY a ASC 
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_WORKFLOW ===========================
+  id: 83330953189058599
+  identification: 
+    name: P5008_WORKFLOW
+    type: Popup LOV
+
+  label: 
+    label: Workflow
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 90
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 1
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT WORKFLOW d, WORKFLOW R
+      FROM VIEW_WORKLOG
+      ORDER BY 1
+      
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_ACCESS_TOKEN =======================
+  id: 83331969881058600
+  identification: 
+    name: P5008_ACCESS_TOKEN
+    type: Hidden
+
+  settings: 
+    value-protected: true
+
+  layout: 
+    sequence: 20
+    region: Main # 1474979488786247594
+    slot: BODY
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    data-type: VARCHAR2
+    storage: Per Session (Persistent)
+
+  security: 
+    session-state-protection: Checksum Required - Session Level
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+- # ====== Page Item: P5008_PROCESS_MODULE =====================
+  id: 105542485954093620
+  identification: 
+    name: P5008_PROCESS_MODULE
+    type: Popup LOV
+
+  label: 
+    label: Process Module
+    alignment: Left
+
+  settings: 
+    display-as: Inline Popup
+    initial-fetch: Automatic
+    manual-entry: false
+    search-as-you-type: false
+
+  multiple-values: 
+    type: No
+
+  layout: 
+    sequence: 80
+    region: Filters # 605676911900370827
+    slot: BODY
+    alignment: Left
+    start-new-layout: false
+    start-new-row: false
+    column: 7
+    new-column: true
+    column-span: 3
+    label-column-span: Page Template Default
+
+  appearance: 
+    template: Halo Optional - AK
+    template-options: 
+    - '#DEFAULT#'
+    width: 30
+
+  validation: 
+    value-required: false
+
+  list-of-values: 
+    type: SQL Query
+    sql-query: |
+      SELECT DISTINCT CASE WHEN  WF_COREPROCESS = 1 THEN 'Medicine'
+                  WHEN  WF_COREPROCESS = 101 THEN 'Negative ACK'
+                  WHEN  WF_COREPROCESS = 100550 THEN 'Bloods'
+                  WHEN  WF_COREPROCESS = 8 THEN 'Devices'
+                  WHEN  WF_COREPROCESS = 100549 THEN 'FSCA & Recalls'
+                  WHEN  WF_COREPROCESS = 100551 THEN 'Defectives'
+              ELSE NULL END AS REPORT_SOURCE
+      FROM GOM_WF
+      WHERE WF_COREPROCESS IN (1, 8, 101, 100550, 100549, 100551)
+    display-extra-values: true
+    display-null-value: true
+
+  advanced: 
+    warn-on-unsaved-changes: Page Default
+
+  source: 
+    type: Null
+    used: Only when current value in session state is null
+
+  session-state: 
+    storage: Per Session (Persistent)
+
+  quick-picks: 
+    show-quick-picks: false
+
+  security: 
+    session-state-protection: Unrestricted
+    store-value-encrypted-in-session-state: false
+    restricted-characters: All characters can be saved.
+
+buttons: 
+- # ====== Button: FiltersSubmission ===========================
+  id: 83327314904058598
+  identification: 
+    button-name: FiltersSubmission
+    label: Apply Filters
+
+  layout: 
+    sequence: 100
+    region: Filters # 605676911900370827
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: 1
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-filter
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: ResetFilter =================================
+  id: 83327747375058598
+  identification: 
+    button-name: ResetFilter
+    label: Reset Filters
+
+  layout: 
+    sequence: 110
+    region: Filters # 605676911900370827
+    slot: BODY
+    start-new-layout: false
+    start-new-row: false
+    column: 2
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text with Icon
+    hot: true
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--iconLeft
+    icon: fa-eraser
+
+  behavior: 
+    action: Redirect to Page in this Application
+    target: 
+      url: 'f?p=&APP_ID.:5008:&SESSION.::&DEBUG.:RIR:P5008_DATE_COMPLETED_FROM,P5008_DATE_COMPLETED_TO,P5008_USER,P5008_TASK,P5008_REPORT_TYPE,P5008_WORKFLOW:,,,,,'
+      page: 5008 # Work done with charts 2014
+      clear-cache: RIR
+      values: 
+
+    warn-on-unsaved-changes: Do Not Check
+
+- # ====== Button: NOTE ========================================
+  id: 201162250124030924
+  identification: 
+    button-name: NOTE
+    label: 'IMPORTANT: Select at least a starting date (finish date is optional) to narrow down the number of records. Narrowing down your search period will reduce the time to generate the report. Showing LAST 2 MONTHS BY DEFAULT'
+
+  layout: 
+    sequence: 10
+    region: Filters # 605676911900370827
+    slot: BODY
+    start-new-layout: false
+    start-new-row: true
+    column: Automatic
+    new-column: true
+    column-span: Automatic
+    alignment: Right
+
+  appearance: 
+    button-template: Text
+    hot: false
+    template-options: 
+    - '#DEFAULT#'
+    - t-Button--large
+    - t-Button--warning
+
+  behavior: 
+    action: Submit Page
+    execute-validations: true
+    show-processing: false
+    warn-on-unsaved-changes: Do Not Check
+

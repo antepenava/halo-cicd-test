@@ -1,0 +1,66 @@
+-- liquibase formatted sql
+-- changeset INTERFACE_DATAMART:1764329978028 stripComments:false  logicalFilePath:HALO-Codebase\interface_datamart\views\vw_mart_dataquery_run.sql
+-- sqlcl_snapshot src/database/interface_datamart/views/vw_mart_dataquery_run.sql:null:8b8344e6347a307797f5d145542b3c37cf66d827:create
+
+create or replace force editionable view interface_datamart.vw_mart_dataquery_run (
+    active_ingredient_id,
+    product_id,
+    run_master_id,
+    active_ingredient,
+    atc_codes,
+    count_adrs,
+    count_alertterms,
+    count_childcases,
+    count_fatals,
+    count_imes,
+    count_malfunctions,
+    count_phts,
+    count_sadrs,
+    data_slice_end,
+    data_slice_seq_no,
+    data_slice_start,
+    gmdn_codes,
+    period,
+    product_code,
+    product_generic_name,
+    product_name,
+    prr,
+    ror,
+    run_completed_time,
+    run_date,
+    run_revision,
+    source,
+    source_rowid
+) as
+    select
+        src.active_ingredient_id,
+        src.product_id,
+        src.run_master_id,
+        src.active_ingredient,
+        src.atc_codes,
+        src.count_adrs,
+        src.count_alertterms,
+        src.count_childcases,
+        src.count_fatals,
+        src.count_imes,
+        src.count_malfunctions,
+        src.count_phts,
+        src.count_sadrs,
+        src.data_slice_end,
+        src.data_slice_seq_no,
+        src.data_slice_start,
+        src.gmdn_codes,
+        src.period,
+        src.product_code,
+        src.product_generic_name,
+        src.product_name,
+        src.prr,
+        src.ror,
+        src.run_completed_time,
+        src.run_date,
+        src.run_revision,
+        src.source,
+        src.rowid as source_rowid
+    from
+        halodb.vw_mart_dataquery_run src;
+
